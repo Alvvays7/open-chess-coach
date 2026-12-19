@@ -4,6 +4,7 @@ import NextLink from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import NavMenu from "./NavMenu";
+import StreakChip from "@/components/streakChip";
 import { NAV_ITEMS, SETTINGS_ITEM } from "./navItems";
 import { APP_NAME, REPO_URL } from "@/branding";
 import { asset } from "@/lib/asset";
@@ -34,7 +35,12 @@ export function Wordmark() {
       />
       <Typography
         component="span"
-        sx={{ fontWeight: 650, fontSize: "1rem", letterSpacing: "-0.01em" }}
+        sx={{
+          fontWeight: 650,
+          fontSize: "1rem",
+          letterSpacing: "-0.01em",
+          whiteSpace: "nowrap",
+        }}
       >
         {APP_NAME}
       </Typography>
@@ -108,7 +114,12 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
           ))}
         </Box>
 
-        <Box sx={{ ml: "auto", display: "flex", gap: 0.25 }}>
+        <Box
+          sx={{ ml: "auto", display: "flex", gap: 0.25, alignItems: "center" }}
+        >
+          <Box sx={{ mr: 0.75 }}>
+            <StreakChip />
+          </Box>
           <Tooltip title={SETTINGS_ITEM.text}>
             <IconButton
               component={NextLink}
@@ -142,7 +153,10 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${APP_NAME} source code on GitHub`}
-              sx={{ color: "text.secondary" }}
+              sx={{
+                color: "text.secondary",
+                display: { xs: "none", sm: "inline-flex" },
+              }}
             >
               <Icon icon="mdi:github" height={19} />
             </IconButton>
