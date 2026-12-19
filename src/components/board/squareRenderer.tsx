@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { CurrentPosition } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { PrimitiveAtom, atom, useAtomValue } from "jotai";
@@ -118,7 +119,7 @@ export function getSquareRenderer({
           {isPlayable && <div style={playableSquareStyles} />}
           {moveClassification && showPlayerMoveIcon && isToSquare && (
             <Image
-              src={`/icons/${moveClassification}.png`}
+              src={asset(`icons/${moveClassification}.png`)}
               alt="move-icon"
               width={Math.min(40, boardSize * 0.06)}
               height={Math.min(40, boardSize * 0.06)}

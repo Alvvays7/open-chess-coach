@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { Skeleton, Stack, Typography } from "@mui/material";
 import { useAtomValue } from "jotai";
 import { boardAtom, currentPositionAtom } from "../../states";
@@ -62,7 +63,7 @@ export default function MoveInfo() {
       {moveClassification && (
         <Stack direction="row" alignItems="center" spacing={1}>
           <Image
-            src={`/icons/${moveClassification}.png`}
+            src={asset(`icons/${moveClassification}.png`)}
             alt="move-icon"
             width={16}
             height={16}
@@ -88,7 +89,7 @@ export default function MoveInfo() {
       {showBestMoveLabel && (
         <Stack direction="row" alignItems="center" spacing={1}>
           <Image
-            src={"/icons/best.png"}
+            src={asset("icons/best.png")}
             alt="move-icon"
             width={16}
             height={16}

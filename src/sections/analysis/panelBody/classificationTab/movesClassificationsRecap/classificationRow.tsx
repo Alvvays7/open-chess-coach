@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { Color, MoveClassification } from "@/types/enums";
 import { Grid2 as Grid, Typography } from "@mui/material";
 import { useAtomValue } from "jotai";
@@ -98,7 +99,7 @@ export default function ClassificationRow({ classification }: Props) {
         wrap="nowrap"
       >
         <Image
-          src={`/icons/${classification}.png`}
+          src={asset(`icons/${classification}.png`)}
           alt="move-icon"
           width={18}
           height={18}

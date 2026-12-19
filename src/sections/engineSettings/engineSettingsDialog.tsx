@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import Slider from "@/components/slider";
 import { EngineName } from "@/types/enums";
 import {
@@ -191,7 +192,9 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                       <Image
                         loading="lazy"
-                        src={`/piece/${name}/${isDarkMode ? "w" : "b"}N.svg`}
+                        src={asset(
+                          `piece/${name}/${isDarkMode ? "w" : "b"}N.svg`
+                        )}
                         alt={`${name} knight`}
                         width={24}
                         height={24}

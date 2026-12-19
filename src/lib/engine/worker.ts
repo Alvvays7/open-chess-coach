@@ -1,10 +1,11 @@
+import { asset } from "@/lib/asset";
 import { EngineWorker } from "@/types/engine";
 import { isIosDevice, isMobileDevice } from "./shared";
 
 export const getEngineWorker = (enginePath: string): EngineWorker => {
   console.log(`Creating worker from ${enginePath}`);
 
-  const worker = new window.Worker(enginePath);
+  const worker = new window.Worker(asset(enginePath));
 
   const engineWorker: EngineWorker = {
     isReady: false,

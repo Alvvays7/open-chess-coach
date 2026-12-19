@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { MoveClassification } from "@/types/enums";
 import { Grid2 as Grid } from "@mui/material";
 import Image from "next/image";
@@ -73,7 +74,7 @@ export default function MoveItem({
     >
       {color && (
         <Image
-          src={`/icons/${moveClassification}.png`}
+          src={asset(`icons/${moveClassification}.png`)}
           alt="move-icon"
           width={14}
           height={14}

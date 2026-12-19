@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { APP_DESCRIPTION, APP_NAME } from "@/branding";
 import { Head, Html, Main, NextScript } from "next/document";
 
@@ -8,21 +9,22 @@ export default function Document() {
         <link
           rel="apple-touch-icon"
           sizes="180x180"
-          href="/apple-touch-icon.png"
+          href={asset("apple-touch-icon.png")}
         />
-        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+        <link rel="icon" type="image/x-icon" href={asset("favicon.ico")} />
         <link
           rel="icon"
           type="image/png"
           sizes="32x32"
-          href="/favicon-32x32.png"
+          href={asset("favicon-32x32.png")}
         />
         <link
           rel="icon"
           type="image/png"
           sizes="16x16"
-          href="/favicon-16x16.png"
+          href={asset("favicon-16x16.png")}
         />
+        <link rel="manifest" href={asset("site.webmanifest")} />
         <meta name="description" content={APP_DESCRIPTION} />
         <meta property="og:title" content={APP_NAME} />
         <meta property="og:type" content="website" />

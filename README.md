@@ -6,6 +6,8 @@ Load your games from Chess.com or Lichess, get a full engine review, and have
 any AI you choose explain your mistakes in plain words, then build you a
 training plan from 500 all the way to 2000.
 
+**Try it now: https://alvvays7.github.io/open-chess-coach/**
+
 No accounts, no paywall, no tracking. Everything runs in your browser, and your
 games and AI key stay on your device.
 
@@ -65,7 +67,10 @@ Cloudflare Pages…):
 npm run build
 ```
 
-The site is written to `out/`.
+The site is written to `out/`. To host it in a sub-folder (like GitHub
+Pages does), set the folder at build time:
+`NEXT_PUBLIC_BASE_PATH=/open-chess-coach npm run build`. Pushing to `main`
+deploys automatically through `.github/workflows/deploy-pages.yml`.
 
 ## Where things are
 
