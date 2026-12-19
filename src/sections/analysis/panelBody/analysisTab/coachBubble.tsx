@@ -5,6 +5,7 @@ import CoachAvatar from "@/components/coachAvatar";
 import CoachText from "@/components/coachText";
 import { useChessActions } from "@/hooks/useChessActions";
 import {
+  CoachMeme,
   CoachMood,
   ERROR_CLASSES,
   getCommentary,
@@ -210,6 +211,7 @@ export default function CoachBubble() {
 
   // ---- render -----------------------------------------------------------------
   let mood: CoachMood = "happy";
+  let meme: CoachMeme | undefined;
   let title: ReactNode = null;
   let text: ReactNode = null;
   const actions: ReactNode[] = [];
@@ -282,6 +284,7 @@ export default function CoachBubble() {
     text = "Let me look at this position…";
   } else if (lastMove && commentary) {
     mood = commentary.mood;
+    meme = commentary.meme;
     title = cls ? (
       <>
         {lastMove.san} is {moveClassificationLabels[cls]}
@@ -326,7 +329,11 @@ export default function CoachBubble() {
 
   return (
     <Stack direction="row" spacing={1.25} alignItems="flex-start">
-      <CoachAvatar mood={mood} bounceKey={`${board.fen()}|${mood}`} />
+      <CoachAvatar
+        mood={mood}
+        meme={meme}
+        bounceKey={`${board.fen()}|${mood}`}
+      />
       <Box
         aria-live="polite"
         sx={{
