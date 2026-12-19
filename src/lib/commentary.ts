@@ -14,8 +14,12 @@ export type CoachMood =
   | "worried"
   | "shocked";
 
+// Meme reactions, only for the game's big moments.
+export type CoachMeme = "mindblown" | "cool" | "facepalm" | "headinhands";
+
 export interface Commentary {
   mood: CoachMood;
+  meme?: CoachMeme;
   text: string;
 }
 
@@ -149,6 +153,7 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
   if (after.isCheckmate()) {
     return {
       mood: "excited",
+      meme: "cool",
       text: pick(
         [
           "Checkmate! What a finish.",
@@ -251,7 +256,11 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     } else if (after.inCheck()) {
       parts.push("Check, and it keeps the pressure on.");
     }
-    return { mood, text: parts.join(" ") };
+    return {
+      mood,
+      meme: cls === MoveClassification.Splendid ? "mindblown" : undefined,
+      text: parts.join(" "),
+    };
   }
 
   // --- errors ---------------------------------------------------------------
@@ -323,7 +332,19 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     }
   }
 
-  return { mood, text: [lead, why].filter(Boolean).join(" ") };
+  const bigError =
+    cls === MoveClassification.Mistake || cls === MoveClassification.Blunder;
+  const missedWin =
+    (!!mateBefore && mateBefore > 0 && !(mateAfter && mateAfter > 0)) ||
+    (winBefore >= 70 && winAfter <= 50);
+  const meme: CoachMeme | undefined =
+    bigError && missedWin
+      ? "headinhands"
+      : cls === MoveClassification.Blunder
+        ? "facepalm"
+        : undefined;
+
+  return { mood, meme, text: [lead, why].filter(Boolean).join(" ") };
 };
 
 // Is `uci` a good enough answer to a retry? It must be among the engine's top
