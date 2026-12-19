@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import Toolbar from "@mui/material/Toolbar";
@@ -62,7 +63,7 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
           </IconButton>
 
           <Image
-            src="/favicon-32x32.png"
+            src={asset("favicon-32x32.png")}
             alt={`${APP_NAME} logo`}
             width={32}
             height={32}

@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import CoachText from "@/components/coachText";
 import { useChessActions } from "@/hooks/useChessActions";
 import { usePlayersData } from "@/hooks/usePlayersData";
@@ -125,7 +126,7 @@ export default function GameSummary() {
     <ListItemButton key={m.idx} onClick={() => jumpTo(m)} dense>
       {m.classification && (
         <Image
-          src={`/icons/${m.classification}.png`}
+          src={asset(`icons/${m.classification}.png`)}
           alt={m.classification}
           width={18}
           height={18}

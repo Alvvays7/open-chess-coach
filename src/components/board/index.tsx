@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset";
 import { Box, Grid2 as Grid } from "@mui/material";
 import { Chessboard } from "react-chessboard";
 import { PrimitiveAtom, atom, useAtomValue, useSetAtom } from "jotai";
@@ -257,7 +258,7 @@ export default function Board({
             width={squareWidth}
             height={squareWidth}
             sx={{
-              backgroundImage: `url(/piece/${pieceSet}/${piece}.svg)`,
+              backgroundImage: `url(${asset(`piece/${pieceSet}/${piece}.svg`)})`,
               backgroundSize: "contain",
             }}
           />
