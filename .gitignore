@@ -21,3 +21,6 @@ tsconfig.tsbuildinfo
 .cdk.staging
 cdk.out
 cdk.context.json
+
+# graphify code graph (local, regenerate with: graphify update src)
+graphify-out/

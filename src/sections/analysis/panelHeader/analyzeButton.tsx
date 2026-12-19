@@ -104,7 +104,8 @@ export default function AnalyzeButton() {
     }
   }, [gameEval, readyToAnalyse, handleAnalyze]);
 
-  if (evaluationProgress) return null;
+  // Nothing to analyze yet: the PGN box is the only thing to show.
+  if (evaluationProgress || !game.history().length) return null;
 
   return (
     <LoadingButton
