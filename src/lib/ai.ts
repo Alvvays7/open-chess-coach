@@ -50,7 +50,7 @@ export const AI_PROVIDERS: AiProvider[] = [
     name: "Gemini (Google)",
     protocol: "gemini",
     baseUrl: "https://generativelanguage.googleapis.com",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.5-flash-lite",
     needsKey: true,
     keyUrl: "https://aistudio.google.com/apikey",
     help: "Create an API key in Google AI Studio (it has a free tier).",
