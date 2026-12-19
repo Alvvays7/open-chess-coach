@@ -11,7 +11,7 @@ import NavLink from "@/components/NavLink";
 import Image from "next/image";
 import { styled } from "@mui/material/styles";
 import Tooltip from "@mui/material/Tooltip";
-import { APP_NAME, UPSTREAM_NAME, UPSTREAM_URL } from "@/branding";
+import { APP_NAME, REPO_URL } from "@/branding";
 
 interface Props {
   darkMode: boolean;
@@ -82,12 +82,12 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
             </Typography>
           </NavLink>
 
-          <Tooltip title={`Built on ${UPSTREAM_NAME} (open source)`}>
+          <Tooltip title="Source code on GitHub">
             <StyledIconButtonLink
-              href={UPSTREAM_URL}
+              href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${UPSTREAM_NAME} source code on GitHub`}
+              aria-label={`${APP_NAME} source code on GitHub`}
               sx={{ ml: "auto" }}
             >
               <IconButton color="inherit" component="span">
