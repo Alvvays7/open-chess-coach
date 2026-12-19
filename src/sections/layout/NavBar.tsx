@@ -10,6 +10,8 @@ import { useRouter } from "next/router";
 import NavLink from "@/components/NavLink";
 import Image from "next/image";
 import { styled } from "@mui/material/styles";
+import Tooltip from "@mui/material/Tooltip";
+import { APP_NAME, UPSTREAM_NAME, UPSTREAM_URL } from "@/branding";
 
 interface Props {
   darkMode: boolean;
@@ -61,7 +63,7 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
 
           <Image
             src="/favicon-32x32.png"
-            alt="Chesskit logo"
+            alt={`${APP_NAME} logo`}
             width={32}
             height={32}
           />
@@ -76,30 +78,23 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
                 fontSize: { xs: "1rem", sm: "1.25rem" },
               }}
             >
-              Chesskit
+              {APP_NAME}
             </Typography>
           </NavLink>
 
-          <StyledIconButtonLink
-            href="https://discord.gg/Yr99abAcUr"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <IconButton color="inherit" component="span">
-              <Icon icon="ri:discord-fill" />
-            </IconButton>
-          </StyledIconButtonLink>
-
-          <StyledIconButtonLink
-            href="https://github.com/GuillaumeSD/Chesskit"
-            target="_blank"
-            rel="noopener noreferrer"
-            sx={{ ml: "min(0.6rem, 0.8vw)" }}
-          >
-            <IconButton color="inherit" component="span">
-              <Icon icon="mdi:github" />
-            </IconButton>
-          </StyledIconButtonLink>
+          <Tooltip title={`Built on ${UPSTREAM_NAME} (open source)`}>
+            <StyledIconButtonLink
+              href={UPSTREAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${UPSTREAM_NAME} source code on GitHub`}
+              sx={{ ml: "auto" }}
+            >
+              <IconButton color="inherit" component="span">
+                <Icon icon="mdi:github" />
+              </IconButton>
+            </StyledIconButtonLink>
+          </Tooltip>
 
           <IconButton
             sx={{ ml: "min(0.6rem, 0.8vw)" }}

@@ -1,3 +1,9 @@
+# Copying Open Chess Coach
+
+Open Chess Coach is a modified version of [Chesskit](https://github.com/GuillaumeSD/Chesskit)
+by GuillaumeSD. The original copyright notice below still applies, and all
+modifications are released under the same license (GNU AGPL v3).
+
 # Copying Chesskit
 
 Any file in this project that does not state otherwise and is not listed as an

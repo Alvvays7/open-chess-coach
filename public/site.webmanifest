@@ -1,6 +1,6 @@
 {
-  "name": "Chesskit",
-  "short_name": "Chesskit",
+  "name": "Open Chess Coach",
+  "short_name": "Chess Coach",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

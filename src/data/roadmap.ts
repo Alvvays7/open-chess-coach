@@ -1,0 +1,297 @@
+// The 500 → 2000 improvement path. Ratings are typical online (Chess.com / Lichess blitz-rapid)
+// ratings; the "graduate" targets are rough guides measured on games reviewed in this app.
+
+export interface RoadmapResource {
+  label: string;
+  url: string;
+}
+
+export interface RoadmapSkill {
+  id: string;
+  text: string;
+  resources?: RoadmapResource[];
+}
+
+export interface GraduateTarget {
+  metric:
+    | "blundersPerGame"
+    | "mistakesPerGame"
+    | "accuracy"
+    | "missedChancesPerGame";
+  op: "<=" | ">=";
+  value: number;
+  label: string;
+}
+
+export interface RoadmapStage {
+  id: string;
+  from: number;
+  to: number;
+  title: string;
+  focus: string;
+  why: string;
+  skills: RoadmapSkill[];
+  targets: GraduateTarget[];
+}
+
+const puzzle = (theme: string, label: string): RoadmapResource => ({
+  label: `Lichess puzzles: ${label}`,
+  url: `https://lichess.org/training/${theme}`,
+});
+const PRACTICE: RoadmapResource = {
+  label: "Lichess Practice",
+  url: "https://lichess.org/practice",
+};
+
+export const ROADMAP: RoadmapStage[] = [
+  {
+    id: "foundations",
+    from: 400,
+    to: 800,
+    title: "Stop giving pieces away",
+    focus: "Safety first: no free pieces, basic checkmates",
+    why: "At this level most games are decided by a piece left hanging. Fix that and you win far more games, often without learning anything else.",
+    skills: [
+      {
+        id: "f-values",
+        text: "Know the piece values (pawn 1, knight 3, bishop 3, rook 5, queen 9) and never trade down without a reason.",
+      },
+      {
+        id: "f-blundercheck",
+        text: "Before every move ask: what does my opponent threaten, and is any piece of mine undefended?",
+        resources: [puzzle("hangingPiece", "Hanging piece")],
+      },
+      {
+        id: "f-mates",
+        text: "Checkmate with king + queen and with king + rook against a lone king.",
+        resources: [PRACTICE],
+      },
+      {
+        id: "f-mate1",
+        text: "Spot mate-in-one for both sides.",
+        resources: [puzzle("mateIn1", "Mate in 1")],
+      },
+      {
+        id: "f-opening",
+        text: "Opening basics: control the center, develop knights and bishops, castle early, don't move the queen out early.",
+      },
+    ],
+    targets: [
+      {
+        metric: "blundersPerGame",
+        op: "<=",
+        value: 2,
+        label: "2 or fewer blunders per game",
+      },
+    ],
+  },
+  {
+    id: "tactics",
+    from: 800,
+    to: 1100,
+    title: "See the tactics",
+    focus: "Forks, pins, skewers, and checking every capture",
+    why: "Once you stop hanging pieces, games are won by whoever spots the two-move trick first.",
+    skills: [
+      {
+        id: "t-cct",
+        text: "Every move, look at all Checks, Captures and Threats (yours and theirs) before deciding.",
+      },
+      {
+        id: "t-fork",
+        text: "Forks, especially knight forks and queen forks.",
+        resources: [puzzle("fork", "Fork")],
+      },
+      {
+        id: "t-pin",
+        text: "Pins and skewers: use them, and get out of them.",
+        resources: [puzzle("pin", "Pin"), puzzle("skewer", "Skewer")],
+      },
+      {
+        id: "t-backrank",
+        text: "Back-rank mates, and making luft (an escape square) for your own king.",
+        resources: [puzzle("backRankMate", "Back rank mate")],
+      },
+      {
+        id: "t-repertoire",
+        text: "Pick one opening as White and one reply each to 1.e4 and 1.d4 as Black. Learn the ideas, not long move lists.",
+      },
+      {
+        id: "t-kp",
+        text: "King and pawn endgames: opposition and the 'square of the pawn'.",
+        resources: [puzzle("pawnEndgame", "Pawn endgame"), PRACTICE],
+      },
+    ],
+    targets: [
+      {
+        metric: "blundersPerGame",
+        op: "<=",
+        value: 1.2,
+        label: "About 1 blunder per game or fewer",
+      },
+      {
+        metric: "missedChancesPerGame",
+        op: "<=",
+        value: 1,
+        label: "Punish most of your opponent's mistakes",
+      },
+    ],
+  },
+  {
+    id: "calculation",
+    from: 1100,
+    to: 1400,
+    title: "Calculate and convert",
+    focus: "Look 3 moves deep and turn advantages into wins",
+    why: "Players here know the basic tricks. The difference is calculating them correctly and finishing games you are winning.",
+    skills: [
+      {
+        id: "c-candidates",
+        text: "List 2-3 candidate moves and calculate forcing lines 3 moves deep before playing.",
+        resources: [
+          puzzle("mateIn2", "Mate in 2"),
+          puzzle("discoveredAttack", "Discovered attack"),
+        ],
+      },
+      {
+        id: "c-defense",
+        text: "Defend: find the move that stops the opponent's threat instead of ignoring it.",
+        resources: [puzzle("defensiveMove", "Defensive move")],
+      },
+      {
+        id: "c-convert",
+        text: "When ahead in material, trade pieces (not pawns) and keep it simple.",
+      },
+      {
+        id: "c-structures",
+        text: "Understand pawn weaknesses: isolated, doubled and backward pawns, and what they mean for your pieces.",
+      },
+      {
+        id: "c-rookend",
+        text: "Basic rook endgames: rooks behind passed pawns, cut off the enemy king, Lucena and Philidor ideas.",
+        resources: [puzzle("rookEndgame", "Rook endgame"), PRACTICE],
+      },
+    ],
+    targets: [
+      {
+        metric: "blundersPerGame",
+        op: "<=",
+        value: 0.8,
+        label: "Less than 1 blunder per game",
+      },
+      {
+        metric: "mistakesPerGame",
+        op: "<=",
+        value: 1.5,
+        label: "1.5 or fewer mistakes per game",
+      },
+    ],
+  },
+  {
+    id: "strategy",
+    from: 1400,
+    to: 1700,
+    title: "Have a plan",
+    focus: "Strategic plans, piece activity and endgame technique",
+    why: "Tactics alone stop working once opponents rarely blunder. You need to know what to do in quiet positions.",
+    skills: [
+      {
+        id: "s-plan",
+        text: "In every middlegame, name a plan: a pawn break, a weak square to occupy, or a bad piece to improve.",
+      },
+      {
+        id: "s-pieces",
+        text: "Outposts, open files, good vs bad bishops, and when to trade which piece.",
+      },
+      {
+        id: "s-quiet",
+        text: "Find strong quiet moves, not just captures and checks.",
+        resources: [
+          puzzle("quietMove", "Quiet move"),
+          puzzle("intermezzo", "Intermezzo"),
+        ],
+      },
+      {
+        id: "s-endgames",
+        text: "Minor-piece endgames and more rook endgames; know which endgames are draws.",
+        resources: [puzzle("endgame", "Endgame")],
+      },
+      {
+        id: "s-masters",
+        text: "Study annotated master games in your openings to learn their typical plans.",
+        resources: [
+          { label: "Lichess Studies", url: "https://lichess.org/study" },
+        ],
+      },
+      {
+        id: "s-clock",
+        text: "Time management: spend your time on critical moments, not on obvious moves.",
+      },
+    ],
+    targets: [
+      {
+        metric: "blundersPerGame",
+        op: "<=",
+        value: 0.5,
+        label: "A blunder every other game at most",
+      },
+      {
+        metric: "accuracy",
+        op: ">=",
+        value: 80,
+        label: "Average accuracy of 80% or more",
+      },
+    ],
+  },
+  {
+    id: "mastery",
+    from: 1700,
+    to: 2000,
+    title: "Play clean chess",
+    focus: "Prophylaxis, deep calculation and a reliable repertoire",
+    why: "Near 2000, games are lost by small inaccuracies that pile up. Consistency is the skill.",
+    skills: [
+      {
+        id: "m-prophylaxis",
+        text: "Before each move, ask what your opponent wants to do and whether you should stop it first.",
+      },
+      {
+        id: "m-calc",
+        text: "Calculate longer, non-forcing lines and check your final position with a 'blunder check'.",
+        resources: [
+          puzzle("sacrifice", "Sacrifice"),
+          puzzle("deflection", "Deflection"),
+        ],
+      },
+      {
+        id: "m-repertoire",
+        text: "Deepen your repertoire with model games and your own engine-checked deviations.",
+      },
+      {
+        id: "m-selfanalysis",
+        text: "Analyze your games yourself first, then compare with the engine here to find blind spots.",
+      },
+      {
+        id: "m-long",
+        text: "Play some longer time controls (15+10 or slower) to build calculation discipline.",
+      },
+    ],
+    targets: [
+      {
+        metric: "blundersPerGame",
+        op: "<=",
+        value: 0.3,
+        label: "Blunders are rare",
+      },
+      {
+        metric: "accuracy",
+        op: ">=",
+        value: 85,
+        label: "Average accuracy of 85% or more",
+      },
+    ],
+  },
+];
+
+export const stageForRating = (rating: number): RoadmapStage =>
+  ROADMAP.find((s) => rating < s.to) ?? ROADMAP[ROADMAP.length - 1];

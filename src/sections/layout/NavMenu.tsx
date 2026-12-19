@@ -8,8 +8,11 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Link,
   Toolbar,
+  Typography,
 } from "@mui/material";
+import { UPSTREAM_NAME, UPSTREAM_URL } from "@/branding";
 
 const MenuOptions = [
   { text: "Play", icon: "streamline:chess-pawn", href: "/play" },
@@ -18,6 +21,13 @@ const MenuOptions = [
     text: "Database",
     icon: "streamline:database",
     href: "/database",
+  },
+  { text: "Coach", icon: "mdi:school-outline", href: "/coach" },
+  { text: "Roadmap", icon: "mdi:map-marker-path", href: "/roadmap" },
+  {
+    text: "AI Coach Settings",
+    icon: "mdi:robot-outline",
+    href: "/ai-settings",
   },
 ];
 
@@ -45,6 +55,17 @@ export default function NavMenu({ open, onClose }: Props) {
             </ListItem>
           ))}
         </List>
+        <Typography
+          fontSize="0.75rem"
+          color="text.secondary"
+          sx={{ px: 2.5, py: 2 }}
+        >
+          Free and open source (AGPL-3.0). Built on{" "}
+          <Link href={UPSTREAM_URL} target="_blank" rel="noopener noreferrer">
+            {UPSTREAM_NAME}
+          </Link>{" "}
+          by GuillaumeSD.
+        </Typography>
       </Box>
     </Drawer>
   );

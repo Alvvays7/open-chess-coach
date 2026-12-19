@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/branding";
 import { Grid2 as Grid, Typography } from "@mui/material";
 import { Icon } from "@iconify/react";
 import {
@@ -178,7 +179,7 @@ export default function GameDatabase() {
       gap={4}
       marginTop={6}
     >
-      <PageTitle title="Chesskit Game Database" />
+      <PageTitle title={`${APP_NAME} · Game Database`} />
 
       <Grid container justifyContent="center" alignItems="center" size={12}>
         <LoadGameButton />
