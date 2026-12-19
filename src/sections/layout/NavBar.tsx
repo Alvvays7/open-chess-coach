@@ -1,35 +1,46 @@
-import { asset } from "@/lib/asset";
-import AppBar from "@mui/material/AppBar";
-import Box from "@mui/material/Box";
-import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
-import IconButton from "@mui/material/IconButton";
+import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material";
+import { Icon } from "@iconify/react";
+import NextLink from "next/link";
+import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import NavMenu from "./NavMenu";
-import { Icon } from "@iconify/react";
-import { useRouter } from "next/router";
-import NavLink from "@/components/NavLink";
-import Image from "next/image";
-import { styled } from "@mui/material/styles";
-import Tooltip from "@mui/material/Tooltip";
+import { NAV_ITEMS, SETTINGS_ITEM } from "./navItems";
 import { APP_NAME, REPO_URL } from "@/branding";
+import { asset } from "@/lib/asset";
 
 interface Props {
   darkMode: boolean;
   switchDarkMode: () => void;
 }
 
-// Styled component to make the link look like a button
-const StyledIconButtonLink = styled("a")({
-  color: "inherit",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  textDecoration: "none", // Remove underline from link
-  "&:hover": {
-    cursor: "pointer", // Change cursor on hover
-  },
-});
+export function Wordmark() {
+  return (
+    <Box
+      component={NextLink}
+      href="/"
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1,
+        color: "text.primary",
+        textDecoration: "none",
+      }}
+    >
+      <Box
+        component="img"
+        src={asset("favicon.svg")}
+        alt=""
+        sx={{ width: 26, height: 26, display: "block" }}
+      />
+      <Typography
+        component="span"
+        sx={{ fontWeight: 650, fontSize: "1rem", letterSpacing: "-0.01em" }}
+      >
+        {APP_NAME}
+      </Typography>
+    </Box>
+  );
+}
 
 export default function NavBar({ darkMode, switchDarkMode }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -39,78 +50,106 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
     setDrawerOpen(false);
   }, [router.pathname]);
 
+  const isActive = (href: string) =>
+    href === "/" ? router.pathname === "/" : router.pathname.startsWith(href);
+
   return (
-    <Box sx={{ flexGrow: 1, display: "flex" }}>
-      <AppBar
-        position="static"
+    <Box
+      component="header"
+      sx={{
+        position: "sticky",
+        top: 0,
+        zIndex: (theme) => theme.zIndex.appBar,
+        bgcolor: "background.default",
+        borderBottom: 1,
+        borderColor: "divider",
+        backdropFilter: "saturate(180%) blur(8px)",
+      }}
+    >
+      <Box
         sx={{
-          zIndex: (theme) => theme.zIndex.drawer + 1,
-          backgroundColor: darkMode ? "#19191c" : "white",
-          color: darkMode ? "white" : "black",
+          height: 56,
+          px: "clamp(12px, 3vw, 40px)",
+          display: "flex",
+          alignItems: "center",
+          gap: { xs: 1, md: 4 },
         }}
-        enableColorOnDark
       >
-        <Toolbar variant="dense">
-          <IconButton
-            size="large"
-            edge="start"
-            color="inherit"
-            aria-label="menu"
-            sx={{ mr: "min(0.5vw, 0.6rem)", padding: 1, my: 1 }}
-            onClick={() => setDrawerOpen((val) => !val)}
-          >
-            <Icon icon="mdi:menu" />
-          </IconButton>
+        <IconButton
+          aria-label="menu"
+          onClick={() => setDrawerOpen(true)}
+          sx={{ display: { xs: "inline-flex", md: "none" }, ml: -1 }}
+        >
+          <Icon icon="mdi:menu" height={20} />
+        </IconButton>
 
-          <Image
-            src={asset("favicon-32x32.png")}
-            alt={`${APP_NAME} logo`}
-            width={32}
-            height={32}
-          />
+        <Wordmark />
 
-          <NavLink href="/">
-            <Typography
-              variant="h6"
-              component="div"
+        <Box
+          component="nav"
+          sx={{ display: { xs: "none", md: "flex" }, gap: 0.5 }}
+        >
+          {NAV_ITEMS.map((item) => (
+            <Button
+              key={item.href}
+              component={NextLink}
+              href={item.href}
+              size="small"
               sx={{
-                flexGrow: 1,
-                ml: 1,
-                fontSize: { xs: "1rem", sm: "1.25rem" },
+                color: isActive(item.href) ? "text.primary" : "text.secondary",
+                bgcolor: isActive(item.href) ? "action.selected" : undefined,
+                fontWeight: 550,
+                px: 1.5,
+                "&:hover": { bgcolor: "action.hover", color: "text.primary" },
               }}
             >
-              {APP_NAME}
-            </Typography>
-          </NavLink>
+              {item.text}
+            </Button>
+          ))}
+        </Box>
 
+        <Box sx={{ ml: "auto", display: "flex", gap: 0.25 }}>
+          <Tooltip title={SETTINGS_ITEM.text}>
+            <IconButton
+              component={NextLink}
+              href={SETTINGS_ITEM.href}
+              aria-label={SETTINGS_ITEM.text}
+              sx={{ color: "text.secondary" }}
+            >
+              <Icon icon={SETTINGS_ITEM.icon} height={19} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={darkMode ? "Light mode" : "Dark mode"}>
+            <IconButton
+              onClick={switchDarkMode}
+              aria-label="Toggle dark mode"
+              sx={{ color: "text.secondary" }}
+            >
+              <Icon
+                icon={
+                  darkMode
+                    ? "mdi:white-balance-sunny"
+                    : "mdi:moon-waning-crescent"
+                }
+                height={19}
+              />
+            </IconButton>
+          </Tooltip>
           <Tooltip title="Source code on GitHub">
-            <StyledIconButtonLink
+            <IconButton
+              component="a"
               href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${APP_NAME} source code on GitHub`}
-              sx={{ ml: "auto" }}
+              sx={{ color: "text.secondary" }}
             >
-              <IconButton color="inherit" component="span">
-                <Icon icon="mdi:github" />
-              </IconButton>
-            </StyledIconButtonLink>
+              <Icon icon="mdi:github" height={19} />
+            </IconButton>
           </Tooltip>
+        </Box>
+      </Box>
 
-          <IconButton
-            sx={{ ml: "min(0.6rem, 0.8vw)" }}
-            onClick={switchDarkMode}
-            color="inherit"
-            edge="end"
-          >
-            {darkMode ? (
-              <Icon icon="mdi:brightness-7" />
-            ) : (
-              <Icon icon="mdi:brightness-4" />
-            )}
-          </IconButton>
-        </Toolbar>
-      </AppBar>
       <NavMenu open={drawerOpen} onClose={() => setDrawerOpen(false)} />
     </Box>
   );

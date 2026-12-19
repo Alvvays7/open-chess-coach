@@ -51,9 +51,10 @@ export default function PlayerHeader({ color, player, gameAtom }: Props) {
           sx={{
             width: 40,
             height: 40,
-            backgroundColor: color === Color.White ? "white" : "black",
-            color: color === Color.White ? "black" : "white",
-            border: "1px solid black",
+            backgroundColor: color === Color.White ? "#FFFFFF" : "#262624",
+            color: color === Color.White ? "#262624" : "#FFFFFF",
+            border: 1,
+            borderColor: "divider",
           }}
         >
           {player.name[0].toUpperCase()}
@@ -78,12 +79,13 @@ export default function PlayerHeader({ color, player, gameAtom }: Props) {
         <Typography
           align="center"
           sx={{
-            backgroundColor: color === Color.White ? "white" : "black",
-            color: color === Color.White ? "black" : "white",
+            backgroundColor: color === Color.White ? "#FFFFFF" : "#262624",
+            color: color === Color.White ? "#262624" : "#FFFFFF",
           }}
-          borderRadius="5px"
+          borderRadius="6px"
           padding={0.8}
-          border="1px solid #424242"
+          border={1}
+          borderColor="divider"
           width="5rem"
           textAlign="right"
         >

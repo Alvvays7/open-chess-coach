@@ -1,3 +1,4 @@
+import { BOARD_DARK, BOARD_LIGHT } from "@/theme";
 import { asset } from "@/lib/asset";
 import { Box, Grid2 as Grid } from "@mui/material";
 import { Chessboard } from "react-chessboard";
@@ -271,8 +272,9 @@ export default function Board({
 
   const customBoardStyle = useMemo(() => {
     const commonBoardStyle = {
-      borderRadius: "5px",
-      boxShadow: "0 2px 10px rgba(0, 0, 0, 0.5)",
+      borderRadius: "6px",
+      overflow: "hidden",
+      boxShadow: "0 1px 2px rgba(0,0,0,0.06), 0 10px 30px rgba(0,0,0,0.10)",
     };
 
     if (boardHue) {
@@ -330,6 +332,8 @@ export default function Board({
               boardOrientation === Color.White ? "white" : "black"
             }
             customBoardStyle={customBoardStyle}
+            customLightSquareStyle={{ backgroundColor: BOARD_LIGHT }}
+            customDarkSquareStyle={{ backgroundColor: BOARD_DARK }}
             customArrows={customArrows}
             isDraggablePiece={isPiecePlayable}
             customSquare={SquareRenderer}

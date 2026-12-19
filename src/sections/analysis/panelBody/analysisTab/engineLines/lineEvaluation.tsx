@@ -42,11 +42,12 @@ export default function LineEvaluation({ line }: Props) {
         textAlign="center"
         fontSize="0.8rem"
         sx={{
-          backgroundColor: isBlackCp ? "black" : "white",
-          color: isBlackCp ? "white" : "black",
+          backgroundColor: isBlackCp ? "#262624" : "#FFFFFF",
+          color: isBlackCp ? "#FFFFFF" : "#262624",
         }}
-        borderRadius="5px"
-        border="1px solid #424242"
+        borderRadius="6px"
+        border={1}
+        borderColor="divider"
         fontWeight="500"
       >
         {showSkeleton ? (

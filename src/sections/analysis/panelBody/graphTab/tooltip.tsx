@@ -13,12 +13,13 @@ export default function CustomTooltip({
   return (
     <div
       style={{
-        backgroundColor: "#f0f0f0",
-        padding: 5,
-        color: "black",
-        opacity: 0.9,
-        border: "1px solid black",
-        borderRadius: 3,
+        backgroundColor: "#FFFFFF",
+        padding: "4px 8px",
+        color: "#18181B",
+        fontSize: 13,
+        fontWeight: 500,
+        border: "1px solid #E7E5DF",
+        borderRadius: 6,
       }}
     >
       {getLineEvalLabel(data)}
