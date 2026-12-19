@@ -32,4 +32,5 @@ export interface LoadedGame {
   timeControl?: string;
   movesNb?: number;
   url?: string;
+  timestamp?: number; // when the game was played (ms)
 }

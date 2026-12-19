@@ -86,6 +86,7 @@ const formatChessComGame = (data: ChessComGame): LoadedGame => {
       : new Date().toLocaleDateString(),
     movesNb: movesNb ? movesNb * 2 : undefined,
     url: data.url,
+    timestamp: data.end_time ? data.end_time * 1000 : undefined,
   };
 };
 

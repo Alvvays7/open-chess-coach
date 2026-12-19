@@ -144,6 +144,7 @@ const formatLichessGame = (data: LichessGame): LoadedGame => {
     date: new Date(data.createdAt || data.lastMoveAt).toLocaleDateString(),
     movesNb: data.moves?.split(" ").length || 0,
     url: `https://lichess.org/${data.id}`,
+    timestamp: data.lastMoveAt || data.createdAt,
   };
 };
 

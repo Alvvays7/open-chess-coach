@@ -1,6 +1,7 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { Icon } from "@iconify/react";
 import PgnDropBox from "@/sections/loadGame/pgnDropBox";
+import MyGames from "@/sections/loadGame/myGames";
 import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
 import { getGameFromPgn } from "@/lib/chess";
 
@@ -61,12 +62,17 @@ export default function Hero() {
           textWrap: "balance",
         }}
       >
-        Paste a game and get a free review: your accuracy, your biggest
-        mistakes, and what to play instead. Stockfish runs right in your
-        browser.
+        Pick one of your games or paste one, and get a free review: your
+        accuracy, your biggest mistakes, and what to play instead. Stockfish
+        runs right in your browser.
       </Typography>
 
-      <PgnDropBox hideHeader onGame={(game) => loadPgn(game)} />
+      <Stack gap={2} alignItems="center" sx={{ width: "100%", maxWidth: 600 }}>
+        <MyGames
+          onPick={(game, whiteAtBottom) => loadPgn(game, whiteAtBottom)}
+        />
+        <PgnDropBox hideHeader onGame={(game) => loadPgn(game)} />
+      </Stack>
 
       <Typography
         variant="body2"
