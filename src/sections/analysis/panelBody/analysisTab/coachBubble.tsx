@@ -12,6 +12,7 @@ import {
   isGoodRetry,
 } from "@/lib/commentary";
 import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
+import { buildGameStory } from "@/lib/gameStory";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
 import { Chess, Move } from "chess.js";
@@ -150,6 +151,17 @@ export default function CoachBubble() {
   const bestUci = position.lastEval?.bestMove;
   const nextKey = keyMoments.find((p) => p > (idx ?? boardMoves.length));
 
+  // The coach's summary of the whole game, shown at the start.
+  const story = useMemo(() => {
+    if (!gameEval || gameEval.positions.length !== gameMoves.length + 1)
+      return undefined;
+    try {
+      return buildGameStory(game, gameEval, student);
+    } catch {
+      return undefined;
+    }
+  }, [game, gameEval, gameMoves.length, student]);
+
   const commentary = useMemo(() => {
     if (!lastMove || !position.lastEval || !position.eval) return undefined;
     return getCommentary({
@@ -265,16 +277,20 @@ export default function CoachBubble() {
     text = mode.line ? `The engine continues ${mode.line}.` : null;
     actions.push(btn("Back to game", () => goTo(mode.idx), "mdi:undo", true));
   } else if (boardMoves.length === 0) {
-    mood = "happy";
-    title = "Ready when you are!";
-    text = keyMoments.length
-      ? `I found ${keyMoments.length} key moment${keyMoments.length > 1 ? "s" : ""} for you. Step through with the arrow keys, or jump straight to them.`
+    mood = story?.mood ?? "happy";
+    title = story?.title ?? "Ready when you are!";
+    text = story
+      ? story.lines.join(" ")
       : "Step through the game with the arrow keys and I'll comment on every move.";
     actions.push(btn("Start review", () => goTo(1), "mdi:play", true));
+    if (story?.turningPly)
+      actions.push(
+        btn("Turning point", () => goTo(story.turningPly!), "mdi:flag-outline")
+      );
     if (keyMoments.length)
       actions.push(
         btn(
-          "Key moments",
+          `Key moments (${keyMoments.length})`,
           () => goTo(keyMoments[0]),
           "mdi:star-four-points-outline"
         )

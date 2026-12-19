@@ -16,6 +16,7 @@ import { useRef, useState } from "react";
 import GamePgnInput from "./gamePgnInput";
 import ChessComInput from "./chessComInput";
 import LichessInput from "./lichessInput";
+import MyGames from "./myGames";
 import { useSetAtom } from "jotai";
 import { boardOrientationAtom } from "../analysis/states";
 
@@ -95,7 +96,7 @@ export default function NewGameDialog({ open, onClose, setGame }: Props) {
       }}
     >
       <DialogTitle marginY={1} variant="h5">
-        {setGame ? "Paste or upload a PGN" : "Add a game to your database"}
+        {setGame ? "Review another game" : "Add a game to your database"}
       </DialogTitle>
       <DialogContent sx={{ padding: { xs: 2, md: 3 } }}>
         <Grid
@@ -105,6 +106,16 @@ export default function NewGameDialog({ open, onClose, setGame }: Props) {
           justifyContent="start"
           rowGap={2}
         >
+          {setGame && (
+            <MyGames
+              onPick={async (g, whiteAtBottom) => {
+                await setGame(g);
+                setBoardOrientation(whiteAtBottom);
+                handleClose();
+              }}
+            />
+          )}
+
           {gameOrigin === GameOrigin.Pgn && (
             <GamePgnInput pgn={pgn} setPgn={setPgn} />
           )}
