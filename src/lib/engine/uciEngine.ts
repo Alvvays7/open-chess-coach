@@ -1,4 +1,4 @@
-import { EngineName } from "@/types/enums";
+import { EngineName, MoveClassification } from "@/types/enums";
 import {
   EvaluateGameParams,
   EvaluatePositionWithUpdateParams,
@@ -17,6 +17,11 @@ import { computeEstimatedElo } from "./helpers/estimateElo";
 import { EngineWorker, WorkerJob } from "@/types/engine";
 import { getEngineWorker, sendCommandsToWorker } from "./worker";
 import { logMessageIfLocalhost } from "../helpers";
+
+// Extra depth used to re-check moves first labeled mistake or blunder.
+const VERIFY_EXTRA_DEPTH = 6;
+const VERIFY_MAX_DEPTH = 26;
+const VERIFY_MAX_ROUNDS = 3;
 
 export class UciEngine {
   public readonly name: EngineName;
@@ -316,14 +321,18 @@ export class UciEngine {
       })
     );
 
-    await this.setWorkersNb(1);
-    this.isReady = true;
-
-    const positionsWithClassification = getMovesClassification(
+    // Double-check moves labeled mistake or blunder with a deeper search.
+    // A shallow search can miss a deep tactic (e.g. a queen sacrifice that forces
+    // mate) and wrongly call a brilliant move a blunder.
+    const positionsWithClassification = await this.verifyCriticalMoves(
       positions,
       uciMoves,
-      fens
+      fens,
+      depth
     );
+
+    await this.setWorkersNb(1);
+    this.isReady = true;
     const accuracy = computeAccuracy(positions);
     const estimatedElo = computeEstimatedElo(
       positions,
@@ -342,6 +351,45 @@ export class UciEngine {
         multiPv,
       },
     };
+  }
+
+  private async verifyCriticalMoves(
+    positions: PositionEval[],
+    uciMoves: string[],
+    fens: string[],
+    depth: number
+  ): Promise<PositionEval[]> {
+    const verifyDepth = Math.min(depth + VERIFY_EXTRA_DEPTH, VERIFY_MAX_DEPTH);
+    let classified = getMovesClassification(positions, uciMoves, fens);
+    if (verifyDepth <= depth) return classified;
+
+    const verified = new Set<number>();
+    for (let round = 0; round < VERIFY_MAX_ROUNDS; round++) {
+      const toCheck = new Set<number>();
+      classified.forEach((position, i) => {
+        if (
+          i > 0 &&
+          (position.moveClassification === MoveClassification.Mistake ||
+            position.moveClassification === MoveClassification.Blunder)
+        ) {
+          for (const idx of [i - 1, i]) {
+            const isTerminal = positions[idx]?.lines[0]?.depth === 0;
+            if (!verified.has(idx) && !isTerminal) toCheck.add(idx);
+          }
+        }
+      });
+      if (!toCheck.size) break;
+
+      await Promise.all(
+        [...toCheck].map(async (idx) => {
+          verified.add(idx);
+          positions[idx] = await this.evaluatePosition(fens[idx], verifyDepth);
+        })
+      );
+      classified = getMovesClassification(positions, uciMoves, fens);
+    }
+
+    return classified;
   }
 
   private async evaluatePosition(

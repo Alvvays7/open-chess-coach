@@ -46,7 +46,8 @@ interface Props {
 
 export default function EngineSettingsDialog({ open, onClose }: Props) {
   const [depth, setDepth] = useAtomLocalStorage(
-    "engine-depth",
+    // "-v2": the default depth went from 14 to 18; don't keep the old saved default.
+    "engine-depth-v2",
     engineDepthAtom
   );
   const [multiPv, setMultiPv] = useAtomLocalStorage(
