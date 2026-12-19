@@ -1,29 +1,32 @@
-import { buildRecord, upsertRecord } from "@/lib/coachHistory";
+import {
+  buildRecord,
+  findRecord,
+  getGameId,
+  mySideIn,
+  upsertRecord,
+} from "@/lib/coachHistory";
 import { useAtomValue } from "jotai";
-import { useEffect, useRef } from "react";
-import { boardOrientationAtom, gameAtom, gameEvalAtom } from "../states";
+import { useEffect } from "react";
+import { gameAtom, gameEvalAtom } from "../states";
 
-// Saves a summary of each analyzed game to this device for the Coach page.
-// The student's side is the side the board was shown from when the analysis finished
-// (Chesskit orients the board to your side when you load games by username).
+// Keeps the Coach page up to date, but only with the student's own games:
+// a game counts if they marked it as theirs before, or if one of the players
+// uses a name they said is theirs. Everything else stays out of their stats.
 export const useRecordCoachStats = () => {
   const gameEval = useAtomValue(gameEvalAtom);
   const game = useAtomValue(gameAtom);
-  const orientation = useAtomValue(boardOrientationAtom);
-  const orientationRef = useRef(orientation);
-  orientationRef.current = orientation;
 
   useEffect(() => {
     if (!gameEval || game.history().length < 2) return;
     if (gameEval.positions.length !== game.history().length + 1) return;
+    const side = findRecord(getGameId(game))?.student ?? mySideIn(game);
+    if (!side) return;
     try {
-      upsertRecord(
-        buildRecord(game, gameEval, orientationRef.current ? "w" : "b")
-      );
+      upsertRecord(buildRecord(game, gameEval, side));
     } catch (e) {
       console.error("Could not save coach stats", e);
     }
-    // Only when a new evaluation arrives, not when the board is flipped.
+    // Only when a new evaluation arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameEval]);
 };

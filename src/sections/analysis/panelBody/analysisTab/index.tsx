@@ -9,6 +9,7 @@ import { boardAtom, gameAtom } from "../../states";
 import GameScore from "./gameScore";
 import CoachBubble, { isRetryingAtom } from "./coachBubble";
 import GameSummary from "./gameSummary";
+import MyGameToggle from "./myGameToggle";
 import { useRecordCoachStats } from "../../hooks/useRecordCoachStats";
 import Opening from "./opening";
 import EngineLines from "./engineLines";
@@ -62,6 +63,7 @@ export default function AnalysisTab(props: GridProps) {
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
         <GameScore />
         <GameSummary />
+        <MyGameToggle />
       </Box>
 
       <Box>
