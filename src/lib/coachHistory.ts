@@ -35,6 +35,7 @@ export interface CoachGameRecord {
   missedChances: number;
   phaseLoss: Record<Phase, number>;
   moments: CoachMoment[]; // worst 3
+  confirmed?: boolean; // the student said this is their game (older auto-saved records lack it)
 }
 
 export interface CoachPlan {
@@ -46,6 +47,7 @@ export interface CoachPlan {
 const HISTORY_KEY = "coach-history";
 const PLAN_KEY = "coach-plan";
 const GOAL_KEY = "coach-goal";
+const MY_NAMES_KEY = "coach-my-names";
 const MAX_RECORDS = 300;
 
 const read = <T>(key: string, fallback: T): T => {
@@ -63,8 +65,36 @@ const write = (key: string, value: unknown) =>
 export const HISTORY_EVENT = "coach-history-changed";
 const notify = () => window.dispatchEvent(new Event(HISTORY_EVENT));
 
+// Only games the student marked as their own. Older versions saved every
+// analyzed game automatically; those records are ignored.
 export const loadHistory = (): CoachGameRecord[] =>
-  read<CoachGameRecord[]>(HISTORY_KEY, []);
+  read<CoachGameRecord[]>(HISTORY_KEY, []).filter((r) => r.confirmed);
+
+export const findRecord = (id: string): CoachGameRecord | undefined =>
+  loadHistory().find((r) => r.id === id);
+
+// Player names the student has said are theirs, so their next games are
+// counted automatically.
+export const loadMyNames = (): string[] => read<string[]>(MY_NAMES_KEY, []);
+export const addMyName = (name?: string) => {
+  const n = name?.trim();
+  if (!n || n === "?" || n === "White" || n === "Black") return;
+  const names = loadMyNames();
+  if (!names.some((x) => x.toLowerCase() === n.toLowerCase()))
+    write(MY_NAMES_KEY, [...names, n]);
+};
+export const forgetMyNames = () => window.localStorage.removeItem(MY_NAMES_KEY);
+
+// The side the student played, if one player's name is one of theirs.
+export const mySideIn = (game: Chess): "w" | "b" | undefined => {
+  const names = loadMyNames().map((n) => n.toLowerCase());
+  const h = game.getHeaders();
+  const w = names.includes((h.White ?? "").trim().toLowerCase());
+  const b = names.includes((h.Black ?? "").trim().toLowerCase());
+  if (w && !b) return "w";
+  if (b && !w) return "b";
+  return undefined;
+};
 
 export const loadPlan = (): CoachPlan | null =>
   read<CoachPlan | null>(PLAN_KEY, null);
@@ -161,7 +191,10 @@ export const buildRecord = (
 
 export const upsertRecord = (record: CoachGameRecord) => {
   const others = loadHistory().filter((r) => r.id !== record.id);
-  write(HISTORY_KEY, [...others, record].slice(-MAX_RECORDS));
+  write(
+    HISTORY_KEY,
+    [...others, { ...record, confirmed: true }].slice(-MAX_RECORDS)
+  );
   notify();
 };
 

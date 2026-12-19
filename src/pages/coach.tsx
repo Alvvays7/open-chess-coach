@@ -1,5 +1,7 @@
 import { APP_NAME } from "@/branding";
 import CoachText from "@/components/coachText";
+import CoachAvatar from "@/components/coachAvatar";
+import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
 import { askAi, isAiConfigured, loadAiSettings } from "@/lib/ai";
 import { buildWeeklyPlanPrompt, COACH_SYSTEM } from "@/lib/coach";
@@ -8,6 +10,8 @@ import {
   CoachGameRecord,
   CoachPlan,
   computeStats,
+  CoachStats,
+  forgetMyNames,
   HISTORY_EVENT,
   loadGoal,
   loadHistory,
@@ -39,7 +43,7 @@ import {
   Typography,
 } from "@mui/material";
 import NextLink from "next/link";
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const PHASE_NAMES: Record<Phase, string> = {
   opening: "Opening",
@@ -47,27 +51,38 @@ const PHASE_NAMES: Record<Phase, string> = {
   endgame: "Endgame",
 };
 
-const StatCard = ({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-}) => (
-  <Paper sx={{ p: 2, flex: "1 1 150px", minWidth: 150 }} variant="outlined">
-    <Typography fontSize="0.8rem" color="text.secondary">
-      {label}
-    </Typography>
-    <Typography variant="h5">{value}</Typography>
-    {hint && (
-      <Typography fontSize="0.8rem" color="text.secondary">
-        {hint}
-      </Typography>
-    )}
-  </Paper>
-);
+const PHASE_TIPS: Record<Phase, string> = {
+  opening:
+    "Let's fix that first: learn the first 8-10 moves of the openings you play, and get your pieces out and your king castled before you attack.",
+  middlegame:
+    "Before every move, ask what your opponent's last move threatens, and check every capture and check, for both sides.",
+  endgame:
+    "Good news: endgames are the easiest part to learn. A few basic king-and-pawn ideas will win you a lot of points.",
+};
+
+// What the coach says at the top of the page, built from the saved games.
+const coachSays = (
+  stats: CoachStats | null
+): { mood: CoachMood; title: string; text: string } => {
+  if (!stats) {
+    return {
+      mood: "happy",
+      title: "Hi! I'm your coach.",
+      text: "Review one of your games and tap \"I'm …\" under the score to add it here. I'll learn where you lose points and help you fix it.",
+    };
+  }
+  const pct = Math.round(stats.phaseShare[stats.weakestPhase] * 100);
+  const phase = PHASE_NAMES[stats.weakestPhase].toLowerCase();
+  const few =
+    stats.games < 5
+      ? ` That's from ${stats.games} game${stats.games > 1 ? "s" : ""}, so review a few more and I'll be more sure.`
+      : "";
+  return {
+    mood: "thinking",
+    title: `You lose most of your advantage in the ${phase} (${pct}%).`,
+    text: PHASE_TIPS[stats.weakestPhase] + few,
+  };
+};
 
 export default function CoachPage() {
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
@@ -150,77 +165,65 @@ export default function CoachPage() {
   const handleClear = () => {
     if (
       window.confirm(
-        "Delete all saved game stats and your plan from this device? This cannot be undone."
+        "Delete all your saved games, your plan and your remembered player names from this device? This cannot be undone."
       )
     ) {
       clearHistory();
+      forgetMyNames();
       setPlan(null);
     }
   };
 
-  const trend =
-    stats?.earlierAccuracy !== undefined
-      ? stats.recentAccuracy - stats.earlierAccuracy
-      : undefined;
+  const says = coachSays(stats);
 
   return (
     <Box sx={{ maxWidth: 960, mx: "auto", px: 2, pb: 8 }}>
       <PageTitle title={`${APP_NAME} · Your Coach`} />
 
-      <Typography variant="h4" gutterBottom>
-        Your coach
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Every game you analyze is summarized here, on this device only. The more
-        games you review, the better the coach knows your weaknesses. See the
-        big picture on the{" "}
-        <Link component={NextLink} href="/roadmap">
-          500 → 2000 roadmap
-        </Link>
-        .
-      </Typography>
-
-      {!stats && (
-        <Alert severity="info">
-          No games yet. Go to{" "}
-          <Link component={NextLink} href="/">
-            Analysis
-          </Link>
-          , load one of your games (with your Chess.com or Lichess username, so
-          we know which side you played) and press Analyze. It will show up
-          here.
-        </Alert>
-      )}
+      <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 3 }}>
+        <CoachAvatar mood={says.mood} size={88} />
+        <Box
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            p: 2,
+            borderRadius: "16px",
+            borderTopLeftRadius: "4px",
+            bgcolor: "action.hover",
+            border: 1,
+            borderColor: "divider",
+          }}
+        >
+          <Typography fontWeight={600} fontSize="1.05rem" mb={0.5}>
+            {says.title}
+          </Typography>
+          <Typography color="text.secondary" fontSize="0.95rem">
+            {says.text}
+          </Typography>
+          {!stats && (
+            <Button
+              component={NextLink}
+              href="/"
+              variant="contained"
+              size="small"
+              sx={{ mt: 1.5 }}
+            >
+              Review a game
+            </Button>
+          )}
+          <Typography color="text.secondary" fontSize="0.8rem" mt={1.25}>
+            Only games you mark as yours count. Everything stays on this device.
+            See the big picture on the{" "}
+            <Link component={NextLink} href="/roadmap" color="inherit">
+              500 → 2000 roadmap
+            </Link>
+            .
+          </Typography>
+        </Box>
+      </Stack>
 
       {stats && (
         <>
-          <Stack direction="row" flexWrap="wrap" gap={2} sx={{ mb: 3 }}>
-            <StatCard
-              label="Games reviewed"
-              value={stats.games}
-              hint={`${stats.wins}W · ${stats.losses}L · ${stats.draws}D`}
-            />
-            <StatCard
-              label="Average accuracy"
-              value={`${stats.accuracy.toFixed(1)}%`}
-              hint={
-                trend !== undefined
-                  ? `Last 5: ${stats.recentAccuracy.toFixed(1)}% (${trend >= 0 ? "+" : ""}${trend.toFixed(1)})`
-                  : undefined
-              }
-            />
-            <StatCard
-              label="Blunders per game"
-              value={stats.blundersPerGame.toFixed(1)}
-              hint={`${stats.mistakesPerGame.toFixed(1)} mistakes · ${stats.inaccuraciesPerGame.toFixed(1)} inaccuracies`}
-            />
-            <StatCard
-              label="Missed chances per game"
-              value={stats.missedChancesPerGame.toFixed(1)}
-              hint="Opponent erred, you didn't punish it"
-            />
-          </Stack>
-
           <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
             <Typography variant="subtitle1" gutterBottom>
               Where you lose your advantage
