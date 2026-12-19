@@ -18,10 +18,12 @@ import { EngineWorker, WorkerJob } from "@/types/engine";
 import { getEngineWorker, sendCommandsToWorker } from "./worker";
 import { logMessageIfLocalhost } from "../helpers";
 
-// Extra depth used to re-check moves first labeled mistake or blunder.
-const VERIFY_EXTRA_DEPTH = 6;
-const VERIFY_MAX_DEPTH = 26;
-const VERIFY_MAX_ROUNDS = 3;
+// Re-check of moves first labeled mistake or blunder: a little deeper, but
+// capped so a messy game still finishes in well under a minute.
+const VERIFY_EXTRA_DEPTH = 4;
+const VERIFY_MAX_DEPTH = 22;
+const VERIFY_MAX_POSITIONS = 6;
+const VERIFY_MOVETIME_MS = 5000;
 
 export class UciEngine {
   public readonly name: EngineName;
@@ -360,44 +362,50 @@ export class UciEngine {
     depth: number
   ): Promise<PositionEval[]> {
     const verifyDepth = Math.min(depth + VERIFY_EXTRA_DEPTH, VERIFY_MAX_DEPTH);
-    let classified = getMovesClassification(positions, uciMoves, fens);
+    const classified = getMovesClassification(positions, uciMoves, fens);
     if (verifyDepth <= depth) return classified;
 
-    const verified = new Set<number>();
-    for (let round = 0; round < VERIFY_MAX_ROUNDS; round++) {
-      const toCheck = new Set<number>();
-      classified.forEach((position, i) => {
-        if (
-          i > 0 &&
-          (position.moveClassification === MoveClassification.Mistake ||
-            position.moveClassification === MoveClassification.Blunder)
-        ) {
-          for (const idx of [i - 1, i]) {
-            const isTerminal = positions[idx]?.lines[0]?.depth === 0;
-            if (!verified.has(idx) && !isTerminal) toCheck.add(idx);
-          }
-        }
-      });
-      if (!toCheck.size) break;
+    // Blunders first, then mistakes. Re-search the position after the move:
+    // that is where a missed deep tactic makes the move look bad.
+    const flagged = (kind: MoveClassification) =>
+      classified
+        .map((position, i) => ({ position, i }))
+        .filter(
+          ({ position, i }) =>
+            i > 0 &&
+            position.moveClassification === kind &&
+            positions[i]?.lines[0]?.depth !== 0
+        )
+        .map(({ i }) => i);
+    const toCheck = [
+      ...flagged(MoveClassification.Blunder),
+      ...flagged(MoveClassification.Mistake),
+    ].slice(0, VERIFY_MAX_POSITIONS);
+    if (!toCheck.length) return classified;
 
-      await Promise.all(
-        [...toCheck].map(async (idx) => {
-          verified.add(idx);
-          positions[idx] = await this.evaluatePosition(fens[idx], verifyDepth);
-        })
-      );
-      classified = getMovesClassification(positions, uciMoves, fens);
-    }
+    await Promise.all(
+      toCheck.map(async (idx) => {
+        positions[idx] = await this.evaluatePosition(
+          fens[idx],
+          verifyDepth,
+          VERIFY_MOVETIME_MS
+        );
+      })
+    );
 
-    return classified;
+    return getMovesClassification(positions, uciMoves, fens);
   }
 
   private async evaluatePosition(
     fen: string,
-    depth = 16
+    depth = 16,
+    maxTimeMs?: number
   ): Promise<PositionEval> {
+    const go = maxTimeMs
+      ? `go depth ${depth} movetime ${maxTimeMs}`
+      : `go depth ${depth}`;
     const results = await this.sendCommands(
-      [`position fen ${fen}`, `go depth ${depth}`],
+      [`position fen ${fen}`, go],
       "bestmove"
     );
 
