@@ -5,6 +5,8 @@ import CoachAvatar from "@/components/coachAvatar";
 import { PageTitle } from "@/components/pageTitle";
 import { HISTORY_EVENT, loadHistory } from "@/lib/coachHistory";
 import { CoachMood } from "@/lib/commentary";
+import { countPracticeDone, GOAL_OPTIONS, setDailyGoal } from "@/lib/habit";
+import { useHabit } from "@/components/streakChip";
 import { duePuzzles, Puzzle, puzzlesFrom, recordAttempt } from "@/lib/practice";
 import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
 import { playSoundFromMove } from "@/lib/sounds";
@@ -48,6 +50,7 @@ export default function PracticePage() {
   const [showHint, setShowHint] = useState(false);
   const [solvedCount, setSolvedCount] = useState(0);
   const [boardSize, setBoardSize] = useState(480);
+  const habit = useHabit();
 
   useEffect(() => {
     const load = () => setQueue(duePuzzles(puzzlesFrom(loadHistory())));
@@ -85,6 +88,7 @@ export default function PracticePage() {
     if (puzzle.error.goodMoves.includes(uci)) {
       setStatus("solved");
       recordAttempt(puzzle.id, !missed);
+      countPracticeDone();
       if (!missed) setSolvedCount((n) => n + 1);
       return;
     }
@@ -106,6 +110,7 @@ export default function PracticePage() {
     }
     setStatus("revealed");
     recordAttempt(puzzle.id, false);
+    countPracticeDone();
     setGame(next);
   };
 
@@ -146,6 +151,16 @@ export default function PracticePage() {
       }.`;
       if (showHint && tag) text += ` Hint: ${HINTS[tag]}`;
     }
+  }
+
+  // Just hit today's goal: celebrate it.
+  if (
+    habit &&
+    habit.today === habit.goal &&
+    (status === "solved" || status === "revealed" || (queue && !puzzle))
+  ) {
+    mood = "excited";
+    text += ` That's your daily goal done: ${habit.streak}-day streak!`;
   }
 
   return (
@@ -194,6 +209,49 @@ export default function PracticePage() {
             >
               Practice · {index + 1} of {queue.length}
             </Typography>
+          )}
+          {habit && (
+            <Stack
+              direction="row"
+              alignItems="center"
+              justifyContent="space-between"
+              gap={1}
+              flexWrap="wrap"
+              sx={{ mb: 1.5 }}
+            >
+              <Typography
+                fontSize="0.85rem"
+                color="text.secondary"
+                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+              >
+                <Icon
+                  icon="mdi:fire"
+                  color={
+                    habit.streak || habit.doneToday ? "#E8833A" : undefined
+                  }
+                />
+                {habit.streak}-day streak · today{" "}
+                {Math.min(habit.today, habit.goal)}/{habit.goal}
+                {habit.doneToday && " ✓"}
+              </Typography>
+              <Stack direction="row" alignItems="center" gap={0.5}>
+                <Typography fontSize="0.78rem" color="text.secondary">
+                  Daily goal
+                </Typography>
+                {GOAL_OPTIONS.map((g) => (
+                  <Button
+                    key={g}
+                    size="small"
+                    variant={habit.goal === g ? "contained" : "text"}
+                    color={habit.goal === g ? "primary" : "inherit"}
+                    onClick={() => setDailyGoal(g)}
+                    sx={{ minWidth: 0, px: 1, py: 0.1, fontSize: "0.78rem" }}
+                  >
+                    {g}
+                  </Button>
+                ))}
+              </Stack>
+            </Stack>
           )}
           <Stack direction="row" spacing={1.5} alignItems="flex-start">
             <CoachAvatar

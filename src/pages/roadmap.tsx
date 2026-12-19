@@ -72,7 +72,7 @@ const coachSays = (
   knowsStage: boolean,
   stats: CoachStats | null,
   topTag?: { tag: MistakeTag; count: number }
-): { mood: CoachMood; title: string; lines: string[] } => {
+): { mood: CoachMood; title: string; lines: string[]; cleared?: boolean } => {
   const n = ROADMAP.indexOf(stage) + 1;
   if (!knowsStage) {
     return {
@@ -84,7 +84,7 @@ const coachSays = (
     };
   }
   const lines: string[] = [];
-  let mood: CoachMood = "thinking";
+  const mood: CoachMood = "thinking";
   const games = stats?.games ?? 0;
   if (!stats || games < MIN_GAMES) {
     lines.push(
@@ -97,10 +97,19 @@ const coachSays = (
         `Your next goal: ${next.label.charAt(0).toLowerCase()}${next.label.slice(1)} (you're at ${formatMetric(next, stats)}).`
       );
     } else {
-      mood = "excited";
-      lines.push(
-        "You've hit every goal for this stage. Time to move up to the next one!"
-      );
+      const last = n === ROADMAP.length;
+      return {
+        mood: "excited",
+        cleared: !last,
+        title: last
+          ? "You've cleared the whole roadmap!"
+          : `You cleared stage ${n}: ${stage.title}!`,
+        lines: [
+          last
+            ? "Every goal hit, all the way to 2000. Keep reviewing your games to stay sharp."
+            : `Your games hit every goal for this stage. Ready for stage ${n + 1}: ${ROADMAP[n].title}?`,
+        ],
+      };
     }
   }
   if (topTag) {
@@ -195,7 +204,11 @@ export default function RoadmapPage() {
       <PageTitle title={`${APP_NAME} · Roadmap 500 to 2000`} />
 
       <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 3 }}>
-        <CoachAvatar mood={says.mood} size={88} />
+        <CoachAvatar
+          mood={says.mood}
+          meme={says.cleared ? "cool" : undefined}
+          size={88}
+        />
         <Box
           sx={{
             flex: 1,
@@ -224,6 +237,16 @@ export default function RoadmapPage() {
             flexWrap="wrap"
             mt={1.5}
           >
+            {says.cleared && (
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<Icon icon="mdi:arrow-up-bold" />}
+                onClick={() => handleRating(String(current.to))}
+              >
+                Move up to stage {ROADMAP.indexOf(current) + 2}
+              </Button>
+            )}
             {puzzles.length > 0 && (
               <Button
                 component={NextLink}

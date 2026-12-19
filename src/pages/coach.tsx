@@ -1,6 +1,7 @@
 import { APP_NAME } from "@/branding";
 import CoachText from "@/components/coachText";
 import CoachAvatar from "@/components/coachAvatar";
+import ProgressCharts from "@/components/progressCharts";
 import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
 import { askAi, isAiConfigured, loadAiSettings } from "@/lib/ai";
@@ -271,6 +272,13 @@ export default function CoachPage() {
                 </Stack>
               </>
             )}
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+            <Typography variant="subtitle1" gutterBottom>
+              Your progress
+            </Typography>
+            <ProgressCharts records={records} />
           </Paper>
 
           <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
