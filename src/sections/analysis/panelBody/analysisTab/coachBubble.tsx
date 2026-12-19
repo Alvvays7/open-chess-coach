@@ -1,7 +1,7 @@
 // The talking coach: a mascot and a speech bubble that comments on every move,
 // with Best move, Retry, Why? (AI) and a walk through the key moments.
 import { asset } from "@/lib/asset";
-import CoachMascot from "@/components/coachMascot";
+import CoachAvatar from "@/components/coachAvatar";
 import CoachText from "@/components/coachText";
 import { useChessActions } from "@/hooks/useChessActions";
 import {
@@ -325,8 +325,8 @@ export default function CoachBubble() {
   const showAi = mode.kind === "normal" && !!lastMove && !!commentary;
 
   return (
-    <Stack direction="row" spacing={1.25} alignItems="flex-end">
-      <CoachMascot mood={mood} bounceKey={`${board.fen()}|${mood}`} />
+    <Stack direction="row" spacing={1.25} alignItems="flex-start">
+      <CoachAvatar mood={mood} bounceKey={`${board.fen()}|${mood}`} />
       <Box
         aria-live="polite"
         sx={{
@@ -335,7 +335,7 @@ export default function CoachBubble() {
           minWidth: 0,
           p: 1.5,
           borderRadius: "14px",
-          borderBottomLeftRadius: "4px",
+          borderTopLeftRadius: "4px",
           bgcolor: "action.hover",
           border: 1,
           borderColor: "divider",
