@@ -12,7 +12,14 @@ export default function ClassificationTab(props: GridProps) {
       flexGrow={1}
       {...props}
       sx={
-        props.hidden ? { display: "none" } : { overflow: "hidden", ...props.sx }
+        props.hidden
+          ? { display: "none" }
+          : {
+              overflow: "hidden",
+              minHeight: { lg: "16rem" },
+              flexShrink: 0,
+              ...props.sx,
+            }
       }
     >
       <MovesPanel />

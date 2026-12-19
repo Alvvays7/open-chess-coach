@@ -77,7 +77,8 @@ export default function GameAnalysis() {
           maxWidth: "1200px",
         }}
         rowGap={2}
-        height={{ xs: tab === 1 ? "40rem" : "auto", lg: "calc(95vh - 60px)" }}
+        height={{ xs: tab === 1 ? "40rem" : "auto", lg: "calc(100vh - 100px)" }}
+        overflow={{ lg: "auto" }}
         display="flex"
         flexDirection="column"
         flexWrap="nowrap"
@@ -95,10 +96,7 @@ export default function GameAnalysis() {
           <PanelToolBar key="review-panel-toolbar" />
         )}
 
-        {!isLgOrGreater && !gameEval && <Divider sx={{ marginX: "5%" }} />}
-        {!isLgOrGreater && !gameEval && (
-          <PanelHeader key="analysis-panel-header" />
-        )}
+        {!isLgOrGreater && <PanelHeader key="analysis-panel-header" />}
 
         {!isLgOrGreater && (
           <Box
@@ -179,16 +177,19 @@ export default function GameAnalysis() {
         />
 
         {isLgOrGreater && (
-          <Box width="100%">
-            <Divider sx={{ marginX: "5%", marginBottom: 1.5 }} />
+          <Box
+            width="100%"
+            sx={{
+              position: "sticky",
+              bottom: { xs: "-20px", sm: -16 },
+              mt: "auto",
+              pb: 1,
+              bgcolor: "background.paper",
+              zIndex: 2,
+            }}
+          >
+            <Divider sx={{ marginBottom: 1 }} />
             <PanelToolBar key="review-panel-toolbar" />
-          </Box>
-        )}
-
-        {!isLgOrGreater && gameEval && (
-          <Box width="100%">
-            <Divider sx={{ marginX: "5%", marginBottom: 2.5 }} />
-            <PanelHeader key="analysis-panel-header" />
           </Box>
         )}
       </Grid>

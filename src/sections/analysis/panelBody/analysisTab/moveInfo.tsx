@@ -1,5 +1,5 @@
 import { asset } from "@/lib/asset";
-import { Skeleton, Stack, Typography } from "@mui/material";
+import { Skeleton, Stack } from "@mui/material";
 import { useAtomValue } from "jotai";
 import { boardAtom, currentPositionAtom } from "../../states";
 import { useMemo } from "react";
@@ -26,20 +26,7 @@ export default function MoveInfo() {
   if (board.history().length === 0) return null;
 
   if (!bestMoveSan) {
-    return (
-      <Stack direction="row" alignItems="center" columnGap={5} marginTop={0.8}>
-        <Skeleton
-          variant="rounded"
-          animation="wave"
-          width={"12em"}
-          sx={{ color: "transparent", maxWidth: "7vw" }}
-        >
-          <Typography align="center" fontSize="0.9rem">
-            placeholder
-          </Typography>
-        </Skeleton>
-      </Stack>
-    );
+    return <Skeleton variant="rounded" animation="wave" height={44} />;
   }
 
   const moveClassification = position.eval?.moveClassification;
@@ -55,59 +42,42 @@ export default function MoveInfo() {
     <Stack
       direction="row"
       alignItems="center"
-      justifyContent="center"
-      columnGap={4}
-      marginTop={0.5}
-      flexWrap="wrap"
+      spacing={1.25}
+      sx={{
+        px: 1.5,
+        py: 1.1,
+        borderRadius: "10px",
+        bgcolor: "action.hover",
+      }}
     >
       {moveClassification && (
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <Image
-            src={asset(`icons/${moveClassification}.png`)}
-            alt="move-icon"
-            width={16}
-            height={16}
-            style={{
-              maxWidth: "3.5vw",
-              maxHeight: "3.5vw",
-            }}
-          />
-
+        <Image
+          src={asset(`icons/${moveClassification}.png`)}
+          alt={moveClassification}
+          width={22}
+          height={22}
+        />
+      )}
+      <Stack sx={{ minWidth: 0 }}>
+        {moveClassification && (
           <PrettyMoveSan
-            typographyProps={{
-              fontSize: "0.9rem",
-            }}
+            typographyProps={{ fontSize: "0.92rem", fontWeight: 600 }}
             san={position.lastMove?.san ?? ""}
             color={position.lastMove?.color ?? "w"}
             additionalText={
               " is " + moveClassificationLabels[moveClassification]
             }
           />
-        </Stack>
-      )}
-
-      {showBestMoveLabel && (
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <Image
-            src={asset("icons/best.png")}
-            alt="move-icon"
-            width={16}
-            height={16}
-            style={{
-              maxWidth: "3.5vw",
-              maxHeight: "3.5vw",
-            }}
-          />
+        )}
+        {showBestMoveLabel && (
           <PrettyMoveSan
-            typographyProps={{
-              fontSize: "0.9rem",
-            }}
+            typographyProps={{ fontSize: "0.82rem", color: "text.secondary" }}
             san={bestMoveSan}
             color={position.lastMove?.color ?? "w"}
-            additionalText=" was the best move"
+            additionalText=" was best"
           />
-        </Stack>
-      )}
+        )}
+      </Stack>
     </Stack>
   );
 }
@@ -115,8 +85,8 @@ export default function MoveInfo() {
 const moveClassificationLabels: Record<MoveClassification, string> = {
   [MoveClassification.Opening]: "an opening move",
   [MoveClassification.Forced]: "forced",
-  [MoveClassification.Splendid]: "splendid !!",
-  [MoveClassification.Perfect]: "the only good move !",
+  [MoveClassification.Splendid]: "brilliant !!",
+  [MoveClassification.Perfect]: "the only good move",
   [MoveClassification.Best]: "the best move",
   [MoveClassification.Excellent]: "excellent",
   [MoveClassification.Okay]: "an okay move",

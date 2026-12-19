@@ -84,14 +84,15 @@ export default function ExplainMove() {
   };
 
   return (
-    <Box sx={{ width: "100%", maxWidth: "25rem", mt: 1 }}>
+    <Box sx={{ width: "100%" }}>
       {(!current || current.status === "error") && (
         <Button
           fullWidth
           variant="outlined"
           size="small"
-          startIcon={<Icon icon="mdi:robot-outline" />}
+          startIcon={<Icon icon="mdi:creation-outline" />}
           onClick={handleExplain}
+          sx={{ color: "text.primary" }}
         >
           {current?.status === "error" ? "Try again" : "Explain this move"}
         </Button>
@@ -126,8 +127,8 @@ export default function ExplainMove() {
             p: 1.5,
             borderRadius: 2,
             bgcolor: "action.hover",
-            borderLeft: 3,
-            borderColor: "primary.main",
+            border: 1,
+            borderColor: "divider",
           }}
         >
           <Typography

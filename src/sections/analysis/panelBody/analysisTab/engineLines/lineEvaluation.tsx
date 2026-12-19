@@ -30,17 +30,24 @@ export default function LineEvaluation({ line }: Props) {
   };
 
   return (
-    <ListItem disablePadding>
+    <ListItem
+      disablePadding
+      sx={{
+        py: 0.5,
+        px: 0.75,
+        borderRadius: "8px",
+        "&:hover": { bgcolor: "action.hover" },
+      }}
+    >
       <Typography
-        marginRight={1.5}
-        marginY={0.3}
-        paddingY={0.2}
+        marginRight={1.25}
+        paddingY={0.15}
         noWrap
         overflow="visible"
-        width="3.5em"
-        minWidth="3.5em"
+        width="3.6em"
+        minWidth="3.6em"
         textAlign="center"
-        fontSize="0.8rem"
+        fontSize="0.75rem"
         sx={{
           backgroundColor: isBlackCp ? "#262624" : "#FFFFFF",
           color: isBlackCp ? "#FFFFFF" : "#262624",
@@ -48,7 +55,8 @@ export default function LineEvaluation({ line }: Props) {
         borderRadius="6px"
         border={1}
         borderColor="divider"
-        fontWeight="500"
+        fontWeight="600"
+        style={{ fontVariantNumeric: "tabular-nums" }}
       >
         {showSkeleton ? (
           <Skeleton
@@ -63,7 +71,7 @@ export default function LineEvaluation({ line }: Props) {
         )}
       </Typography>
 
-      <Typography noWrap fontSize="0.9rem">
+      <Typography noWrap fontSize="0.85rem" color="text.secondary">
         {showSkeleton ? (
           <Skeleton variant="rounded" animation="wave" width="20em" />
         ) : (
@@ -86,7 +94,7 @@ export default function LineEvaluation({ line }: Props) {
                     ml: i ? 0.5 : 0,
                     transition: "opacity 0.2s ease-in-out",
                     "&:hover": {
-                      opacity: 0.5,
+                      color: "text.primary",
                     },
                   },
                 }}

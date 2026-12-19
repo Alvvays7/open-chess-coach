@@ -109,7 +109,8 @@ export default function AnalyzeButton() {
 
   return (
     <LoadingButton
-      variant="contained"
+      variant="text"
+      color="inherit"
       size="small"
       startIcon={<Icon icon="streamline:magnifying-glass-solid" height={12} />}
       onClick={handleAnalyze}

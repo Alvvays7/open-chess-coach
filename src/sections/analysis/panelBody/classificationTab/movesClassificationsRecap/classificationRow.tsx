@@ -110,7 +110,9 @@ export default function ClassificationRow({ classification }: Props) {
         />
 
         <Typography align="center" fontSize="0.9rem">
-          {capitalize(classification)}
+          {classification === "splendid"
+            ? "Brilliant"
+            : capitalize(classification)}
         </Typography>
       </Grid>
 
