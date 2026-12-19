@@ -1,20 +1,31 @@
 import { APP_NAME } from "@/branding";
 import { PageTitle } from "@/components/pageTitle";
-import { GraduateTarget, ROADMAP, stageForRating } from "@/data/roadmap";
+import CoachAvatar from "@/components/coachAvatar";
+import { asset } from "@/lib/asset";
 import {
+  GraduateTarget,
+  ROADMAP,
+  RoadmapStage,
+  stageForRating,
+} from "@/data/roadmap";
+import {
+  CoachError,
+  CoachGameRecord,
   CoachStats,
   computeStats,
   HISTORY_EVENT,
   loadGoal,
   loadHistory,
 } from "@/lib/coachHistory";
+import { CoachMood, MistakeTag, TAG_NAMES } from "@/lib/commentary";
+import { duePuzzles, puzzlesFrom } from "@/lib/practice";
 import { Icon } from "@iconify/react";
 import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
-  Alert,
   Box,
+  Button,
   Checkbox,
   Chip,
   LinearProgress,
@@ -23,6 +34,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import Image from "next/image";
 import NextLink from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -49,15 +61,70 @@ const formatMetric = (t: GraduateTarget, stats: CoachStats) =>
     ? `${stats.accuracy.toFixed(1)}%`
     : stats[t.metric].toFixed(1);
 
+type MyError = CoachError & { recordId: string; opponent: string };
+
+const reviewLink = (e: MyError) =>
+  `/?review=${encodeURIComponent(e.recordId)}&ply=${e.ply}`;
+
+// What the coach says at the top of the roadmap.
+const coachSays = (
+  stage: RoadmapStage,
+  knowsStage: boolean,
+  stats: CoachStats | null,
+  topTag?: { tag: MistakeTag; count: number }
+): { mood: CoachMood; title: string; lines: string[] } => {
+  const n = ROADMAP.indexOf(stage) + 1;
+  if (!knowsStage) {
+    return {
+      mood: "happy",
+      title: "Let's find where you are.",
+      lines: [
+        "Type your rating below, or mark a few of your games as yours in the review and I'll work it out.",
+      ],
+    };
+  }
+  const lines: string[] = [];
+  let mood: CoachMood = "thinking";
+  const games = stats?.games ?? 0;
+  if (!stats || games < MIN_GAMES) {
+    lines.push(
+      `Mark ${MIN_GAMES - games} more of your games as yours and I'll track your goals for this stage.`
+    );
+  } else {
+    const next = stage.targets.find((t) => !targetMet(t, stats));
+    if (next) {
+      lines.push(
+        `Your next goal: ${next.label.charAt(0).toLowerCase()}${next.label.slice(1)} (you're at ${formatMetric(next, stats)}).`
+      );
+    } else {
+      mood = "excited";
+      lines.push(
+        "You've hit every goal for this stage. Time to move up to the next one!"
+      );
+    }
+  }
+  if (topTag) {
+    lines.push(
+      `Your most common slip: ${TAG_NAMES[topTag.tag].toLowerCase()} (${topTag.count} time${topTag.count > 1 ? "s" : ""}).`
+    );
+  }
+  return { mood, title: `You're in stage ${n}: ${stage.title}.`, lines };
+};
+
 export default function RoadmapPage() {
   const [done, setDone] = useState<string[]>([]);
   const [rating, setRating] = useState("");
   const [goal, setGoal] = useState<number | null>(null);
-  const [stats, setStats] = useState<CoachStats | null>(null);
+  const [records, setRecords] = useState<CoachGameRecord[]>([]);
   const [expanded, setExpanded] = useState<string | false>(false);
+  const [dueCount, setDueCount] = useState(0);
 
   useEffect(() => {
-    const refresh = () => setStats(computeStats(loadHistory()));
+    const refresh = () => {
+      const recs = loadHistory();
+      setRecords(recs);
+      setDueCount(duePuzzles(puzzlesFrom(recs)).length);
+    };
     refresh();
     setDone(readJson<string[]>(DONE_KEY, []));
     setGoal(loadGoal());
@@ -70,12 +137,39 @@ export default function RoadmapPage() {
     return () => window.removeEventListener(HISTORY_EVENT, refresh);
   }, []);
 
-  const ratingNum = Number(rating) || undefined;
-  const current = useMemo(
-    () => (ratingNum ? stageForRating(ratingNum) : undefined),
-    [ratingNum]
+  const stats = useMemo(() => computeStats(records), [records]);
+  const puzzles = useMemo(() => puzzlesFrom(records), [records]);
+
+  const myErrors: MyError[] = useMemo(
+    () =>
+      records
+        .flatMap((r) =>
+          (r.errors ?? []).map((e) => ({
+            ...e,
+            recordId: r.id,
+            opponent: r.student === "w" ? r.black : r.white,
+          }))
+        )
+        .sort((a, b) => b.winLoss - a.winLoss),
+    [records]
   );
+
+  const topTag = useMemo(() => {
+    const counts = new Map<MistakeTag, number>();
+    for (const e of myErrors)
+      for (const t of e.tags)
+        if (t in TAG_NAMES)
+          counts.set(t as MistakeTag, (counts.get(t as MistakeTag) ?? 0) + 1);
+    const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    return best ? { tag: best[0], count: best[1] } : undefined;
+  }, [myErrors]);
+
+  const ratingNum = Number(rating) || undefined;
+  const knowsStage = !!ratingNum || (stats?.games ?? 0) > 0;
+  const current = stageForRating(ratingNum ?? stats?.rating ?? 400);
   const goalStage = goal ? stageForRating(goal - 1) : undefined;
+  const says = coachSays(current, knowsStage, stats, topTag);
+  const showStats = !!stats && stats.games >= MIN_GAMES;
 
   const handleRating = (v: string) => {
     setRating(v);
@@ -100,66 +194,88 @@ export default function RoadmapPage() {
     <Box sx={{ maxWidth: 860, mx: "auto", px: 2, pb: 8 }}>
       <PageTitle title={`${APP_NAME} · Roadmap 500 to 2000`} />
 
-      <Typography variant="h4" gutterBottom>
-        Roadmap: 500 → 2000
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
-        A free path from beginner to strong club player. Work through your
-        stage, tick skills off as they become automatic, and move on when your
-        reviewed games hit the targets, not by the calendar.
-      </Typography>
-
-      <Stack
-        direction="row"
-        gap={2}
-        alignItems="center"
-        flexWrap="wrap"
-        sx={{ mb: 3 }}
-      >
-        <TextField
-          label="Your rating"
-          type="number"
-          size="small"
-          value={rating}
-          onChange={(e) => handleRating(e.target.value)}
-          placeholder="e.g. 800"
-          sx={{ width: 150 }}
-        />
-        {current && (
-          <Typography>
-            You are in stage{" "}
-            <b>
-              {ROADMAP.indexOf(current) + 1}: {current.title}
-            </b>
+      <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 3 }}>
+        <CoachAvatar mood={says.mood} size={88} />
+        <Box
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            p: 2,
+            borderRadius: "16px",
+            borderTopLeftRadius: "4px",
+            bgcolor: "action.hover",
+            border: 1,
+            borderColor: "divider",
+          }}
+        >
+          <Typography fontWeight={600} fontSize="1.05rem" mb={0.5}>
+            {says.title}
           </Typography>
-        )}
-        {goal && (
-          <Chip
-            icon={<Icon icon="mdi:flag-checkered" />}
-            label={`Goal ${goal}`}
-            variant="outlined"
-          />
-        )}
-      </Stack>
+          {says.lines.map((l) => (
+            <Typography key={l} color="text.secondary" fontSize="0.95rem">
+              {l}
+            </Typography>
+          ))}
 
-      {(!stats || stats.games < MIN_GAMES) && (
-        <Alert severity="info" sx={{ mb: 3 }}>
-          Review at least {MIN_GAMES} of your games in{" "}
-          <Link component={NextLink} href="/">
-            Analysis
-          </Link>{" "}
-          to see your progress toward each stage&apos;s targets
-          {stats ? ` (you have ${stats.games})` : ""}.
-        </Alert>
-      )}
+          <Stack
+            direction="row"
+            gap={1.25}
+            alignItems="center"
+            flexWrap="wrap"
+            mt={1.5}
+          >
+            {puzzles.length > 0 && (
+              <Button
+                component={NextLink}
+                href="/practice"
+                variant="contained"
+                size="small"
+                startIcon={<Icon icon="mdi:target" />}
+                disabled={dueCount === 0}
+              >
+                {dueCount > 0
+                  ? `Practice my mistakes (${dueCount})`
+                  : "All practiced for today"}
+              </Button>
+            )}
+            {!knowsStage && (
+              <Button
+                component={NextLink}
+                href="/"
+                variant="outlined"
+                color="inherit"
+                size="small"
+              >
+                Review a game
+              </Button>
+            )}
+            <TextField
+              label="Your rating"
+              type="number"
+              size="small"
+              value={rating}
+              onChange={(e) => handleRating(e.target.value)}
+              placeholder="e.g. 800"
+              sx={{ width: 130 }}
+            />
+            {goal && (
+              <Chip
+                icon={<Icon icon="mdi:flag-checkered" />}
+                label={`Goal ${goal}`}
+                variant="outlined"
+                size="small"
+              />
+            )}
+          </Stack>
+        </Box>
+      </Stack>
 
       {ROADMAP.map((stage, i) => {
         const doneCount = stage.skills.filter((s) =>
           done.includes(s.id)
         ).length;
-        const isCurrent = current?.id === stage.id;
-        const isPast = !!ratingNum && ratingNum >= stage.to;
-        const showStats = stats && stats.games >= MIN_GAMES;
+        const isCurrent = knowsStage && current.id === stage.id;
+        const isPast = knowsStage && ROADMAP.indexOf(current) > i;
 
         return (
           <Accordion
@@ -227,58 +343,119 @@ export default function RoadmapPage() {
               <Typography variant="subtitle2" gutterBottom>
                 Skills ({doneCount}/{stage.skills.length})
               </Typography>
-              {stage.skills.map((skill) => (
-                <Stack
-                  key={skill.id}
-                  direction="row"
-                  alignItems="flex-start"
-                  sx={{ mb: 0.5 }}
-                >
-                  <Checkbox
-                    size="small"
-                    checked={done.includes(skill.id)}
-                    onChange={() => toggle(skill.id)}
-                    slotProps={{ input: { "aria-label": skill.text } }}
-                    sx={{ mt: -0.5 }}
-                  />
-                  <Box>
-                    <Typography
-                      fontSize="0.95rem"
-                      sx={{
-                        textDecoration: done.includes(skill.id)
-                          ? "line-through"
-                          : undefined,
-                        color: done.includes(skill.id)
-                          ? "text.secondary"
-                          : undefined,
-                      }}
-                    >
-                      {skill.text}
-                    </Typography>
-                    {skill.resources && (
-                      <Stack direction="row" gap={1.5} flexWrap="wrap">
-                        {skill.resources.map((r) => (
-                          <Link
-                            key={r.url}
-                            href={r.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            fontSize="0.85rem"
+              {stage.skills.map((skill) => {
+                const mine = skill.tags
+                  ? myErrors.filter((e) =>
+                      skill.tags!.some((t) => e.tags.includes(t))
+                    )
+                  : [];
+                return (
+                  <Stack
+                    key={skill.id}
+                    direction="row"
+                    alignItems="flex-start"
+                    sx={{ mb: 1 }}
+                  >
+                    <Checkbox
+                      size="small"
+                      checked={done.includes(skill.id)}
+                      onChange={() => toggle(skill.id)}
+                      slotProps={{ input: { "aria-label": skill.text } }}
+                      sx={{ mt: -0.5 }}
+                    />
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography
+                        fontSize="0.95rem"
+                        sx={{
+                          textDecoration: done.includes(skill.id)
+                            ? "line-through"
+                            : undefined,
+                          color: done.includes(skill.id)
+                            ? "text.secondary"
+                            : undefined,
+                        }}
+                      >
+                        {skill.text}
+                      </Typography>
+
+                      {mine.length > 0 && (
+                        <Box sx={{ mt: 0.75 }}>
+                          <Typography
+                            fontSize="0.8rem"
+                            color="text.secondary"
+                            mb={0.5}
                           >
-                            {r.label} ↗
-                          </Link>
-                        ))}
-                      </Stack>
-                    )}
-                  </Box>
-                </Stack>
-              ))}
+                            From your games ({mine.length}):
+                          </Typography>
+                          <Stack direction="row" gap={0.75} flexWrap="wrap">
+                            {mine.slice(0, 4).map((e) => (
+                              <Chip
+                                key={`${e.recordId}:${e.ply}`}
+                                component={NextLink}
+                                href={reviewLink(e)}
+                                clickable
+                                size="small"
+                                variant="outlined"
+                                icon={
+                                  e.classification ? (
+                                    <Image
+                                      src={asset(
+                                        `icons/${e.classification}.png`
+                                      )}
+                                      alt=""
+                                      width={14}
+                                      height={14}
+                                    />
+                                  ) : undefined
+                                }
+                                label={`${e.label} vs ${e.opponent}`}
+                                sx={{ maxWidth: 260 }}
+                              />
+                            ))}
+                            {mine.length > 4 && (
+                              <Typography
+                                fontSize="0.8rem"
+                                color="text.secondary"
+                                alignSelf="center"
+                              >
+                                +{mine.length - 4} more
+                              </Typography>
+                            )}
+                          </Stack>
+                        </Box>
+                      )}
+
+                      {skill.resources && (
+                        <Stack
+                          direction="row"
+                          gap={1.5}
+                          flexWrap="wrap"
+                          mt={0.5}
+                        >
+                          {skill.resources.map((r) => (
+                            <Link
+                              key={r.url}
+                              href={r.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              fontSize="0.8rem"
+                              color="text.secondary"
+                            >
+                              {r.label} ↗
+                            </Link>
+                          ))}
+                        </Stack>
+                      )}
+                    </Box>
+                  </Stack>
+                );
+              })}
 
               <Typography variant="subtitle2" sx={{ mt: 2 }} gutterBottom>
                 Ready for the next stage when
               </Typography>
               {stage.targets.map((t) => {
-                const met = showStats ? targetMet(t, stats) : undefined;
+                const met = showStats ? targetMet(t, stats!) : undefined;
                 return (
                   <Stack
                     key={t.label}
@@ -308,31 +485,21 @@ export default function RoadmapPage() {
                           fontSize="0.85rem"
                         >
                           {" "}
-                          (you: {formatMetric(t, stats)})
+                          (you: {formatMetric(t, stats!)})
                         </Typography>
                       )}
                     </Typography>
                   </Stack>
                 );
               })}
-
-              {isCurrent && (
-                <Typography fontSize="0.9rem" sx={{ mt: 2 }}>
-                  Want a day-by-day plan for this stage?{" "}
-                  <Link component={NextLink} href="/coach">
-                    Open your coach
-                  </Link>
-                  .
-                </Typography>
-              )}
             </AccordionDetails>
           </Accordion>
         );
       })}
 
       <Typography fontSize="0.8rem" color="text.secondary" sx={{ mt: 3 }}>
-        Ratings are typical online blitz/rapid ratings. Targets are rough guides
-        measured on the games you review here.
+        Ratings are typical online blitz/rapid ratings. Goals are rough guides
+        measured on the games you mark as yours.
       </Typography>
     </Box>
   );

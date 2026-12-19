@@ -361,3 +361,74 @@ export const isGoodRetry = (
   if (!line) return false;
   return moverWin(best, color) - moverWin(line, color) <= 3;
 };
+
+// ---- mistake tags --------------------------------------------------------------
+// What kind of slip a move was, from the same engine facts the coach talks
+// about. The roadmap uses these to show each skill's examples from your games.
+
+export type MistakeTag =
+  | "allowed-mate"
+  | "missed-mate"
+  | "hung-piece"
+  | "allowed-fork"
+  | "missed-material"
+  | "missed-fork"
+  | "threw-advantage"
+  | "missed-quiet";
+
+export const TAG_NAMES: Record<MistakeTag, string> = {
+  "allowed-mate": "Allowed a checkmate",
+  "missed-mate": "Missed a checkmate",
+  "hung-piece": "Left a piece hanging",
+  "allowed-fork": "Walked into a fork",
+  "missed-material": "Missed winning material",
+  "missed-fork": "Missed a fork",
+  "threw-advantage": "Let a winning position slip",
+  "missed-quiet": "Missed a quiet strong move",
+};
+
+export const getMistakeTags = (m: {
+  fenBefore: string;
+  uci: string;
+  linesBefore: LineEval[];
+  lineAfter?: LineEval;
+}): MistakeTag[] => {
+  const played = playUci(m.fenBefore, m.uci);
+  if (!played) return [];
+  const color = played.color;
+  const best = m.linesBefore[0];
+  const bestMove = playUci(m.fenBefore, best?.pv[0]);
+  const reply = playUci(played.after, m.lineAfter?.pv[0]);
+  const mateAfter = moverMate(m.lineAfter, color);
+  const mateBefore = moverMate(best, color);
+  const tags: MistakeTag[] = [];
+
+  if (mateAfter && mateAfter < 0) tags.push("allowed-mate");
+  if (mateBefore && mateBefore > 0 && !(mateAfter && mateAfter > 0))
+    tags.push("missed-mate");
+  if (
+    reply?.captured &&
+    VALUE[reply.captured] >= 3 &&
+    !(played.captured && VALUE[played.captured] >= VALUE[reply.captured])
+  )
+    tags.push("hung-piece");
+  if (reply && forkTargets(reply.after, reply.to as Square).length >= 2)
+    tags.push("allowed-fork");
+  if (bestMove?.captured && VALUE[bestMove.captured] >= 3)
+    tags.push("missed-material");
+  if (
+    bestMove &&
+    forkTargets(bestMove.after, bestMove.to as Square).length >= 2
+  )
+    tags.push("missed-fork");
+  if (moverWin(best, color) > 65 && moverWin(m.lineAfter, color) < 55)
+    tags.push("threw-advantage");
+  if (
+    !tags.length &&
+    bestMove &&
+    !bestMove.captured &&
+    !new Chess(bestMove.after).inCheck()
+  )
+    tags.push("missed-quiet");
+  return tags;
+};

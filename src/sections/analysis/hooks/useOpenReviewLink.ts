@@ -1,0 +1,34 @@
+import { useChessActions } from "@/hooks/useChessActions";
+import { findRecord } from "@/lib/coachHistory";
+import { Chess } from "chess.js";
+import { useRouter } from "next/router";
+import { useEffect, useRef } from "react";
+import { boardAtom } from "../states";
+import { useLoadPgn } from "./useLoadPgn";
+
+// Opens one of your saved games at a given move: /?review=<id>&ply=<n>.
+// Used by the roadmap's "From your games" links.
+export const useOpenReviewLink = () => {
+  const router = useRouter();
+  const loadPgn = useLoadPgn();
+  const { goToMove } = useChessActions(boardAtom);
+  const handled = useRef<string | null>(null);
+
+  useEffect(() => {
+    const id = router.query.review;
+    if (typeof id !== "string" || handled.current === id) return;
+    handled.current = id;
+    const record = findRecord(id);
+    if (!record?.pgn) return;
+    const game = new Chess();
+    try {
+      game.loadPgn(record.pgn);
+    } catch {
+      return;
+    }
+    loadPgn(game, record.student === "w");
+    const ply = Number(router.query.ply);
+    if (ply > 0) goToMove(ply, game);
+    router.replace("/", undefined, { shallow: true });
+  }, [router, loadPgn, goToMove]);
+};

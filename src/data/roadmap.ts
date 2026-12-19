@@ -8,6 +8,7 @@ export interface RoadmapResource {
 
 export interface RoadmapSkill {
   id: string;
+  tags?: string[]; // mistake tags from your games that belong to this skill
   text: string;
   resources?: RoadmapResource[];
 }
@@ -58,6 +59,7 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         id: "f-blundercheck",
+        tags: ["hung-piece", "allowed-mate"],
         text: "Before every move ask: what does my opponent threaten, and is any piece of mine undefended?",
         resources: [puzzle("hangingPiece", "Hanging piece")],
       },
@@ -68,11 +70,13 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         id: "f-mate1",
+        tags: ["missed-mate", "allowed-mate"],
         text: "Spot mate-in-one for both sides.",
         resources: [puzzle("mateIn1", "Mate in 1")],
       },
       {
         id: "f-opening",
+        tags: ["opening"],
         text: "Opening basics: control the center, develop knights and bishops, castle early, don't move the queen out early.",
       },
     ],
@@ -95,10 +99,12 @@ export const ROADMAP: RoadmapStage[] = [
     skills: [
       {
         id: "t-cct",
+        tags: ["hung-piece", "missed-material"],
         text: "Every move, look at all Checks, Captures and Threats (yours and theirs) before deciding.",
       },
       {
         id: "t-fork",
+        tags: ["missed-fork", "allowed-fork"],
         text: "Forks, especially knight forks and queen forks.",
         resources: [puzzle("fork", "Fork")],
       },
@@ -114,10 +120,12 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         id: "t-repertoire",
+        tags: ["opening"],
         text: "Pick one opening as White and one reply each to 1.e4 and 1.d4 as Black. Learn the ideas, not long move lists.",
       },
       {
         id: "t-kp",
+        tags: ["endgame"],
         text: "King and pawn endgames: opposition and the 'square of the pawn'.",
         resources: [puzzle("pawnEndgame", "Pawn endgame"), PRACTICE],
       },
@@ -147,6 +155,7 @@ export const ROADMAP: RoadmapStage[] = [
     skills: [
       {
         id: "c-candidates",
+        tags: ["missed-material", "missed-mate", "missed-fork"],
         text: "List 2-3 candidate moves and calculate forcing lines 3 moves deep before playing.",
         resources: [
           puzzle("mateIn2", "Mate in 2"),
@@ -155,11 +164,13 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         id: "c-defense",
+        tags: ["allowed-mate", "allowed-fork"],
         text: "Defend: find the move that stops the opponent's threat instead of ignoring it.",
         resources: [puzzle("defensiveMove", "Defensive move")],
       },
       {
         id: "c-convert",
+        tags: ["threw-advantage"],
         text: "When ahead in material, trade pieces (not pawns) and keep it simple.",
       },
       {
@@ -168,6 +179,7 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         id: "c-rookend",
+        tags: ["endgame"],
         text: "Basic rook endgames: rooks behind passed pawns, cut off the enemy king, Lucena and Philidor ideas.",
         resources: [puzzle("rookEndgame", "Rook endgame"), PRACTICE],
       },
@@ -205,6 +217,7 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         id: "s-quiet",
+        tags: ["missed-quiet"],
         text: "Find strong quiet moves, not just captures and checks.",
         resources: [
           puzzle("quietMove", "Quiet move"),
@@ -213,6 +226,7 @@ export const ROADMAP: RoadmapStage[] = [
       },
       {
         id: "s-endgames",
+        tags: ["endgame"],
         text: "Minor-piece endgames and more rook endgames; know which endgames are draws.",
         resources: [puzzle("endgame", "Endgame")],
       },
@@ -253,10 +267,12 @@ export const ROADMAP: RoadmapStage[] = [
     skills: [
       {
         id: "m-prophylaxis",
+        tags: ["allowed-fork", "allowed-mate"],
         text: "Before each move, ask what your opponent wants to do and whether you should stop it first.",
       },
       {
         id: "m-calc",
+        tags: ["missed-quiet", "threw-advantage"],
         text: "Calculate longer, non-forcing lines and check your final position with a 'blunder check'.",
         resources: [
           puzzle("sacrifice", "Sacrifice"),

@@ -1,0 +1,63 @@
+// Practice your own mistakes: every mistake or blunder from your counted games
+// becomes a puzzle. Spaced repetition: solved puzzles come back later and
+// later, missed ones come back soon. Stored on this device only.
+import { CoachError, CoachGameRecord } from "@/lib/coachHistory";
+
+export interface Puzzle {
+  id: string;
+  recordId: string;
+  opponent: string;
+  error: CoachError;
+}
+
+interface SrsEntry {
+  box: number; // 0 = just missed; higher = known better
+  due: number; // timestamp
+}
+
+const SRS_KEY = "practice-srs";
+const DAY = 24 * 60 * 60 * 1000;
+const INTERVALS = [10 * 60 * 1000, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY];
+
+const loadSrs = (): Record<string, SrsEntry> => {
+  try {
+    return JSON.parse(window.localStorage.getItem(SRS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+};
+
+export const puzzlesFrom = (records: CoachGameRecord[]): Puzzle[] =>
+  records.flatMap((r) =>
+    (r.errors ?? [])
+      .filter((e) => e.goodMoves.length > 0)
+      .map((e) => ({
+        id: `${r.id}:${e.ply}`,
+        recordId: r.id,
+        opponent: r.student === "w" ? r.black : r.white,
+        error: e,
+      }))
+  );
+
+// Puzzles to do now: missed or due ones first, then new ones, worst first.
+export const duePuzzles = (puzzles: Puzzle[], now = Date.now()): Puzzle[] => {
+  const srs = loadSrs();
+  const due = puzzles
+    .filter((p) => srs[p.id] && srs[p.id].due <= now)
+    .sort((a, b) => srs[a.id].due - srs[b.id].due);
+  const fresh = puzzles
+    .filter((p) => !srs[p.id])
+    .sort((a, b) => b.error.winLoss - a.error.winLoss);
+  return [...due, ...fresh];
+};
+
+export const recordAttempt = (id: string, solved: boolean) => {
+  const srs = loadSrs();
+  const box = solved
+    ? Math.min((srs[id]?.box ?? 0) + 1, INTERVALS.length - 1)
+    : 0;
+  srs[id] = { box, due: Date.now() + INTERVALS[box] };
+  window.localStorage.setItem(SRS_KEY, JSON.stringify(srs));
+};
+
+export const clearPractice = () => window.localStorage.removeItem(SRS_KEY);

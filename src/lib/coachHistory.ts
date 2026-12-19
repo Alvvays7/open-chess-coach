@@ -3,6 +3,7 @@ import { Chess } from "chess.js";
 import { GameEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel, Phase } from "@/lib/gameReport";
+import { getMistakeTags, isGoodRetry } from "@/lib/commentary";
 
 export interface CoachMoment {
   label: string; // e.g. "12. bxc3"
@@ -11,6 +12,21 @@ export interface CoachMoment {
   fenBefore: string;
   bestSan?: string;
   bestLine: string;
+  winLoss: number;
+}
+
+// One of the student's mistakes, kept for the roadmap and for practice.
+export interface CoachError {
+  ply: number; // position index after the move: open the review here
+  label: string; // e.g. "12. bxc3"
+  san: string;
+  fenBefore: string;
+  color: "w" | "b";
+  classification?: MoveClassification;
+  phase: Phase;
+  bestSan?: string;
+  goodMoves: string[]; // uci moves that count as a correct answer
+  tags: string[]; // MistakeTag values plus "opening" / "endgame"
   winLoss: number;
 }
 
@@ -35,6 +51,8 @@ export interface CoachGameRecord {
   missedChances: number;
   phaseLoss: Record<Phase, number>;
   moments: CoachMoment[]; // worst 3
+  errors?: CoachError[]; // the student's mistakes, blunders and costly inaccuracies
+  pgn?: string;
   confirmed?: boolean; // the student said this is their game (older auto-saved records lack it)
 }
 
@@ -154,6 +172,47 @@ export const buildRecord = (
     .reverse()
     .find((p) => p.opening)?.opening;
   const num = (v?: string) => (v && !isNaN(Number(v)) ? Number(v) : undefined);
+  const history = game.history({ verbose: true });
+
+  const errors: CoachError[] = report.moves
+    .filter(
+      (m) =>
+        m.color === student &&
+        (m.classification === MoveClassification.Mistake ||
+          m.classification === MoveClassification.Blunder ||
+          // costly inaccuracies are worth practicing too
+          (m.classification === MoveClassification.Inaccuracy &&
+            m.winLoss >= 6))
+    )
+    .sort((a, b) => b.winLoss - a.winLoss)
+    .slice(0, 10)
+    .map((m) => {
+      const lines = gameEval.positions[m.idx - 1]?.lines ?? [];
+      const mv = history[m.idx - 1];
+      const uci = mv ? mv.from + mv.to + (mv.promotion ?? "") : "";
+      const tags: string[] = getMistakeTags({
+        fenBefore: m.fenBefore,
+        uci,
+        linesBefore: lines,
+        lineAfter: gameEval.positions[m.idx]?.lines[0],
+      });
+      if (m.phase !== "middlegame") tags.push(m.phase);
+      return {
+        ply: m.idx,
+        label: formatMoveLabel(m),
+        san: m.san,
+        fenBefore: m.fenBefore,
+        color: m.color,
+        classification: m.classification,
+        phase: m.phase,
+        bestSan: m.bestSan,
+        goodMoves: lines
+          .map((l) => l.pv[0])
+          .filter((u) => u && u !== uci && isGoodRetry(u, lines, m.color)),
+        tags,
+        winLoss: Math.round(m.winLoss),
+      };
+    });
 
   return {
     id: getGameId(game),
@@ -177,6 +236,8 @@ export const buildRecord = (
     inaccuracies: counts[MoveClassification.Inaccuracy] ?? 0,
     missedChances: report.missedChances.length,
     phaseLoss: report.phaseLoss,
+    errors,
+    pgn: game.pgn(),
     moments: report.keyMoments.slice(0, 3).map((m) => ({
       label: formatMoveLabel(m),
       classification: m.classification,
