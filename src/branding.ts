@@ -1,0 +1,11 @@
+// App name and credits in one place. Change APP_NAME here to rename the app.
+export const APP_NAME = "Open Chess Coach";
+export const APP_DESCRIPTION =
+  "Free, open-source chess game review and AI coach. Runs Stockfish in your browser and works with any AI you choose.";
+
+// Value written to the PGN "Site" header of games played in this app.
+export const PGN_SITE = "Open Chess Coach";
+
+// This project is a modified version of Chesskit (AGPL-3.0). Keep this credit.
+export const UPSTREAM_NAME = "Chesskit";
+export const UPSTREAM_URL = "https://github.com/GuillaumeSD/Chesskit";

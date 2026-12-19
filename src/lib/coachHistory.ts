@@ -1,0 +1,253 @@
+// On-device history of reviewed games, used by the Coach page. Stored in localStorage only.
+import { Chess } from "chess.js";
+import { GameEval } from "@/types/eval";
+import { MoveClassification } from "@/types/enums";
+import { buildGameReport, formatMoveLabel, Phase } from "@/lib/gameReport";
+
+export interface CoachMoment {
+  label: string; // e.g. "12. bxc3"
+  classification?: MoveClassification;
+  phase: Phase;
+  fenBefore: string;
+  bestSan?: string;
+  bestLine: string;
+  winLoss: number;
+}
+
+export interface CoachGameRecord {
+  id: string;
+  savedAt: number;
+  date?: string; // game date from PGN
+  white: string;
+  black: string;
+  student: "w" | "b";
+  result: "win" | "loss" | "draw" | "unknown";
+  studentRating?: number;
+  opponentRating?: number;
+  timeControl?: string;
+  opening?: string;
+  accuracy: number;
+  opponentAccuracy: number;
+  movesCount: number;
+  blunders: number;
+  mistakes: number;
+  inaccuracies: number;
+  missedChances: number;
+  phaseLoss: Record<Phase, number>;
+  moments: CoachMoment[]; // worst 3
+}
+
+export interface CoachPlan {
+  createdAt: number;
+  gamesCount: number;
+  text: string;
+}
+
+const HISTORY_KEY = "coach-history";
+const PLAN_KEY = "coach-plan";
+const GOAL_KEY = "coach-goal";
+const MAX_RECORDS = 300;
+
+const read = <T>(key: string, fallback: T): T => {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const write = (key: string, value: unknown) =>
+  window.localStorage.setItem(key, JSON.stringify(value));
+
+export const HISTORY_EVENT = "coach-history-changed";
+const notify = () => window.dispatchEvent(new Event(HISTORY_EVENT));
+
+export const loadHistory = (): CoachGameRecord[] =>
+  read<CoachGameRecord[]>(HISTORY_KEY, []);
+
+export const loadPlan = (): CoachPlan | null =>
+  read<CoachPlan | null>(PLAN_KEY, null);
+export const savePlan = (plan: CoachPlan) => write(PLAN_KEY, plan);
+
+export const loadGoal = (): number | null =>
+  read<number | null>(GOAL_KEY, null);
+export const saveGoal = (goal: number) => write(GOAL_KEY, goal);
+
+export const removeRecord = (id: string) => {
+  write(
+    HISTORY_KEY,
+    loadHistory().filter((r) => r.id !== id)
+  );
+  notify();
+};
+
+export const clearHistory = () => {
+  window.localStorage.removeItem(HISTORY_KEY);
+  window.localStorage.removeItem(PLAN_KEY);
+  notify();
+};
+
+// Small stable hash so the same game is stored once.
+const hash = (s: string) => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+};
+
+export const getGameId = (game: Chess): string => {
+  const h = game.getHeaders();
+  return hash(
+    `${h.White}|${h.Black}|${h.Date}|${h.UTCTime ?? ""}|${game.history().join(" ")}`
+  );
+};
+
+const resultFor = (
+  result: string | undefined,
+  student: "w" | "b"
+): CoachGameRecord["result"] => {
+  if (result === "1/2-1/2") return "draw";
+  if (result === "1-0") return student === "w" ? "win" : "loss";
+  if (result === "0-1") return student === "b" ? "win" : "loss";
+  return "unknown";
+};
+
+export const buildRecord = (
+  game: Chess,
+  gameEval: GameEval,
+  student: "w" | "b"
+): CoachGameRecord => {
+  const report = buildGameReport(game, gameEval, student);
+  const h = game.getHeaders();
+  const counts = report.counts[student];
+  const opening = [...gameEval.positions]
+    .reverse()
+    .find((p) => p.opening)?.opening;
+  const num = (v?: string) => (v && !isNaN(Number(v)) ? Number(v) : undefined);
+
+  return {
+    id: getGameId(game),
+    savedAt: Date.now(),
+    date: h.Date && !h.Date.includes("?") ? h.Date : undefined,
+    white: h.White && h.White !== "?" ? h.White : "White",
+    black: h.Black && h.Black !== "?" ? h.Black : "Black",
+    student,
+    result: resultFor(h.Result, student),
+    studentRating: num(student === "w" ? h.WhiteElo : h.BlackElo),
+    opponentRating: num(student === "w" ? h.BlackElo : h.WhiteElo),
+    timeControl: h.TimeControl,
+    opening,
+    accuracy:
+      student === "w" ? gameEval.accuracy.white : gameEval.accuracy.black,
+    opponentAccuracy:
+      student === "w" ? gameEval.accuracy.black : gameEval.accuracy.white,
+    movesCount: report.moves.length,
+    blunders: counts[MoveClassification.Blunder] ?? 0,
+    mistakes: counts[MoveClassification.Mistake] ?? 0,
+    inaccuracies: counts[MoveClassification.Inaccuracy] ?? 0,
+    missedChances: report.missedChances.length,
+    phaseLoss: report.phaseLoss,
+    moments: report.keyMoments.slice(0, 3).map((m) => ({
+      label: formatMoveLabel(m),
+      classification: m.classification,
+      phase: m.phase,
+      fenBefore: m.fenBefore,
+      bestSan: m.bestSan,
+      bestLine: m.bestLine,
+      winLoss: Math.round(m.winLoss),
+    })),
+  };
+};
+
+export const upsertRecord = (record: CoachGameRecord) => {
+  const others = loadHistory().filter((r) => r.id !== record.id);
+  write(HISTORY_KEY, [...others, record].slice(-MAX_RECORDS));
+  notify();
+};
+
+// ---------- aggregate stats ----------
+
+export interface CoachStats {
+  games: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  accuracy: number;
+  recentAccuracy: number; // last 5
+  earlierAccuracy?: number; // before the last 5
+  blundersPerGame: number;
+  mistakesPerGame: number;
+  inaccuraciesPerGame: number;
+  missedChancesPerGame: number;
+  phaseShare: Record<Phase, number>; // share (0..1) of all win-% given away
+  weakestPhase: Phase;
+  rating?: number; // most recent known rating
+  openings: { name: string; games: number; score: number; accuracy: number }[];
+}
+
+const avg = (xs: number[]) =>
+  xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+
+export const computeStats = (records: CoachGameRecord[]): CoachStats | null => {
+  if (!records.length) return null;
+  const sorted = [...records].sort((a, b) => a.savedAt - b.savedAt);
+  const recent = sorted.slice(-5);
+  const earlier = sorted.slice(0, -5);
+
+  const phaseTotal: Record<Phase, number> = {
+    opening: 0,
+    middlegame: 0,
+    endgame: 0,
+  };
+  for (const r of records)
+    for (const p of Object.keys(phaseTotal) as Phase[])
+      phaseTotal[p] += r.phaseLoss[p];
+  const total =
+    phaseTotal.opening + phaseTotal.middlegame + phaseTotal.endgame || 1;
+  const phaseShare = {
+    opening: phaseTotal.opening / total,
+    middlegame: phaseTotal.middlegame / total,
+    endgame: phaseTotal.endgame / total,
+  };
+  const weakestPhase = (Object.keys(phaseShare) as Phase[]).reduce((a, b) =>
+    phaseShare[a] >= phaseShare[b] ? a : b
+  );
+
+  const byOpening = new Map<string, CoachGameRecord[]>();
+  for (const r of records) {
+    if (!r.opening) continue;
+    const name = r.opening.split(":")[0];
+    byOpening.set(name, [...(byOpening.get(name) ?? []), r]);
+  }
+  const openings = [...byOpening.entries()]
+    .map(([name, rs]) => ({
+      name,
+      games: rs.length,
+      score: avg(
+        rs.map((r) => (r.result === "win" ? 1 : r.result === "draw" ? 0.5 : 0))
+      ),
+      accuracy: avg(rs.map((r) => r.accuracy)),
+    }))
+    .sort((a, b) => b.games - a.games)
+    .slice(0, 6);
+
+  return {
+    games: records.length,
+    wins: records.filter((r) => r.result === "win").length,
+    losses: records.filter((r) => r.result === "loss").length,
+    draws: records.filter((r) => r.result === "draw").length,
+    accuracy: avg(records.map((r) => r.accuracy)),
+    recentAccuracy: avg(recent.map((r) => r.accuracy)),
+    earlierAccuracy: earlier.length
+      ? avg(earlier.map((r) => r.accuracy))
+      : undefined,
+    blundersPerGame: avg(records.map((r) => r.blunders)),
+    mistakesPerGame: avg(records.map((r) => r.mistakes)),
+    inaccuraciesPerGame: avg(records.map((r) => r.inaccuracies)),
+    missedChancesPerGame: avg(records.map((r) => r.missedChances)),
+    phaseShare,
+    weakestPhase,
+    rating: [...sorted].reverse().find((r) => r.studentRating)?.studentRating,
+    openings,
+  };
+};

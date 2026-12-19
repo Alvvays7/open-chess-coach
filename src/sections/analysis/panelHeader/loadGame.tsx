@@ -1,3 +1,4 @@
+import { PGN_SITE } from "@/branding";
 import LoadGameButton from "../../loadGame/loadGameButton";
 import { useCallback, useEffect, useMemo } from "react";
 import { useChessActions } from "@/hooks/useChessActions";
@@ -53,7 +54,9 @@ export default function LoadGame() {
 
     if (gameFromUrl) {
       const orientation = !(
-        gameFromUrl.site === "Chesskit.org" && gameFromUrl.black.name === "You"
+        (gameFromUrl.site === PGN_SITE ||
+          gameFromUrl.site === "Chesskit.org") &&
+        gameFromUrl.black.name === "You"
       );
       resetAndSetGamePgn(gameFromUrl.pgn, orientation, gameFromUrl.eval);
     } else if (typeof lichessGameId === "string" && !!lichessGameId) {

@@ -8,10 +8,14 @@ import { useAtomValue } from "jotai";
 import { boardAtom, gameAtom, gameEvalAtom } from "../../states";
 import PlayersMetric from "./playersMetric";
 import MoveInfo from "./moveInfo";
+import ExplainMove from "./explainMove";
+import GameSummary from "./gameSummary";
+import { useRecordCoachStats } from "../../hooks/useRecordCoachStats";
 import Opening from "./opening";
 import EngineLines from "./engineLines";
 
 export default function AnalysisTab(props: GridProps) {
+  useRecordCoachStats();
   const gameEval = useAtomValue(gameEvalAtom);
   const game = useAtomValue(gameAtom);
   const board = useAtomValue(boardAtom);
@@ -52,6 +56,8 @@ export default function AnalysisTab(props: GridProps) {
           />
         )}
 
+        <GameSummary />
+
         {gameEval?.estimatedElo && (
           <PlayersMetric
             title="Game Rating"
@@ -61,6 +67,8 @@ export default function AnalysisTab(props: GridProps) {
         )}
 
         <MoveInfo />
+
+        <ExplainMove />
 
         <Opening />
 

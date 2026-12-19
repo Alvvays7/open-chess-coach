@@ -1,114 +1,93 @@
-<div align="center">
-  <a href="https://github.com/GuillaumeSD/Chesskit">
-    <img width="120" height="120" src="https://github.com/GuillaumeSD/Chesskit/blob/main/public/android-chrome-192x192.png" alt="Logo">
-  </a>
+# Open Chess Coach
 
-<h3 align="center">Chesskit</h3>
-  <p align="center">
-    The Ultimate Chess Web App
-    <br />
-    <a href="https://chesskit.org/" target="_blank" rel="noopener noreferrer"><strong>chesskit.org</strong></a>
-    <br />
-    <a href="https://discord.com/invite/Yr99abAcUr" target="_blank" rel="noopener noreferrer">Discord Server</a>
-    ·
-    <a href="https://chesskit.notion.site/4cf7823836724432b71aa8932ba7d5bb" target="_blank" rel="noopener noreferrer">Features Backlog</a>
-  </p>
-</div>
-<br />
+**Free chess game review and a personal AI coach, for everyone.**
 
-Chesskit is an open-source chess website to play, view, analyze and review your chess games for free on any device with Stockfish !
+Load your games from Chess.com or Lichess, get a full engine review, and have
+any AI you choose explain your mistakes in plain words, then build you a
+training plan from 500 all the way to 2000.
 
-## Mission
+No accounts, no paywall, no tracking. Everything runs in your browser, and your
+games and AI key stay on your device.
 
-Chesskit aims to offer all the chess related features it can, while being free and open-source. It is designed to be easy to use, fast, and reliable.
+## What you can do
 
-## Features
+- **Game review.** Stockfish runs in your browser and checks every move:
+  accuracy, game rating, move labels (Brilliant, Best, Mistake, Blunder…), an
+  evaluation graph and the best lines.
+- **"Explain this move".** On any move, the AI coach explains what went wrong,
+  why the engine's move is better, and one habit to remember.
+- **Game summary.** Your key moments (click to jump to them) and a short
+  coach write-up: the story of the game, what went well, lessons, and one
+  exercise to practice.
+- **Coach page.** Every reviewed game is summarized on your device: accuracy
+  trend, blunders and missed chances per game, where you lose your advantage
+  (opening, middlegame, endgame) and your openings. The AI turns it into a
+  7-day training plan toward your goal rating.
+- **Roadmap 500 → 2000.** Five stages, each with skills to tick off, free
+  practice links (Lichess puzzles by theme, Lichess Practice), and targets
+  checked against your own games.
+- Plus everything from Chesskit: play against Stockfish, an analysis board,
+  and a game database in your browser.
 
-- Load and review games from [chess.com](https://chess.com) and [lichess.org](https://lichess.org)
-- Analysis board with live engine evaluation, custom arrows, evaluation graph, ...
-- Moves classification (Brilliant, Great, Good, Mistake, Blunder, ...)
-- Chess960 and Puzzles support
-- Play against Stockfish at any elo
-- Store your games in your browser database
+## Bring your own AI
 
-<img src="https://github.com/GuillaumeSD/Chesskit/blob/main/assets/showcase.png" />
+Open **Menu → AI Coach Settings** and pick one:
 
-## Stack
+| Option | Cost | Notes |
+| --- | --- | --- |
+| Ollama | Free | Runs on your computer. Install [Ollama](https://ollama.com), run `ollama pull llama3.1`, and start it with `OLLAMA_ORIGINS=*` so the page can reach it. |
+| OpenRouter | Free models available | One key, many models. |
+| Gemini | Free tier | Key from Google AI Studio. |
+| ChatGPT (OpenAI) | Paid per use | A game costs a few cents at most. |
+| Claude (Anthropic) | Paid per use | A game costs a few cents at most. |
+| Other | Varies | Any OpenAI-compatible server (LM Studio, llama.cpp, vLLM, Groq…). |
 
-Built with [Next.js](https://nextjs.org/docs), [React](https://react.dev/learn/describing-the-ui), [Material UI](https://mui.com/material-ui/getting-started/overview/), and [TypeScript](https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html).
+Your key is stored only in your browser and is sent only to the provider you
+picked. Stockfish decides which moves are good or bad; the AI only explains,
+so it is told never to invent tactics the engine did not find. The game review
+and key moments work without any AI.
 
-Deployed on AWS with [AWS CDK](https://docs.aws.amazon.com/cdk/v2/guide/home.html), see it live [here](https://chesskit.org).
+## Run it yourself
 
-## Running the app in dev mode
-
-#### Using Node.js
-
-> [!IMPORTANT]  
-> At least [Node.js](https://nodejs.org) 22.11 is required.
-
-Install the dependencies :
-
-```bash
-npm i
-```
-
-Run the development server :
+Requires [Node.js](https://nodejs.org) 22.11 or newer.
 
 ```bash
+npm install
 npm run dev
 ```
 
-#### Using Docker
+Then open http://localhost:3000.
 
-Run the development server :
-
-```bash
-HOST_UID=$(id -u) HOST_GID=$(id -g) COMMAND=dev docker compose -f ./docker/docker-compose-dev.yml up
-```
-
-Open [http://localhost:3000](http://localhost:3000) in the browser to see the app running.
-
-The app will automatically refresh on any source file change.
-
-## Lint
-
-Run it with :
+To build a static site you can host anywhere (GitHub Pages, Netlify,
+Cloudflare Pages…):
 
 ```bash
-npm run lint
+npm run build
 ```
 
-or with docker :
+The site is written to `out/`.
 
-```bash
-HOST_UID=$(id -u) HOST_GID=$(id -g) COMMAND=lint docker compose -f ./docker/docker-compose-dev.yml up
-```
+## Where things are
 
-## Contribute
+| Feature | Code |
+| --- | --- |
+| AI providers and settings | `src/lib/ai.ts`, `src/pages/ai-settings.tsx` |
+| Coach prompts | `src/lib/coach.ts` |
+| Key moments and phase stats | `src/lib/gameReport.ts` |
+| Explain this move | `src/sections/analysis/panelBody/analysisTab/explainMove.tsx` |
+| Game summary | `src/sections/analysis/panelBody/analysisTab/gameSummary.tsx` |
+| Saved stats and Coach page | `src/lib/coachHistory.ts`, `src/pages/coach.tsx` |
+| Roadmap content and page | `src/data/roadmap.ts`, `src/pages/roadmap.tsx` |
+| App name and credits | `src/branding.ts` |
 
-See [contributing](CONTRIBUTING.md) for details on how to contribute to the project.
+## Credits and license
 
-## Deploy
+Open Chess Coach is built on [Chesskit](https://github.com/GuillaumeSD/Chesskit)
+by GuillaumeSD, which provides the board, Stockfish integration, move
+classification and game loading. Chess engine: [Stockfish](https://stockfishchess.org)
+via [stockfish.js](https://github.com/nmrugg/stockfish.js).
 
-To deploy the app, install [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) and [authenticate](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-quickstart.html), then run :
-
-```bash
-npm run deploy
-```
-
-## License
-
-Chesskit is licensed under the GNU Affero General Public License 3. See [copying](COPYING.md) for
-details.
-
-## Growing thanks to you ❤️
-
-[![Stargazers over time](https://starchart.cc/GuillaumeSD/Chesskit.svg?variant=adaptive)](https://starchart.cc/GuillaumeSD/Chesskit)
-
-## Self-hosting
-
-To run the project locally in production mode, you can use docker and the following command :
-
-```bash
-docker compose -f ./docker/docker-compose-prod.yml up
-```
+Licensed under the GNU Affero General Public License v3, like Chesskit: you
+may use, change and share it freely, but if you share or host a modified
+version, its source code must stay open under the same license. See `LICENCE`
+and `COPYING.md` (which also lists the licenses of the piece sets).
