@@ -43,6 +43,7 @@ export interface ExplainMoveInput {
   bestMoveUci?: string;
   playerRating?: number;
   opening?: string;
+  alreadySaid?: string; // the instant commentary shown in the bubble
 }
 
 export const buildExplainMovePrompt = (m: ExplainMoveInput): string => {
@@ -81,10 +82,8 @@ Engine's top lines before the move:
 ${alternatives || "  (none)"}
 Engine's expected continuation after ${m.san}: ${replyLine}
 
-In 3-5 short sentences, explain to the student:
-1. What ${m.san} does (or what it allows / misses), using the lines above.
-2. ${playedBest ? "Why it is strong." : `Why ${bestSan ?? "the engine's move"} is better.`}
-3. One simple idea or habit to remember from this moment.`;
+${m.alreadySaid ? `The coach already told the student: "${m.alreadySaid}"\n` : ""}
+Reply in 2-3 short, friendly sentences (under 60 words), spoken directly to the student like a coach next to the board. Don't repeat what was already said. Explain ${playedBest ? "the idea behind the move" : `what ${m.san} allows or misses and the idea behind ${bestSan ?? "the engine's move"}`}, using only the lines above, and end with one simple habit to remember. No lists, no headings.`;
 };
 
 export interface GameSummaryInput {

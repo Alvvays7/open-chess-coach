@@ -7,8 +7,7 @@ import {
 import { useAtomValue } from "jotai";
 import { boardAtom, gameAtom } from "../../states";
 import GameScore from "./gameScore";
-import MoveInfo from "./moveInfo";
-import ExplainMove from "./explainMove";
+import CoachBubble, { isRetryingAtom } from "./coachBubble";
 import GameSummary from "./gameSummary";
 import { useRecordCoachStats } from "../../hooks/useRecordCoachStats";
 import Opening from "./opening";
@@ -28,6 +27,7 @@ export default function AnalysisTab(props: GridProps) {
   useRecordCoachStats();
   const game = useAtomValue(gameAtom);
   const board = useAtomValue(boardAtom);
+  const isRetrying = useAtomValue(isRetryingAtom);
 
   const boardHistory = board.history();
   const gameHistory = game.history();
@@ -49,30 +49,30 @@ export default function AnalysisTab(props: GridProps) {
       {...props}
       sx={props.hidden ? { display: "none" } : props.sx}
     >
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+        <CoachBubble />
+        {boardHistory.length > 0 && <Opening />}
+        {isGameOver && (
+          <Typography fontSize="0.85rem" color="text.secondary">
+            Game over
+          </Typography>
+        )}
+      </Box>
+
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
         <GameScore />
         <GameSummary />
       </Box>
 
-      {boardHistory.length > 0 && (
-        <Box>
-          <SectionLabel>This move</SectionLabel>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
-            <MoveInfo />
-            <Opening />
-            <ExplainMove />
-            {isGameOver && (
-              <Typography fontSize="0.85rem" color="text.secondary">
-                Game over
-              </Typography>
-            )}
-          </Box>
-        </Box>
-      )}
-
       <Box>
         <SectionLabel>Engine lines</SectionLabel>
-        <EngineLines />
+        {isRetrying ? (
+          <Typography fontSize="0.85rem" color="text.secondary">
+            Hidden while you look for the move.
+          </Typography>
+        ) : (
+          <EngineLines />
+        )}
       </Box>
     </Grid>
   );

@@ -82,7 +82,7 @@ export default function MoveInfo() {
   );
 }
 
-const moveClassificationLabels: Record<MoveClassification, string> = {
+export const moveClassificationLabels: Record<MoveClassification, string> = {
   [MoveClassification.Opening]: "an opening move",
   [MoveClassification.Forced]: "forced",
   [MoveClassification.Splendid]: "brilliant !!",
