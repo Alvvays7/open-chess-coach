@@ -24,8 +24,8 @@ export default function EngineLines(props: GridProps) {
   if (board.isCheckmate()) return null;
 
   return (
-    <Grid container justifyContent="center" alignItems="center" {...props}>
-      <List sx={{ width: "95%", padding: 0 }}>
+    <Grid container {...props}>
+      <List sx={{ width: "100%", padding: 0 }}>
         {engineLines.map((line) => (
           <LineEvaluation key={line.multiPv} line={line} />
         ))}

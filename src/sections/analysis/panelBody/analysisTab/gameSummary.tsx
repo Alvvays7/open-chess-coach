@@ -146,12 +146,12 @@ export default function GameSummary() {
     <>
       <Button
         variant="contained"
-        size="small"
+        fullWidth
         startIcon={<Icon icon="mdi:school-outline" />}
         onClick={() => setOpen(true)}
-        sx={{ mt: 1 }}
+        sx={{ py: 1 }}
       >
-        Coach: review this game
+        See your key moments
       </Button>
 
       <Dialog

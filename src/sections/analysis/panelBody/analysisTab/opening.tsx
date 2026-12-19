@@ -1,5 +1,5 @@
 import { useAtomValue } from "jotai";
-import { Grid2 as Grid, Skeleton, Typography } from "@mui/material";
+import { Skeleton, Typography } from "@mui/material";
 import { currentPositionAtom } from "../../states";
 
 export default function Opening() {
@@ -12,26 +12,13 @@ export default function Opening() {
 
   if (!opening) {
     return (
-      <Grid justifyItems="center" alignContent="center">
-        <Skeleton
-          variant="rounded"
-          animation="wave"
-          width={"12em"}
-          sx={{ color: "transparent", maxWidth: "7vw", maxHeight: "3.5vw" }}
-        >
-          <Typography align="center" fontSize="0.9rem">
-            placeholder
-          </Typography>
-        </Skeleton>
-      </Grid>
+      <Skeleton variant="rounded" animation="wave" width="12em" height={16} />
     );
   }
 
   return (
-    <Grid>
-      <Typography align="center" fontSize="0.9rem" maxWidth="20rem">
-        {opening}
-      </Typography>
-    </Grid>
+    <Typography fontSize="0.8rem" color="text.secondary">
+      {opening}
+    </Typography>
   );
 }
