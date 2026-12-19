@@ -2,15 +2,10 @@ import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { getGameFromPgn } from "@/lib/chess";
 import { GameOrigin } from "@/types/enums";
 import {
-  MenuItem,
-  Select,
   Button,
   Dialog,
   DialogTitle,
   DialogContent,
-  FormControl,
-  InputLabel,
-  OutlinedInput,
   DialogActions,
   Grid2 as Grid,
   Snackbar,
@@ -20,7 +15,6 @@ import { Chess } from "chess.js";
 import { useRef, useState } from "react";
 import GamePgnInput from "./gamePgnInput";
 import ChessComInput from "./chessComInput";
-import { useLocalStorage } from "@/hooks/useLocalStorage";
 import LichessInput from "./lichessInput";
 import { useSetAtom } from "jotai";
 import { boardOrientationAtom } from "../analysis/states";
@@ -33,10 +27,9 @@ interface Props {
 
 export default function NewGameDialog({ open, onClose, setGame }: Props) {
   const [pgn, setPgn] = useState("");
-  const [gameOrigin, setGameOrigin] = useLocalStorage(
-    "preferred-game-origin",
-    GameOrigin.ChessCom
-  );
+  // Only PGN for now. Chess.com / Lichess import (ChessComInput, LichessInput)
+  // is kept in the code to bring back later.
+  const gameOrigin = GameOrigin.Pgn as GameOrigin;
   const [parsingError, setParsingError] = useState("");
   const parsingErrorTimeout = useRef<NodeJS.Timeout | null>(null);
   const setBoardOrientation = useSetAtom(boardOrientationAtom);
@@ -102,7 +95,7 @@ export default function NewGameDialog({ open, onClose, setGame }: Props) {
       }}
     >
       <DialogTitle marginY={1} variant="h5">
-        {setGame ? "Load a game" : "Add a game to your database"}
+        {setGame ? "Paste or upload a PGN" : "Add a game to your database"}
       </DialogTitle>
       <DialogContent sx={{ padding: { xs: 2, md: 3 } }}>
         <Grid
@@ -112,27 +105,6 @@ export default function NewGameDialog({ open, onClose, setGame }: Props) {
           justifyContent="start"
           rowGap={2}
         >
-          <FormControl sx={{ my: 1, mr: 2, width: 150 }}>
-            <InputLabel id="dialog-select-label">Game origin</InputLabel>
-            <Select
-              labelId="dialog-select-label"
-              id="dialog-select"
-              displayEmpty
-              input={<OutlinedInput label="Game origin" />}
-              value={gameOrigin ?? ""}
-              onChange={(e) => {
-                setGameOrigin(e.target.value as GameOrigin);
-                setParsingError("");
-              }}
-            >
-              {Object.entries(gameOriginLabel).map(([origin, label]) => (
-                <MenuItem key={origin} value={origin}>
-                  {label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
           {gameOrigin === GameOrigin.Pgn && (
             <GamePgnInput pgn={pgn} setPgn={setPgn} />
           )}
@@ -169,16 +141,10 @@ export default function NewGameDialog({ open, onClose, setGame }: Props) {
               handleAddGame(pgn);
             }}
           >
-            Add
+            {setGame ? "Review game" : "Add"}
           </Button>
         )}
       </DialogActions>
     </Dialog>
   );
 }
-
-const gameOriginLabel: Record<GameOrigin, string> = {
-  [GameOrigin.ChessCom]: "Chess.com",
-  [GameOrigin.Lichess]: "Lichess.org",
-  [GameOrigin.Pgn]: "PGN",
-};

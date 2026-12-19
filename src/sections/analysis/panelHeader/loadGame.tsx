@@ -1,5 +1,6 @@
 import { PGN_SITE } from "@/branding";
 import LoadGameButton from "../../loadGame/loadGameButton";
+import PgnDropBox from "../../loadGame/pgnDropBox";
 import { useCallback, useEffect, useMemo } from "react";
 import { useChessActions } from "@/hooks/useChessActions";
 import {
@@ -89,23 +90,27 @@ export default function LoadGame() {
     (!!game.getHeaders().White && game.getHeaders().White !== "?") ||
     game.history().length > 0;
 
+  const loadNewGame = async (newGame: Chess) => {
+    await router.replace(
+      {
+        query: {},
+        pathname: router.pathname,
+      },
+      undefined,
+      { shallow: true, scroll: false }
+    );
+    resetAndSetGamePgn(newGame.pgn());
+  };
+
   if (evaluationProgress) return null;
+
+  if (!isGameLoaded) return <PgnDropBox onGame={loadNewGame} />;
 
   return (
     <LoadGameButton
-      label={isGameLoaded ? "Load another game" : "Load game"}
+      label="Review another game"
       size="small"
-      setGame={async (game) => {
-        await router.replace(
-          {
-            query: {},
-            pathname: router.pathname,
-          },
-          undefined,
-          { shallow: true, scroll: false }
-        );
-        resetAndSetGamePgn(game.pgn());
-      }}
+      setGame={loadNewGame}
     />
   );
 }
