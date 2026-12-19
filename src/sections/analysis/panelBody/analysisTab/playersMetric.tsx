@@ -40,15 +40,16 @@ const ValueBlock = ({
     <Typography
       align="center"
       sx={{
-        backgroundColor: color,
-        color: color === "white" ? "black" : "white",
+        backgroundColor: color === "white" ? "#FFFFFF" : "#262624",
+        color: color === "white" ? "#262624" : "#FFFFFF",
       }}
-      borderRadius="5px"
+      borderRadius="6px"
       lineHeight="1em"
       fontSize="0.9em"
       padding={0.8}
       fontWeight="500"
-      border="1px solid #424242"
+      border={1}
+      borderColor="divider"
       noWrap
     >
       {value}

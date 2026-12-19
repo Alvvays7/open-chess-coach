@@ -60,14 +60,10 @@ export default function MoveItem({
       paddingY={0.5}
       sx={(theme) => ({
         cursor: isCurrentMove ? undefined : "pointer",
-        backgroundColor:
-          isCurrentMove && theme.palette.mode === "dark"
-            ? "#4f4f4f"
-            : undefined,
-        border:
-          isCurrentMove && theme.palette.mode === "light"
-            ? "1px solid #424242"
-            : undefined,
+        backgroundColor: isCurrentMove
+          ? theme.palette.action.selected
+          : undefined,
+        "&:hover": { backgroundColor: theme.palette.action.hover },
         borderRadius: 1,
       })}
       id={`move-${moveIdx}`}

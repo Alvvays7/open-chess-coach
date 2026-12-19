@@ -21,32 +21,34 @@ export default function GamePanel() {
       ? termination
       : gameFromUrl?.result || gameHeaders.Result || "?";
 
+  // One quiet line: players, then year/site/result when known.
+  const white = gameHeaders.White || "White";
+  const black = gameHeaders.Black || "Black";
+  const clean = (v?: string | null) =>
+    v && !/^\?+$/.test(v.replace(/[.?]/g, "?")) ? v : undefined;
+  const year = clean(gameFromUrl?.date || gameHeaders.Date)?.slice(0, 4);
+  const site = clean(gameFromUrl?.site || gameHeaders.Site);
+  const details = [year, site, clean(result)].filter(Boolean).join(" · ");
+
   return (
-    <Grid
-      container
-      justifyContent="space-evenly"
-      alignItems="center"
-      rowGap={1}
-      columnGap={3}
-      size={11}
-    >
-      <Grid container justifyContent="center" alignItems="center" size="grow">
-        <Typography noWrap fontSize="0.9rem">
-          Site : {gameFromUrl?.site || gameHeaders.Site || "?"}
+    <Grid container direction="column" alignItems="center" size={12}>
+      <Typography
+        fontWeight={600}
+        fontSize="1rem"
+        textAlign="center"
+        sx={{ textWrap: "balance" }}
+      >
+        {white}{" "}
+        <Typography component="span" color="text.secondary" fontWeight={400}>
+          vs
+        </Typography>{" "}
+        {black}
+      </Typography>
+      {details && (
+        <Typography fontSize="0.85rem" color="text.secondary">
+          {details}
         </Typography>
-      </Grid>
-
-      <Grid container justifyContent="center" alignItems="center" size="grow">
-        <Typography noWrap fontSize="0.9rem">
-          Date : {gameFromUrl?.date || gameHeaders.Date || "?"}
-        </Typography>
-      </Grid>
-
-      <Grid container justifyContent="center" alignItems="center" size="grow">
-        <Typography noWrap fontSize="0.9rem">
-          Result : {result}
-        </Typography>
-      </Grid>
+      )}
     </Grid>
   );
 }

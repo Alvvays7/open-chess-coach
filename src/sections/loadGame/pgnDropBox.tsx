@@ -13,6 +13,7 @@ import { getGameFromPgn } from "@/lib/chess";
 
 interface Props {
   onGame: (game: Chess) => Promise<void> | void;
+  hideHeader?: boolean;
 }
 
 // A PGN file can hold many games: keep only the first one.
@@ -22,7 +23,7 @@ const firstGame = (text: string): string => {
 };
 
 // The main way into the app: paste or upload a PGN and get the review.
-export default function PgnDropBox({ onGame }: Props) {
+export default function PgnDropBox({ onGame, hideHeader }: Props) {
   const [pgn, setPgn] = useState("");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -75,31 +76,46 @@ export default function PgnDropBox({ onGame }: Props) {
       }}
       sx={{
         width: "100%",
-        maxWidth: 560,
-        p: 2.5,
-        borderRadius: 2,
-        border: "2px dashed",
-        borderColor: dragging ? "primary.main" : "divider",
-        bgcolor: dragging ? "action.hover" : "transparent",
+        maxWidth: 600,
+        p: { xs: 2, sm: 2.5 },
+        borderRadius: "14px",
+        border: "1px solid",
+        borderColor: dragging ? "text.primary" : "divider",
+        borderStyle: dragging ? "dashed" : "solid",
+        bgcolor: "background.paper",
+        boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.04)",
+        transition: "border-color .15s",
       }}
     >
       <Stack spacing={2}>
-        <Box>
-          <Typography variant="h6">Review your game</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Paste your game&apos;s PGN below, or drop a .pgn file here.
-            Stockfish checks every move in your browser.
-          </Typography>
-        </Box>
+        {!hideHeader && (
+          <Box>
+            <Typography variant="h6">Review your game</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Paste your game&apos;s PGN below, or drop a .pgn file here.
+              Stockfish checks every move in your browser.
+            </Typography>
+          </Box>
+        )}
 
         <TextField
-          label="Paste PGN here"
+          aria-label="Paste PGN here"
           multiline
-          minRows={5}
+          minRows={6}
           maxRows={10}
           value={pgn}
           onChange={(e) => setPgn(e.target.value)}
-          placeholder={"1. e4 e5 2. Nf3 Nc6 3. Bb5 ..."}
+          placeholder={
+            "Paste your PGN here…\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 …"
+          }
+          slotProps={{
+            input: {
+              sx: {
+                fontSize: "0.9rem",
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              },
+            },
+          }}
         />
 
         {error && <Alert severity="error">{error}</Alert>}
@@ -109,7 +125,6 @@ export default function PgnDropBox({ onGame }: Props) {
             variant="contained"
             size="large"
             sx={{ flex: 1 }}
-            startIcon={<Icon icon="mdi:magnify-scan" />}
             onClick={() => submit(pgn)}
           >
             Review my game
@@ -120,7 +135,7 @@ export default function PgnDropBox({ onGame }: Props) {
             component="label"
             startIcon={<Icon icon="material-symbols:upload" />}
           >
-            Upload .pgn file
+            Upload file
             <input
               type="file"
               hidden

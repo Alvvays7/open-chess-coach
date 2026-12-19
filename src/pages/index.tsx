@@ -20,6 +20,8 @@ import { Icon } from "@iconify/react";
 import EngineSettingsButton from "@/sections/engineSettings/engineSettingsButton";
 import GraphTab from "@/sections/analysis/panelBody/graphTab";
 import { PageTitle } from "@/components/pageTitle";
+import Hero from "@/sections/home/hero";
+import { useRouter } from "next/router";
 
 export default function GameAnalysis() {
   const theme = useTheme();
@@ -32,10 +34,26 @@ export default function GameAnalysis() {
 
   const showMovesTab = game.history().length > 0 || board.history().length > 0;
 
+  const router = useRouter();
+  const isEmpty =
+    game.history().length === 0 &&
+    board.history().length === 0 &&
+    !router.query.gameId &&
+    !router.query.lichessGameId;
+
   useEffect(() => {
     if (tab === 1 && !showMovesTab) setTab(0);
     if (tab === 2 && !gameEval) setTab(0);
   }, [showMovesTab, gameEval, tab]);
+
+  if (isEmpty) {
+    return (
+      <>
+        <PageTitle title={`${APP_NAME} · Free chess game review`} />
+        <Hero />
+      </>
+    );
+  }
 
   return (
     <Grid container gap={4} justifyContent="space-evenly" alignItems="start">
@@ -47,14 +65,12 @@ export default function GameAnalysis() {
         container
         justifyContent="start"
         alignItems="center"
-        borderRadius={2}
         border={1}
-        borderColor={"secondary.main"}
+        borderColor="divider"
         sx={{
-          backgroundColor: "secondary.main",
-          borderColor: "primary.main",
-          borderWidth: 2,
-          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.5)",
+          borderRadius: "14px",
+          backgroundColor: "background.paper",
+          boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.04)",
         }}
         padding={{ xs: "10px 5px 20px", sm: 2 }}
         style={{

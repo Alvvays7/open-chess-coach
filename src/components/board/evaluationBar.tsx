@@ -37,13 +37,14 @@ export default function EvaluationBar({
       alignItems="center"
       width={{ xs: "1.6rem", sm: "2rem" }}
       height={height}
-      border="1px solid black"
+      border={1}
+      borderColor="divider"
       borderRadius={{ xs: "3px", sm: "5px" }}
     >
       <Box
         sx={{
           backgroundColor:
-            boardOrientation === Color.White ? "#424242" : "white",
+            boardOrientation === Color.White ? "#262624" : "white",
           transition: "height 1s",
         }}
         height={`${
@@ -59,7 +60,7 @@ export default function EvaluationBar({
         }
       >
         <Typography
-          color={boardOrientation === Color.White ? "white" : "black"}
+          color={boardOrientation === Color.White ? "#FFFFFF" : "#262624"}
           textAlign="center"
           width="100%"
           fontSize={{ xs: "0.9rem", sm: "1rem" }}
@@ -75,7 +76,7 @@ export default function EvaluationBar({
       <Box
         sx={{
           backgroundColor:
-            boardOrientation === Color.White ? "white" : "#424242",
+            boardOrientation === Color.White ? "white" : "#262624",
           transition: "height 1s",
         }}
         height={`${
@@ -93,7 +94,7 @@ export default function EvaluationBar({
         }
       >
         <Typography
-          color={boardOrientation === Color.White ? "black" : "white"}
+          color={boardOrientation === Color.White ? "#262624" : "#FFFFFF"}
           textAlign="center"
           width="100%"
           fontSize={{ xs: "0.9rem", sm: "1rem" }}

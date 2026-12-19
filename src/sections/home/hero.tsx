@@ -1,0 +1,139 @@
+import { Box, Button, Stack, Typography } from "@mui/material";
+import { Icon } from "@iconify/react";
+import PgnDropBox from "@/sections/loadGame/pgnDropBox";
+import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
+import { getGameFromPgn } from "@/lib/chess";
+
+const EXAMPLE_PGN = `[Event "Paris Opera"]
+[Date "1858.??.??"]
+[White "Paul Morphy"]
+[Black "Duke Karl / Count Isouard"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7
+8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7
+14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
+
+const POINTS = [
+  { icon: "mdi:gift-outline", title: "Free", text: "No account, no paywall." },
+  {
+    icon: "mdi:shield-lock-outline",
+    title: "Private",
+    text: "Your games stay on your device.",
+  },
+  {
+    icon: "mdi:source-branch",
+    title: "Open source",
+    text: "Anyone can read the code.",
+  },
+];
+
+export default function Hero() {
+  const loadPgn = useLoadPgn();
+
+  return (
+    <Stack
+      alignItems="center"
+      sx={{ maxWidth: 640, mx: "auto", pt: { xs: 3, md: 8 }, pb: 6 }}
+    >
+      <Typography
+        component="h1"
+        sx={{
+          fontSize: { xs: "2rem", md: "2.75rem" },
+          fontWeight: 650,
+          letterSpacing: "-0.035em",
+          lineHeight: 1.1,
+          textAlign: "center",
+          textWrap: "balance",
+        }}
+      >
+        Understand every move you play.
+      </Typography>
+      <Typography
+        color="text.secondary"
+        sx={{
+          mt: 2,
+          mb: 4,
+          fontSize: { xs: "1rem", md: "1.1rem" },
+          textAlign: "center",
+          maxWidth: 520,
+          lineHeight: 1.55,
+          textWrap: "balance",
+        }}
+      >
+        Paste a game and get a free review: your accuracy, your biggest
+        mistakes, and what to play instead. Stockfish runs right in your
+        browser.
+      </Typography>
+
+      <PgnDropBox hideHeader onGame={(game) => loadPgn(game)} />
+
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{ mt: 2, textAlign: "center" }}
+      >
+        No game handy?{" "}
+        <Button
+          variant="text"
+          size="small"
+          onClick={() => loadPgn(getGameFromPgn(EXAMPLE_PGN))}
+          sx={{
+            p: 0,
+            minWidth: 0,
+            verticalAlign: "baseline",
+            color: "text.primary",
+            textDecoration: "underline",
+            textUnderlineOffset: 3,
+            "&:hover": { bgcolor: "transparent" },
+          }}
+        >
+          Try a famous game
+        </Button>
+      </Typography>
+
+      <Box
+        sx={{
+          mt: 6,
+          width: "100%",
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+          gap: { xs: 2, sm: 3 },
+        }}
+      >
+        {POINTS.map((p) => (
+          <Stack key={p.title} direction="row" spacing={1.25}>
+            <Box sx={{ color: "text.secondary", pt: "2px" }}>
+              <Icon icon={p.icon} height={18} />
+            </Box>
+            <Box>
+              <Typography sx={{ fontWeight: 600, fontSize: "0.9rem" }}>
+                {p.title}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {p.text}
+              </Typography>
+            </Box>
+          </Stack>
+        ))}
+      </Box>
+
+      <Typography
+        variant="body2"
+        color="text.secondary"
+        sx={{
+          mt: 6,
+          pt: 3,
+          borderTop: 1,
+          borderColor: "divider",
+          width: "100%",
+          textAlign: "center",
+          lineHeight: 1.7,
+        }}
+      >
+        <b>Where&apos;s my PGN?</b> On Chess.com open the game, then Share → PGN
+        → Copy. On Lichess open the game, then Share &amp; export → PGN.
+      </Typography>
+    </Stack>
+  );
+}

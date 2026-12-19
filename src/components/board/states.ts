@@ -3,6 +3,6 @@ import { atomWithStorage } from "jotai/utils";
 
 export const pieceSetAtom = atomWithStorage<(typeof PIECE_SETS)[number]>(
   "pieceSet",
-  "maestro"
+  "cburnett"
 );
 export const boardHueAtom = atomWithStorage("boardHue", 0);

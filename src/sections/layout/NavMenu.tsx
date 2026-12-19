@@ -1,67 +1,78 @@
-import NavLink from "@/components/NavLink";
 import { Icon } from "@iconify/react";
 import {
   Box,
   Drawer,
+  Link,
   List,
-  ListItem,
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Link,
-  Toolbar,
   Typography,
 } from "@mui/material";
+import NextLink from "next/link";
+import { useRouter } from "next/router";
 import { UPSTREAM_NAME, UPSTREAM_URL } from "@/branding";
-
-const MenuOptions = [
-  { text: "Play", icon: "streamline:chess-pawn", href: "/play" },
-  { text: "Analysis", icon: "streamline:magnifying-glass-solid", href: "/" },
-  {
-    text: "Database",
-    icon: "streamline:database",
-    href: "/database",
-  },
-  { text: "Coach", icon: "mdi:school-outline", href: "/coach" },
-  { text: "Roadmap", icon: "mdi:map-marker-path", href: "/roadmap" },
-  {
-    text: "AI Coach Settings",
-    icon: "mdi:robot-outline",
-    href: "/ai-settings",
-  },
-];
+import { NAV_ITEMS, SETTINGS_ITEM } from "./navItems";
+import { Wordmark } from "./NavBar";
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
+// Mobile menu. Play and Database pages still exist but are not linked for now.
 export default function NavMenu({ open, onClose }: Props) {
+  const router = useRouter();
+
   return (
     <Drawer anchor="left" open={open} onClose={onClose}>
-      <Toolbar />
-      <Box sx={{ width: 250, overflow: "hidden" }}>
-        <List>
-          {MenuOptions.map(({ text, icon, href }) => (
-            <ListItem key={text} disablePadding sx={{ margin: 0.7 }}>
-              <NavLink href={href}>
-                <ListItemButton onClick={onClose}>
-                  <ListItemIcon style={{ paddingLeft: "0.5em" }}>
-                    <Icon icon={icon} height="1.5em" />
-                  </ListItemIcon>
-                  <ListItemText primary={text} />
-                </ListItemButton>
-              </NavLink>
-            </ListItem>
+      <Box
+        sx={{
+          width: 260,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <Box
+          sx={{ px: 2.5, height: 56, display: "flex", alignItems: "center" }}
+        >
+          <Wordmark />
+        </Box>
+        <List sx={{ px: 1 }}>
+          {[...NAV_ITEMS, SETTINGS_ITEM].map(({ text, icon, href }) => (
+            <ListItemButton
+              key={href}
+              component={NextLink}
+              href={href}
+              onClick={onClose}
+              selected={router.pathname === href}
+              sx={{ borderRadius: 2, mb: 0.25 }}
+            >
+              <ListItemIcon sx={{ minWidth: 34, color: "text.secondary" }}>
+                <Icon icon={icon} height={19} />
+              </ListItemIcon>
+              <ListItemText
+                primary={text}
+                slotProps={{
+                  primary: { fontWeight: 550, fontSize: "0.95rem" },
+                }}
+              />
+            </ListItemButton>
           ))}
         </List>
         <Typography
           fontSize="0.75rem"
           color="text.secondary"
-          sx={{ px: 2.5, py: 2 }}
+          sx={{ px: 2.5, py: 2, mt: "auto" }}
         >
           Free and open source (AGPL-3.0). Built on{" "}
-          <Link href={UPSTREAM_URL} target="_blank" rel="noopener noreferrer">
+          <Link
+            href={UPSTREAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            color="inherit"
+          >
             {UPSTREAM_NAME}
           </Link>{" "}
           by GuillaumeSD.

@@ -1,0 +1,11 @@
+export const NAV_ITEMS = [
+  { text: "Review", icon: "mdi:magnify", href: "/" },
+  { text: "Coach", icon: "mdi:school-outline", href: "/coach" },
+  { text: "Roadmap", icon: "mdi:map-marker-path", href: "/roadmap" },
+];
+
+export const SETTINGS_ITEM = {
+  text: "AI settings",
+  icon: "mdi:tune-variant",
+  href: "/ai-settings",
+};

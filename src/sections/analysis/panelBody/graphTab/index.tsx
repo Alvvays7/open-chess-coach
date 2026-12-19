@@ -99,8 +99,8 @@ export default function GraphTab(props: GridProps) {
         height="100%"
         width={{ xs: "100%", lg: "90%" }}
         sx={{
-          backgroundColor: "#2e2e2e",
-          borderRadius: "15px",
+          backgroundColor: "#262624",
+          borderRadius: "10px",
           overflow: "hidden",
         }}
       >

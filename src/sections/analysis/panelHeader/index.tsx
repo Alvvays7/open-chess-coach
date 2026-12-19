@@ -1,4 +1,3 @@
-import { Icon } from "@iconify/react";
 import { Grid2 as Grid, Typography } from "@mui/material";
 import GamePanel from "./gamePanel";
 import LoadGame from "./loadGame";
@@ -25,10 +24,12 @@ export default function PanelHeader() {
         columnGap={1}
         size={12}
       >
-        <Icon icon="streamline:clipboard-check" height={24} />
-
-        <Typography variant="h5" align="center">
-          Game Analysis
+        <Typography
+          variant="overline"
+          color="text.secondary"
+          sx={{ letterSpacing: "0.08em", lineHeight: 1 }}
+        >
+          Game review
         </Typography>
       </Grid>
 
@@ -37,7 +38,7 @@ export default function PanelHeader() {
         justifyContent="center"
         alignItems="center"
         rowGap={2}
-        columnGap={12}
+        columnGap={2}
         size={12}
       >
         <GamePanel />
