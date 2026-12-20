@@ -44,6 +44,10 @@ export default function AnalyzeButton() {
   // A game reviewed before opens from the saved analysis instead.
   const gameId = game.history().length ? getGameId(game) : "";
   const [checkedId, setCheckedId] = useState("");
+  // True while the saved analysis is being looked up. A ref, so the
+  // auto-analyze effect below sees it in the same render.
+  const checkingRef = useRef(false);
+  const hasEval = !!gameEval;
   useEffect(() => {
     if (runningIdRef.current && runningIdRef.current !== gameId) {
       runningIdRef.current = null;
@@ -54,6 +58,11 @@ export default function AnalyzeButton() {
       setCheckedId(gameId);
       return;
     }
+    // Look it up again even when it's the same game: reopening the game
+    // that's already open (a link from the Coach or Practice page) clears
+    // its analysis.
+    checkingRef.current = true;
+    setCheckedId("");
     let live = true;
     loadEval(gameId, {
       engine: engineName,
@@ -61,16 +70,18 @@ export default function AnalyzeButton() {
       multiPv: engineMultiPv,
     }).then((saved) => {
       if (!live) return;
+      checkingRef.current = false;
       if (saved && saved.positions.length === game.history().length + 1)
         setEval(saved);
       setCheckedId(gameId);
     });
     return () => {
       live = false;
+      checkingRef.current = false;
     };
-    // Only when another game is opened.
+    // When another game is opened, or this one's analysis is cleared.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId]);
+  }, [gameId, hasEval]);
 
   const readyToAnalyse =
     engine?.getIsReady() && game.history().length > 0 && !evaluationProgress;
@@ -145,7 +156,12 @@ export default function AnalyzeButton() {
 
   // Automatically analyze when a new game is loaded and ready to analyze
   useEffect(() => {
-    if (!gameEval && readyToAnalyse && checkedId === gameId) {
+    if (
+      !gameEval &&
+      readyToAnalyse &&
+      checkedId === gameId &&
+      !checkingRef.current
+    ) {
       handleAnalyze();
     }
   }, [gameEval, readyToAnalyse, handleAnalyze, checkedId, gameId]);

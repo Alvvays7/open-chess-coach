@@ -24,7 +24,7 @@ import {
 import { atom, useAtom, useAtomValue } from "jotai";
 import Image from "next/image";
 import NextLink from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   boardAtom,
   currentPositionAtom,
@@ -52,6 +52,12 @@ export default function GameSummary() {
   const [open, setOpen] = useState(false);
   const student = useStudentSide();
   const [notConfigured, setNotConfigured] = useState(false);
+  // Checked each time the summary opens, so the need for an AI shows up
+  // front instead of after a click.
+  const [aiReady, setAiReady] = useState(true);
+  useEffect(() => {
+    if (open) setAiReady(isAiConfigured(loadAiSettings()));
+  }, [open]);
 
   const report = useMemo(
     () =>
@@ -180,26 +186,48 @@ export default function GameSummary() {
           )}
 
           <Box sx={{ mt: 3 }}>
-            {(!summary || summary.status === "error") && (
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<Icon icon="mdi:robot-outline" />}
-                onClick={handleGenerate}
-              >
-                {summary?.status === "error"
-                  ? "Try again"
-                  : "Write my game summary (AI)"}
-              </Button>
+            {!aiReady && !summary ? (
+              <>
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  component={NextLink}
+                  href="/ai-settings"
+                  startIcon={<Icon icon="mdi:robot-outline" />}
+                >
+                  Set up AI
+                </Button>
+                <Alert severity="info" sx={{ mt: 1 }}>
+                  An AI can write a short summary of this game. Connect one in{" "}
+                  <Link component={NextLink} href="/ai-settings">
+                    AI settings
+                  </Link>{" "}
+                  first: free options exist. Everything else here works without
+                  one.
+                </Alert>
+              </>
+            ) : (
+              (!summary || summary.status === "error") && (
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  startIcon={<Icon icon="mdi:robot-outline" />}
+                  onClick={handleGenerate}
+                >
+                  {summary?.status === "error"
+                    ? "Try again"
+                    : "Write my game summary (AI)"}
+                </Button>
+              )
             )}
 
-            {notConfigured && (
+            {notConfigured && aiReady && (
               <Alert severity="info" sx={{ mt: 1 }}>
                 Connect an AI first in{" "}
                 <Link component={NextLink} href="/ai-settings">
                   AI settings
                 </Link>
-                . The key moments above work without one.
+                . Everything else here works without one.
               </Alert>
             )}
 
