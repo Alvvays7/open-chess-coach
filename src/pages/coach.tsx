@@ -258,9 +258,22 @@ export default function CoachPage() {
 
             {stats.openings.length > 0 && (
               <>
-                <Typography variant="subtitle1" sx={{ mt: 2 }} gutterBottom>
-                  Your openings
-                </Typography>
+                <Stack
+                  direction="row"
+                  justifyContent="space-between"
+                  alignItems="baseline"
+                  sx={{ mt: 2, mb: 1 }}
+                >
+                  <Typography variant="subtitle1">Your openings</Typography>
+                  <Link
+                    component={NextLink}
+                    href="/openings"
+                    color="inherit"
+                    fontSize="0.85rem"
+                  >
+                    Where you go wrong →
+                  </Link>
+                </Stack>
                 <Stack direction="row" flexWrap="wrap" gap={1}>
                   {stats.openings.map((o) => (
                     <Chip

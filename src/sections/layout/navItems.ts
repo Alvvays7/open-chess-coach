@@ -2,6 +2,7 @@ export const NAV_ITEMS = [
   { text: "Review", icon: "mdi:magnify", href: "/" },
   { text: "Coach", icon: "mdi:school-outline", href: "/coach" },
   { text: "Practice", icon: "mdi:target", href: "/practice" },
+  { text: "Openings", icon: "mdi:book-open-variant", href: "/openings" },
   { text: "Roadmap", icon: "mdi:map-marker-path", href: "/roadmap" },
 ];
 
