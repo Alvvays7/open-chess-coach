@@ -9,40 +9,12 @@ import {
 import { Icon } from "@iconify/react";
 import { Chess } from "chess.js";
 import { useState } from "react";
-import { getGameFromPgn } from "@/lib/chess";
-import { fetchLichessGame } from "@/lib/lichess";
+import { firstGame, parseLink, readGameInput } from "@/lib/gameInput";
 
 interface Props {
   onGame: (game: Chess, whiteAtBottom?: boolean) => Promise<void> | void;
   hideHeader?: boolean;
 }
-
-// A PGN file can hold many games: keep only the first one.
-const firstGame = (text: string): string => {
-  const games = text.trim().split(/\n\s*\n(?=\[Event )/);
-  return games[0] ?? "";
-};
-
-// A pasted game link instead of a PGN. Lichess game ids are 8 letters and
-// digits (12 in a player's own link); words like /training are pages.
-const LICHESS_PAGES = ["training", "analysis", "tutorial", "practice"];
-const parseLink = (
-  text: string
-):
-  | { site: "lichess"; id: string; whiteAtBottom: boolean }
-  | { site: "chesscom" }
-  | { site: "other" }
-  | undefined => {
-  const t = text.trim();
-  if (!/^(https?:\/\/)?([\w-]+\.)*\w+\.\w+\/\S*$/i.test(t)) return undefined;
-  if (/chess\.com\//i.test(t)) return { site: "chesscom" };
-  const m = t.match(
-    /lichess\.org\/([a-zA-Z0-9]{8})(?:[a-zA-Z0-9]{4})?(?:\/(white|black))?(?:[/?#]|$)/i
-  );
-  if (m && !LICHESS_PAGES.includes(m[1].toLowerCase()))
-    return { site: "lichess", id: m[1], whiteAtBottom: m[2] !== "black" };
-  return { site: "other" };
-};
 
 // The main way into the app: paste or upload a PGN and get the review.
 export default function PgnDropBox({ onGame, hideHeader }: Props) {
@@ -53,55 +25,15 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
 
   const submit = async (text: string) => {
     setError("");
-    const cleaned = firstGame(text);
-    if (!cleaned) {
-      setError("Paste a PGN or upload a .pgn file first.");
+    const link = parseLink(firstGame(text));
+    setFetching(link?.site === "lichess");
+    const res = await readGameInput(text);
+    setFetching(false);
+    if ("error" in res) {
+      setError(res.error);
       return;
     }
-    const link = parseLink(cleaned);
-    if (link?.site === "chesscom") {
-      setError(
-        "Chess.com game links can't be opened directly. Add your Chess.com username above and pick the game from your recent games, or on Chess.com press Share → PGN and paste that here."
-      );
-      return;
-    }
-    if (link?.site === "other") {
-      setError(
-        "That's a link, not a game. Paste the game's PGN, or a Lichess game link."
-      );
-      return;
-    }
-    if (link?.site === "lichess") {
-      setFetching(true);
-      const res = await fetchLichessGame(link.id);
-      setFetching(false);
-      if (typeof res !== "string") {
-        setError(
-          "Couldn't load that game from Lichess. Check the link, or paste the game's PGN instead."
-        );
-        return;
-      }
-      try {
-        await onGame(getGameFromPgn(res), link.whiteAtBottom);
-      } catch {
-        setError("Lichess sent a game I couldn't read. Paste its PGN instead.");
-      }
-      return;
-    }
-    let game: Chess;
-    try {
-      game = getGameFromPgn(cleaned);
-    } catch {
-      setError(
-        "That doesn't look like a valid PGN. Copy it again from your chess site (usually Share → PGN) and try once more."
-      );
-      return;
-    }
-    if (!game.history().length) {
-      setError("This PGN has no moves in it.");
-      return;
-    }
-    await onGame(game);
+    await onGame(res.game, res.whiteAtBottom);
   };
 
   const readFile = (file?: File) => {

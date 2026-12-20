@@ -23,7 +23,9 @@ import { logMessageIfLocalhost } from "../helpers";
 const VERIFY_EXTRA_DEPTH = 4;
 const VERIFY_MAX_DEPTH = 22;
 const VERIFY_MAX_POSITIONS = 6;
-const VERIFY_MOVETIME_MS = 5000;
+// Capped by work, not time: a time cap gives different answers on a busy or
+// slow computer, so the same move could get a different label.
+const VERIFY_MAX_NODES = 2_500_000;
 
 export class UciEngine {
   public readonly name: EngineName;
@@ -388,7 +390,7 @@ export class UciEngine {
         positions[idx] = await this.evaluatePosition(
           fens[idx],
           verifyDepth,
-          VERIFY_MOVETIME_MS
+          VERIFY_MAX_NODES
         );
       })
     );
@@ -396,16 +398,18 @@ export class UciEngine {
     return getMovesClassification(positions, uciMoves, fens);
   }
 
+  // Same position, same answer: the engine's memory (hash) is cleared first,
+  // so the result doesn't depend on which positions this worker saw before.
   private async evaluatePosition(
     fen: string,
     depth = 16,
-    maxTimeMs?: number
+    maxNodes?: number
   ): Promise<PositionEval> {
-    const go = maxTimeMs
-      ? `go depth ${depth} movetime ${maxTimeMs}`
+    const go = maxNodes
+      ? `go depth ${depth} nodes ${maxNodes}`
       : `go depth ${depth}`;
     const results = await this.sendCommands(
-      [`position fen ${fen}`, go],
+      ["ucinewgame", `position fen ${fen}`, go],
       "bestmove"
     );
 
