@@ -31,6 +31,11 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
     };
 
     const gameHistory = game.history();
+    const gameVerbose = game.history({ verbose: true });
+    const gameFens = [
+      gameVerbose[0]?.before ?? game.fen(),
+      ...gameVerbose.map((m) => m.after),
+    ];
 
     if (
       boardHistory.length <= gameHistory.length &&
@@ -72,6 +77,11 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
 
     setCurrentPosition(position);
 
+    // Set when the board moves on. An evaluation still running for the old
+    // board must then stop: it would start engine work that cuts off the new
+    // one, and write its results over the new position's.
+    let cancelled = false;
+
     if (
       !position.eval &&
       engine?.getIsReady() &&
@@ -83,8 +93,21 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         fen: string,
         setPartialEval?: (positionEval: PositionEval) => void
       ) => {
-        if (!engine.getIsReady()) {
+        if (cancelled || !engine.getIsReady()) {
           throw new Error("Engine not ready");
+        }
+        // A position from the game: use the review's own evaluation, so an
+        // explored move is judged on the same numbers the review showed.
+        const gameIdx = gameFens.indexOf(fen);
+        if (gameEval && gameIdx !== -1 && gameEval.positions[gameIdx]) {
+          const positionEval: PositionEval = {
+            ...gameEval.positions[gameIdx],
+            lines: gameEval.positions[gameIdx].lines.slice(0, multiPv),
+          };
+          if (positionEval.lines.length) {
+            setPartialEval?.(positionEval);
+            return positionEval;
+          }
         }
         const savedEval = savedEvals[fen];
         if (
@@ -101,12 +124,28 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
           return positionEval;
         }
 
-        const rawPositionEval = await engine.evaluatePositionWithUpdate({
+        // Local engine only, at the review's depth: the move is judged by
+        // comparing two evaluations, so both must come from the same source.
+        let rawPositionEval = await engine.evaluatePositionWithUpdate({
           fen,
           depth,
           multiPv,
           setPartialEval,
+          useCloud: false,
         });
+        if (cancelled) throw new Error("Board changed");
+        // Nothing usable came back (the job was cut off): try once more.
+        if (!rawPositionEval.lines.length) {
+          rawPositionEval = await engine.evaluatePositionWithUpdate({
+            fen,
+            depth,
+            multiPv,
+            setPartialEval,
+            useCloud: false,
+          });
+          if (cancelled) throw new Error("Board changed");
+        }
+        if (!rawPositionEval.lines.length) throw new Error("No evaluation");
 
         setSavedEvals((prev) => ({
           ...prev,
@@ -118,6 +157,7 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
 
       const getPositionEval = async () => {
         const setPartialEval = (positionEval: PositionEval) => {
+          if (cancelled || !positionEval.lines.length) return;
           setCurrentPosition({ ...position, eval: positionEval });
         };
         const rawPositionEval = await getFenEngineEval(
@@ -132,6 +172,7 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         const uciMoves = params.uciMoves.slice(board.turn() === "w" ? -2 : -3);
 
         const lastRawEval = await getFenEngineEval(fens.slice(-2)[0]);
+        if (cancelled) return;
         const rawPositions: PositionEval[] = fens.map((_, idx) => {
           if (idx === fens.length - 2) return lastRawEval;
           if (idx === fens.length - 1) return rawPositionEval;
@@ -160,10 +201,14 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         });
       };
 
-      getPositionEval();
+      getPositionEval().catch(() => {
+        // Cut off by a board change, or the engine stopped: the next
+        // position starts its own evaluation.
+      });
     }
 
     return () => {
+      cancelled = true;
       if (engine?.getIsReady()) {
         engine?.stopAllCurrentJobs();
       }

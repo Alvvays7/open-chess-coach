@@ -16,6 +16,20 @@ import { getMovesClassification } from "./helpers/moveClassification";
 import { computeEstimatedElo } from "./helpers/estimateElo";
 import { EngineWorker, WorkerJob } from "@/types/engine";
 import { getEngineWorker, sendCommandsToWorker } from "./worker";
+
+// Run a job on a worker. A worker can be marked free while a search it was
+// told to stop is still finishing; a new position sent into a running search
+// crashes Stockfish, and the old search's "bestmove" would end the new job
+// early. So every job waits until the worker's last search has ended.
+const runJob = async (
+  worker: EngineWorker,
+  commands: string[],
+  finalMessage: string,
+  onNewMessage?: (messages: string[]) => void
+): Promise<string[]> => {
+  await worker.waitIdle();
+  return sendCommandsToWorker(worker, commands, finalMessage, onNewMessage);
+};
 import { logMessageIfLocalhost } from "../helpers";
 
 // Re-check of moves first labeled mistake or blunder: a little deeper, but
@@ -80,7 +94,7 @@ export class UciEngine {
       return;
     }
 
-    const res = await sendCommandsToWorker(
+    const res = await runJob(
       worker,
       nextJob.commands,
       nextJob.finalMessage,
@@ -153,7 +167,27 @@ export class UciEngine {
     worker.terminate();
   }
 
-  public async stopAllCurrentJobs(): Promise<void> {
+  // Stops run one after another. Two at once could free a worker that a new
+  // job had just taken, so it got a second search while still thinking, and
+  // the engine crashed.
+  private stopChain: Promise<void> = Promise.resolve();
+  // Bumped by every stop and every new evaluation: an evaluation that sees a
+  // different number after waiting has been overtaken and starts no search.
+  private evalGeneration = 0;
+
+  public stopAllCurrentJobs(): Promise<void> {
+    this.evalGeneration++;
+    return this.queueStop();
+  }
+
+  private queueStop(): Promise<void> {
+    this.stopChain = this.stopChain
+      .catch(() => undefined)
+      .then(() => this.stopAllCurrentJobsNow());
+    return this.stopChain;
+  }
+
+  private async stopAllCurrentJobsNow(): Promise<void> {
     const abandonedJobs = [...this.workerQueue];
     this.workerQueue = [];
 
@@ -190,12 +224,7 @@ export class UciEngine {
       });
     }
 
-    const res = await sendCommandsToWorker(
-      worker,
-      commands,
-      finalMessage,
-      onNewMessage
-    );
+    const res = await runJob(worker, commands, finalMessage, onNewMessage);
 
     this.releaseWorker(worker);
     return res;
@@ -208,12 +237,7 @@ export class UciEngine {
   ): Promise<void> {
     await Promise.all(
       this.workers.map(async (worker) => {
-        await sendCommandsToWorker(
-          worker,
-          commands,
-          finalMessage,
-          onNewMessage
-        );
+        await runJob(worker, commands, finalMessage, onNewMessage);
         this.releaseWorker(worker);
       })
     );
@@ -421,13 +445,20 @@ export class UciEngine {
     depth = 16,
     multiPv = this.multiPv,
     setPartialEval,
+    useCloud = true,
   }: EvaluatePositionWithUpdateParams): Promise<PositionEval> {
     this.throwErrorIfNotReady();
 
-    const lichessEvalPromise = getLichessEval(fen, multiPv);
+    const lichessEvalPromise: Promise<PositionEval> = useCloud
+      ? getLichessEval(fen, multiPv)
+      : Promise.resolve({ lines: [] });
 
-    await this.stopAllCurrentJobs();
+    const generation = ++this.evalGeneration;
+    const overtaken = () => generation !== this.evalGeneration;
+    await this.queueStop();
+    if (overtaken()) return { lines: [] };
     await this.setMultiPv(multiPv);
+    if (overtaken()) return { lines: [] };
 
     let lastUpdate = 0;
     const THROTTLE_MS = 60; // Limit UI updates to ~16 updates per second to avoid performance issues
@@ -453,6 +484,7 @@ export class UciEngine {
       setPartialEval?.(lichessEval);
       return lichessEval;
     }
+    if (overtaken()) return { lines: [] };
 
     const results = await this.sendCommands(
       [`position fen ${fen}`, `go depth ${depth}`],

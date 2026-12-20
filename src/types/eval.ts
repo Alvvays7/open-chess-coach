@@ -45,6 +45,9 @@ export interface EvaluatePositionWithUpdateParams {
   depth?: number;
   multiPv?: number;
   setPartialEval?: (positionEval: PositionEval) => void;
+  // Ask the Lichess cloud first (default). Off when the result is compared
+  // with local evaluations: cloud depths differ, so the numbers don't match.
+  useCloud?: boolean;
 }
 
 export interface CurrentPosition {
