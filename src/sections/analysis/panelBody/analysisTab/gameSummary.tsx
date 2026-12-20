@@ -5,7 +5,6 @@ import { usePlayersData } from "@/hooks/usePlayersData";
 import { askAi, isAiConfigured, loadAiSettings } from "@/lib/ai";
 import { buildGameSummaryPrompt, COACH_SYSTEM } from "@/lib/coach";
 import { buildGameReport, formatMoveLabel, ReportMove } from "@/lib/gameReport";
-import { buildRecord, upsertRecord } from "@/lib/coachHistory";
 import { Icon } from "@iconify/react";
 import {
   Alert,
@@ -20,8 +19,6 @@ import {
   List,
   ListItemButton,
   ListItemText,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from "@mui/material";
 import { atom, useAtom, useAtomValue } from "jotai";
@@ -139,13 +136,14 @@ export default function GameSummary() {
   return (
     <>
       <Button
-        variant="contained"
+        variant="outlined"
+        color="inherit"
         fullWidth
-        startIcon={<Icon icon="mdi:school-outline" />}
+        startIcon={<Icon icon="mdi:text-box-outline" />}
         onClick={() => setOpen(true)}
-        sx={{ py: 1 }}
+        sx={{ py: 1, borderColor: "divider" }}
       >
-        See your key moments
+        Game summary
       </Button>
 
       <Dialog
@@ -155,7 +153,7 @@ export default function GameSummary() {
         fullWidth
       >
         <DialogTitle sx={{ pr: 6 }}>
-          Game review
+          Game summary
           <IconButton
             aria-label="Close"
             onClick={() => setOpen(false)}
@@ -166,22 +164,7 @@ export default function GameSummary() {
         </DialogTitle>
 
         <DialogContent dividers>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2 }}>
-            <Typography fontSize="0.9rem">I played</Typography>
-            <ToggleButtonGroup
-              size="small"
-              exclusive
-              value={student}
-              onChange={(_, v) => {
-                if (!v) return;
-                // Tell the Coach page which side you played in this game.
-                upsertRecord(buildRecord(game, gameEval, v));
-              }}
-            >
-              <ToggleButton value="w">White</ToggleButton>
-              <ToggleButton value="b">Black</ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
+          {/* Which side you played is set once, in the "Your game?" bar. */}
 
           <Typography variant="subtitle2" gutterBottom>
             Your key moments

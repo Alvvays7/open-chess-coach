@@ -160,6 +160,10 @@ export default function OpeningsPage() {
     const list = groups.filter((g) => g.color === color);
     if (!list.length) return null;
     const games = list.reduce((a, g) => a + g.games, 0);
+    // A full card is worth it once there's a pattern (2+ games) or a
+    // mistake to fix; the rest are listed compactly.
+    const cards = list.filter((g) => g.games > 1 || g.errors.length > 0);
+    const once = list.filter((g) => !cards.includes(g));
     return (
       <Box sx={{ mb: 4 }}>
         <Typography variant="h6" fontWeight={600} sx={{ mb: 1.5 }}>
@@ -179,10 +183,52 @@ export default function OpeningsPage() {
             },
           }}
         >
-          {list.map((g) => (
+          {cards.map((g) => (
             <OpeningCard key={g.key} g={g} />
           ))}
         </Box>
+        {once.length > 0 && (
+          <Box sx={{ mt: cards.length ? 2 : 0 }}>
+            <Typography
+              fontSize="0.85rem"
+              color="text.secondary"
+              sx={{ mb: 0.75 }}
+            >
+              Played once, no opening mistakes
+            </Typography>
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 1,
+              }}
+            >
+              {once.map((g) => (
+                <Box
+                  key={g.key}
+                  sx={{
+                    px: 1.25,
+                    py: 0.5,
+                    border: 1,
+                    borderColor: "divider",
+                    borderRadius: "8px",
+                    fontSize: "0.85rem",
+                  }}
+                >
+                  {g.family}{" "}
+                  <Typography
+                    component="span"
+                    fontSize="0.8rem"
+                    color="text.secondary"
+                  >
+                    · {g.wins ? "won" : g.losses ? "lost" : "drawn"} ·{" "}
+                    {Math.round(g.accuracy)}%
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        )}
       </Box>
     );
   };
@@ -217,24 +263,23 @@ export default function OpeningsPage() {
             {groups.length === 0 ? (
               <Button
                 component={NextLink}
-                href="/"
+                href={getStarted.href}
                 variant="contained"
                 size="small"
               >
                 {getStarted.cta}
               </Button>
-            ) : (
+            ) : errorCount > 0 ? (
               <Button
                 component={NextLink}
                 href="/practice?focus=opening"
                 variant="contained"
                 size="small"
-                disabled={!errorCount}
                 startIcon={<Icon icon="mdi:target" />}
               >
                 Practice opening mistakes ({errorCount})
               </Button>
-            )}
+            ) : null}
           </Stack>
         </Box>
       </Stack>

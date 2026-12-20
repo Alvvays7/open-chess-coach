@@ -3,6 +3,7 @@ import { useAtomValue } from "jotai";
 import { gameAtom, gameEvalAtom } from "../../states";
 import { usePlayersData } from "@/hooks/usePlayersData";
 import { MoveClassification } from "@/types/enums";
+import { startsFromSetup } from "@/lib/chess";
 
 // A rating guess needs real decisions: book and forced moves don't count.
 const MIN_MOVES_FOR_RATING = 10;
@@ -10,9 +11,13 @@ const MIN_MOVES_FOR_RATING = 10;
 // The headline result of a review: accuracy per player, then game rating.
 export default function GameScore() {
   const gameEval = useAtomValue(gameEvalAtom);
+  const game = useAtomValue(gameAtom);
   const { white, black } = usePlayersData(gameAtom);
   if (!gameEval) return null;
 
+  // No rating guess for a set-up position: an easy endgame drill would
+  // read "plays like 3000".
+  const setup = startsFromSetup(game);
   // Moves each side actually had to think about.
   const thought = { w: 0, b: 0 };
   gameEval.positions.forEach((p, ply) => {
@@ -29,7 +34,7 @@ export default function GameScore() {
       name: white.name,
       accuracy: gameEval.accuracy.white,
       rating:
-        thought.w >= MIN_MOVES_FOR_RATING
+        !setup && thought.w >= MIN_MOVES_FOR_RATING
           ? gameEval.estimatedElo?.white
           : undefined,
       dot: "#FFFFFF",
@@ -39,7 +44,7 @@ export default function GameScore() {
       name: black.name,
       accuracy: gameEval.accuracy.black,
       rating:
-        thought.b >= MIN_MOVES_FOR_RATING
+        !setup && thought.b >= MIN_MOVES_FOR_RATING
           ? gameEval.estimatedElo?.black
           : undefined,
       dot: "#262624",

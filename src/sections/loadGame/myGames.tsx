@@ -123,6 +123,22 @@ export default function MyGames({ onPick }: Props) {
   const [shown, setShown] = useState(PAGE);
   const [historyTick, setHistoryTick] = useState(0);
 
+  // Arriving from "Add my username" on another page (/#my-games): bring the
+  // form into view and put the cursor in it.
+  useEffect(() => {
+    if (window.location.hash !== "#my-games") return;
+    const t = setTimeout(() => {
+      const el = document.getElementById("my-games");
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const target =
+        el.querySelector<HTMLElement>("input") ??
+        el.querySelector<HTMLElement>("button");
+      target?.focus({ preventScroll: true });
+    }, 300);
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     const refresh = () => setAccounts(loadAccounts());
     refresh();
@@ -170,7 +186,7 @@ export default function MyGames({ onPick }: Props) {
 
   if (!connected || editing) {
     return (
-      <Box sx={card}>
+      <Box sx={card} id="my-games">
         <ConnectForm
           initial={accounts}
           onDone={() => setEditing(false)}
@@ -188,7 +204,7 @@ export default function MyGames({ onPick }: Props) {
     .join(" and ");
 
   return (
-    <Box sx={card}>
+    <Box sx={card} id="my-games">
       <Stack
         direction="row"
         justifyContent="space-between"

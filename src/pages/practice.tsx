@@ -353,7 +353,7 @@ export default function PracticePage() {
                     size="small"
                     variant="contained"
                     component={NextLink}
-                    href={queue.length ? "/roadmap" : "/"}
+                    href={queue.length ? "/roadmap" : getStarted.href}
                   >
                     {queue.length ? "Back to roadmap" : getStarted.cta}
                   </Button>

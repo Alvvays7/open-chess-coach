@@ -4,10 +4,34 @@ import { Chess } from "chess.js";
 import { getGameFromPgn } from "@/lib/chess";
 import { fetchLichessGame } from "@/lib/lichess";
 
-// A PGN file can hold many games: keep only the first one.
-export const firstGame = (text: string): string => {
-  const games = text.trim().split(/\n\s*\n(?=\[Event )/);
-  return games[0] ?? "";
+// A PGN file can hold many games. A new game starts where a header line
+// ([White "…"], [Event "…"], …) follows a blank line; inside one game the
+// blank line after the headers is followed by the moves instead.
+export const splitGames = (text: string): string[] =>
+  text
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .split(/\n\s*\n(?=\[[A-Za-z]+ ")/)
+    .map((g) => g.trim())
+    .filter(Boolean);
+
+export const firstGame = (text: string): string => splitGames(text)[0] ?? "";
+
+// "Alice vs Bob · 2026.12.18" for the game picker.
+export const describeGame = (pgn: string, n: number): string => {
+  const tag = (k: string) => {
+    const v = pgn.match(new RegExp(`\\[${k} "([^"]*)"\\]`))?.[1];
+    return v && v !== "?" && !v.includes("??") ? v : undefined;
+  };
+  const players =
+    tag("White") || tag("Black")
+      ? `${tag("White") ?? "?"} vs ${tag("Black") ?? "?"}`
+      : `Game ${n}`;
+  const date = tag("Date") ?? tag("UTCDate");
+  const result = tag("Result");
+  return [players, date, result && result !== "*" ? result : undefined]
+    .filter(Boolean)
+    .join(" · ");
 };
 
 // A pasted game link instead of a PGN. Lichess game ids are 8 letters and
@@ -70,7 +94,7 @@ export const readGameInput = async (text: string): Promise<GameInput> => {
   } catch {
     return {
       error:
-        "That doesn't look like a valid PGN. Copy it again from your chess site (usually Share → PGN) and try once more.",
+        "That doesn't look like a chess game (PGN). If you uploaded a file, check it's the right one; if you pasted, copy it again from your chess site (usually Share → PGN).",
     };
   }
   if (!game.history().length) return { error: "This PGN has no moves in it." };
