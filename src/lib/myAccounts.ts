@@ -4,6 +4,7 @@ import { getChessComUserRecentGames } from "@/lib/chessCom";
 import { getLichessUserRecentGames } from "@/lib/lichess";
 import { addMyName } from "@/lib/coachHistory";
 import { LoadedGame } from "@/types/game";
+import { UserNotFoundError } from "@/lib/helpers";
 
 export interface MyAccounts {
   chesscom?: string;
@@ -45,8 +46,21 @@ const sideOf = (g: LoadedGame, username: string): "w" | "b" =>
 
 export interface MyGamesResult {
   games: MyGame[];
-  // accounts that couldn't be loaded, e.g. 'zz123 on Chess.com'
+  // accounts the site says don't exist, e.g. '"zz123" on Chess.com'
   failed: string[];
+  // sites that couldn't be reached (offline, site down), e.g. 'Lichess'
+  unreachable: string[];
+}
+
+// Thrown when no site gave any games. "not-found": fix the username;
+// "offline": the sites couldn't be reached, so trying again may work.
+export class MyGamesError extends Error {
+  constructor(
+    message: string,
+    public kind: "not-found" | "offline"
+  ) {
+    super(message);
+  }
 }
 
 // Recent games from both sites, newest first. A site that fails is listed in
@@ -54,9 +68,11 @@ export interface MyGamesResult {
 export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
   const jobs: Promise<MyGame[]>[] = [];
   const labels: string[] = [];
+  const sites: string[] = [];
   if (a.chesscom) {
     const u = a.chesscom;
     labels.push(`"${u}" on Chess.com`);
+    sites.push("Chess.com");
     jobs.push(
       getChessComUserRecentGames(encodeURIComponent(u.toLowerCase())).then(
         (gs) =>
@@ -67,6 +83,7 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
   if (a.lichess) {
     const u = a.lichess;
     labels.push(`"${u}" on Lichess`);
+    sites.push("Lichess");
     jobs.push(
       getLichessUserRecentGames(encodeURIComponent(u)).then((gs) =>
         gs.map((g) => ({ ...g, source: "lichess", mySide: sideOf(g, u) }))
@@ -77,10 +94,21 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
   const ok = results.filter(
     (r): r is PromiseFulfilledResult<MyGame[]> => r.status === "fulfilled"
   );
-  const failed = labels.filter((_, i) => results[i].status === "rejected");
+  const notFound = (r: PromiseSettledResult<MyGame[]>) =>
+    r.status === "rejected" && r.reason instanceof UserNotFoundError;
+  const failed = labels.filter((_, i) => notFound(results[i]));
+  const unreachable = sites.filter(
+    (_, i) => results[i].status === "rejected" && !notFound(results[i])
+  );
   if (!ok.length && results.length) {
-    throw new Error(
-      `Couldn't load games for ${failed.join(" or ")}. Check the spelling, or your connection.`
+    if (failed.length)
+      throw new MyGamesError(
+        `Couldn't find ${failed.join(" or ")}. Check the spelling.`,
+        "not-found"
+      );
+    throw new MyGamesError(
+      `Couldn't reach ${unreachable.join(" or ")}. Check your connection and try again.`,
+      "offline"
     );
   }
   return {
@@ -88,5 +116,6 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
       .flatMap((r) => r.value)
       .sort((x, y) => (y.timestamp ?? 0) - (x.timestamp ?? 0)),
     failed,
+    unreachable,
   };
 };

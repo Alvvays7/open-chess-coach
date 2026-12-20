@@ -1,3 +1,4 @@
+import { isTypingOrShortcut } from "@/lib/helpers";
 import { useSetAtom } from "jotai";
 import { boardOrientationAtom } from "../states";
 import { useEffect } from "react";
@@ -8,6 +9,7 @@ export default function FlipBoardButton() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingOrShortcut(e)) return;
       if (e.key === "f") {
         setBoardOrientation((prev) => !prev);
       }

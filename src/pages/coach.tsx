@@ -77,13 +77,23 @@ const coachSays = (
   }
   const pct = Math.round(stats.phaseShare[stats.weakestPhase] * 100);
   const phase = PHASE_NAMES[stats.weakestPhase].toLowerCase();
+  // One or two games say little: describe them, don't diagnose yet.
+  if (stats.games < 3) {
+    const blunders = Math.round(stats.blundersPerGame * stats.games);
+    const more = 3 - stats.games;
+    return {
+      mood: "happy",
+      title: "Here's a first look.",
+      text: `From ${stats.games === 1 ? "1 game" : "2 games"}: ${Math.round(stats.accuracy)}% accuracy and ${blunders === 0 ? "no blunders" : blunders === 1 ? "1 blunder" : `${blunders} blunders`}. You gave away the most ground in the ${phase}. Review ${more} more game${more > 1 ? "s" : ""} and I'll tell you what to work on first.`,
+    };
+  }
   const few =
     stats.games < 5
       ? ` That's from ${stats.games} game${stats.games > 1 ? "s" : ""}, so review a few more and I'll be more sure.`
       : "";
   return {
     mood: "thinking",
-    title: `You lose most of your advantage in the ${phase} (${pct}%).`,
+    title: `You give away the most ground in the ${phase} (${pct}%).`,
     text: PHASE_TIPS[stats.weakestPhase] + few,
   };
 };

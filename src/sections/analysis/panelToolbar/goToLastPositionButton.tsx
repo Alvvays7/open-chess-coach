@@ -1,3 +1,4 @@
+import { isTypingOrShortcut } from "@/lib/helpers";
 import { useAtomValue } from "jotai";
 import { boardAtom, gameAtom } from "../states";
 import { useChessActions } from "@/hooks/useChessActions";
@@ -16,6 +17,7 @@ export default function GoToLastPositionButton() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingOrShortcut(e)) return;
       if (e.key === "ArrowUp") {
         if (isButtonDisabled) return;
         setBoardPgn(game.pgn());

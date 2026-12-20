@@ -23,3 +23,18 @@ export const logMessageIfLocalhost = (message: string) => {
 
   console.log(message);
 };
+
+// The site answered that this username doesn't exist (as opposed to the site
+// being unreachable, which is worth retrying).
+export class UserNotFoundError extends Error {}
+
+// Board shortcuts (arrows, "f") must not fire while someone types in a text
+// box, or with Cmd/Ctrl/Alt held (Cmd+F is the browser's search).
+export const isTypingOrShortcut = (e: KeyboardEvent): boolean => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return true;
+  const t = e.target as HTMLElement | null;
+  if (!t) return false;
+  return (
+    t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)
+  );
+};

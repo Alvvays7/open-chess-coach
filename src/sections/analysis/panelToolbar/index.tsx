@@ -1,3 +1,4 @@
+import { isTypingOrShortcut } from "@/lib/helpers";
 import { Stack, useMediaQuery } from "@mui/material";
 import { useAtomValue } from "jotai";
 import { boardAtom } from "../states";
@@ -19,6 +20,7 @@ export default function PanelToolBar() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingOrShortcut(e)) return;
       if (boardHistory.length === 0) return;
       if (e.key === "ArrowLeft") {
         undoBoardMove();
