@@ -17,6 +17,7 @@ import { Chess } from "chess.js";
 import { CurrentPosition } from "@/types/eval";
 import { atom, useAtom } from "jotai";
 import NextLink from "next/link";
+import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 
 type Status = "solving" | "wrong" | "solved" | "revealed";
@@ -51,9 +52,22 @@ export default function PracticePage() {
   const [solvedCount, setSolvedCount] = useState(0);
   const [boardSize, setBoardSize] = useState(480);
   const habit = useHabit();
+  const router = useRouter();
+  const openingsOnly = router.query.focus === "opening";
 
   useEffect(() => {
-    const load = () => setQueue(duePuzzles(puzzlesFrom(loadHistory())));
+    if (!router.isReady) return;
+    const load = () =>
+      setQueue(
+        duePuzzles(
+          puzzlesFrom(loadHistory()).filter(
+            (p) =>
+              !openingsOnly ||
+              p.error.phase === "opening" ||
+              p.error.tags.includes("opening")
+          )
+        )
+      );
     load();
     window.addEventListener(HISTORY_EVENT, load);
     const size = () =>
@@ -66,7 +80,7 @@ export default function PracticePage() {
       window.removeEventListener(HISTORY_EVENT, load);
       window.removeEventListener("resize", size);
     };
-  }, []);
+  }, [router.isReady, openingsOnly]);
 
   const puzzle = queue?.[index];
 
@@ -207,7 +221,8 @@ export default function PracticePage() {
               color="text.secondary"
               sx={{ letterSpacing: "0.08em", display: "block", mb: 1 }}
             >
-              Practice · {index + 1} of {queue.length}
+              {openingsOnly ? "Opening practice" : "Practice"} · {index + 1} of{" "}
+              {queue.length}
             </Typography>
           )}
           {habit && (
