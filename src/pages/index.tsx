@@ -25,6 +25,7 @@ import Hero from "@/sections/home/hero";
 import { useRouter } from "next/router";
 import { useOpenReviewLink } from "@/sections/analysis/hooks/useOpenReviewLink";
 import { useGameInUrl } from "@/sections/analysis/hooks/useGameInUrl";
+import { useOpenShareLink } from "@/sections/analysis/hooks/useOpenShareLink";
 
 export default function GameAnalysis() {
   const theme = useTheme();
@@ -40,6 +41,7 @@ export default function GameAnalysis() {
 
   const router = useRouter();
   useOpenReviewLink();
+  useOpenShareLink();
   useGameInUrl();
   const isEmpty =
     game.history().length === 0 &&
@@ -47,6 +49,7 @@ export default function GameAnalysis() {
     !router.query.gameId &&
     !router.query.lichessGameId &&
     !router.query.review &&
+    !router.query.pgn &&
     !router.query.game;
 
   useEffect(() => {

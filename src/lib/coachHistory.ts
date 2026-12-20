@@ -251,10 +251,17 @@ export const buildRecord = (
 };
 
 export const upsertRecord = (record: CoachGameRecord) => {
-  const others = loadHistory().filter((r) => r.id !== record.id);
+  const all = loadHistory();
+  const before = all.find((r) => r.id === record.id);
+  const others = all.filter((r) => r.id !== record.id);
+  // Reopening a game keeps its place in the charts (savedAt = first saved,
+  // or when it was played for games from your accounts).
+  const savedAt = before
+    ? Math.min(before.savedAt, record.savedAt)
+    : record.savedAt;
   write(
     HISTORY_KEY,
-    [...others, { ...record, confirmed: true }].slice(-MAX_RECORDS)
+    [...others, { ...record, savedAt, confirmed: true }].slice(-MAX_RECORDS)
   );
   notify();
 };

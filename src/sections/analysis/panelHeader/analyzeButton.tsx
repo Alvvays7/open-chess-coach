@@ -15,7 +15,9 @@ import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { LoadingButton } from "@mui/lab";
 import { useEngine } from "@/hooks/useEngine";
 import { SavedEvals } from "@/types/eval";
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useState } from "react";
+import { getGameId } from "@/lib/coachHistory";
+import { loadEval, saveEval } from "@/lib/evalCache";
 import { usePlayersData } from "@/hooks/usePlayersData";
 import { Typography } from "@mui/material";
 import { useCurrentPosition } from "../hooks/useCurrentPosition";
@@ -35,6 +37,32 @@ export default function AnalyzeButton() {
   const game = useAtomValue(gameAtom);
   const setSavedEvals = useSetAtom(savedEvalsAtom);
   const { white, black } = usePlayersData(gameAtom);
+
+  // A game reviewed before opens from the saved analysis instead.
+  const gameId = game.history().length ? getGameId(game) : "";
+  const [checkedId, setCheckedId] = useState("");
+  useEffect(() => {
+    if (!gameId || gameEval) {
+      setCheckedId(gameId);
+      return;
+    }
+    let live = true;
+    loadEval(gameId, {
+      engine: engineName,
+      depth: engineDepth,
+      multiPv: engineMultiPv,
+    }).then((saved) => {
+      if (!live) return;
+      if (saved && saved.positions.length === game.history().length + 1)
+        setEval(saved);
+      setCheckedId(gameId);
+    });
+    return () => {
+      live = false;
+    };
+    // Only when another game is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId]);
 
   const readyToAnalyse =
     engine?.getIsReady() && game.history().length > 0 && !evaluationProgress;
@@ -63,6 +91,7 @@ export default function AnalyzeButton() {
 
     setEval(newGameEval);
     setEvaluationProgress(0);
+    saveEval(getGameId(game), newGameEval);
 
     if (gameFromUrl) {
       setGameEval(gameFromUrl.id, newGameEval);
@@ -99,10 +128,10 @@ export default function AnalyzeButton() {
 
   // Automatically analyze when a new game is loaded and ready to analyze
   useEffect(() => {
-    if (!gameEval && readyToAnalyse) {
+    if (!gameEval && readyToAnalyse && checkedId === gameId) {
       handleAnalyze();
     }
-  }, [gameEval, readyToAnalyse, handleAnalyze]);
+  }, [gameEval, readyToAnalyse, handleAnalyze, checkedId, gameId]);
 
   // Nothing to analyze yet: the PGN box is the only thing to show.
   if (evaluationProgress || !game.history().length) return null;

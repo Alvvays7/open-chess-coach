@@ -1,4 +1,5 @@
-import { Box, Button, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { useRouter } from "next/router";
 import { Icon } from "@iconify/react";
 import PgnDropBox from "@/sections/loadGame/pgnDropBox";
 import MyGames from "@/sections/loadGame/myGames";
@@ -30,14 +31,35 @@ const POINTS = [
   },
 ];
 
+// Shown after opening a game link this browser can't open.
+const MISSING: Record<string, string> = {
+  game: "That game was opened in another browser, so it isn't saved here. To send someone a game, open it and use Share → Copy link.",
+  broken:
+    "That game link seems to be cut off or damaged. Ask for the link again, or paste the game's PGN below.",
+};
+
 export default function Hero() {
   const loadPgn = useLoadPgn();
+  const router = useRouter();
+  const missing =
+    typeof router.query.missing === "string"
+      ? MISSING[router.query.missing]
+      : undefined;
 
   return (
     <Stack
       alignItems="center"
       sx={{ maxWidth: 640, mx: "auto", pt: { xs: 3, md: 8 }, pb: 6 }}
     >
+      {missing && (
+        <Alert
+          severity="info"
+          onClose={() => router.replace("/", undefined, { shallow: true })}
+          sx={{ mb: 3, width: "100%" }}
+        >
+          {missing}
+        </Alert>
+      )}
       <Typography
         component="h1"
         sx={{

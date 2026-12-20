@@ -42,7 +42,8 @@ export const useGameInUrl = () => {
     mounted.current = true;
     if (currentId === syncedId.current) return;
     syncedId.current = currentId;
-    if (!currentId || router.query.review) return; // the review link sets it
+    // The review and share links set the address themselves.
+    if (!currentId || router.query.review || router.query.pgn) return;
     saveOpenGame({ id: currentId, pgn: game.pgn(), whiteAtBottom });
     if (param === currentId) return;
     // Coming from another kind of link (a Lichess id, a saved game): replace
@@ -64,7 +65,15 @@ export const useGameInUrl = () => {
     if (param && param !== currentId) {
       const saved = findOpenGame(param);
       if (!saved) {
-        router.replace("/", undefined, { shallow: true });
+        // A link copied from someone else's address bar: this browser
+        // doesn't have that game. Say so on the home page.
+        router.replace(
+          { pathname: "/", query: { missing: "game" } },
+          undefined,
+          {
+            shallow: true,
+          }
+        );
         return;
       }
       try {
@@ -77,7 +86,10 @@ export const useGameInUrl = () => {
       return;
     }
     const otherLink =
-      router.query.lichessGameId || router.query.gameId || router.query.review;
+      router.query.lichessGameId ||
+      router.query.gameId ||
+      router.query.review ||
+      router.query.pgn;
     if (!param && prev && currentId && !otherLink) {
       // Back to the home page: close the game.
       syncedId.current = undefined;
