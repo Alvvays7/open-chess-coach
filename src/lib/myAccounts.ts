@@ -43,12 +43,20 @@ export const hasAccounts = (a: MyAccounts) => !!(a.chesscom || a.lichess);
 const sideOf = (g: LoadedGame, username: string): "w" | "b" =>
   g.black.name.toLowerCase() === username.toLowerCase() ? "b" : "w";
 
-// Recent games from both sites, newest first. A site that fails is skipped
-// unless both fail.
-export const fetchMyGames = async (a: MyAccounts): Promise<MyGame[]> => {
+export interface MyGamesResult {
+  games: MyGame[];
+  // accounts that couldn't be loaded, e.g. 'zz123 on Chess.com'
+  failed: string[];
+}
+
+// Recent games from both sites, newest first. A site that fails is listed in
+// `failed`; if every site fails, it throws.
+export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
   const jobs: Promise<MyGame[]>[] = [];
+  const labels: string[] = [];
   if (a.chesscom) {
     const u = a.chesscom;
+    labels.push(`"${u}" on Chess.com`);
     jobs.push(
       getChessComUserRecentGames(encodeURIComponent(u.toLowerCase())).then(
         (gs) =>
@@ -58,6 +66,7 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGame[]> => {
   }
   if (a.lichess) {
     const u = a.lichess;
+    labels.push(`"${u}" on Lichess`);
     jobs.push(
       getLichessUserRecentGames(encodeURIComponent(u)).then((gs) =>
         gs.map((g) => ({ ...g, source: "lichess", mySide: sideOf(g, u) }))
@@ -68,12 +77,16 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGame[]> => {
   const ok = results.filter(
     (r): r is PromiseFulfilledResult<MyGame[]> => r.status === "fulfilled"
   );
+  const failed = labels.filter((_, i) => results[i].status === "rejected");
   if (!ok.length && results.length) {
     throw new Error(
-      "Couldn't load your games. Check the username and your connection."
+      `Couldn't load games for ${failed.join(" or ")}. Check the spelling, or your connection.`
     );
   }
-  return ok
-    .flatMap((r) => r.value)
-    .sort((x, y) => (y.timestamp ?? 0) - (x.timestamp ?? 0));
+  return {
+    games: ok
+      .flatMap((r) => r.value)
+      .sort((x, y) => (y.timestamp ?? 0) - (x.timestamp ?? 0)),
+    failed,
+  };
 };

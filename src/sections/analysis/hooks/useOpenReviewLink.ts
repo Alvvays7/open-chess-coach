@@ -1,5 +1,6 @@
 import { useChessActions } from "@/hooks/useChessActions";
-import { findRecord } from "@/lib/coachHistory";
+import { findRecord, getGameId } from "@/lib/coachHistory";
+import { saveOpenGame } from "@/lib/openGames";
 import { Chess } from "chess.js";
 import { useRouter } from "next/router";
 import { useEffect, useRef } from "react";
@@ -29,6 +30,15 @@ export const useOpenReviewLink = () => {
     loadPgn(game, record.student === "w");
     const ply = Number(router.query.ply);
     if (ply > 0) goToMove(ply, game);
-    router.replace("/", undefined, { shallow: true });
+    // Give the game its own address, so refresh and Back work.
+    const gameId = getGameId(game);
+    saveOpenGame({
+      id: gameId,
+      pgn: game.pgn(),
+      whiteAtBottom: record.student === "w",
+    });
+    router.replace({ pathname: "/", query: { game: gameId } }, undefined, {
+      shallow: true,
+    });
   }, [router, loadPgn, goToMove]);
 };

@@ -45,6 +45,7 @@ import {
   Typography,
 } from "@mui/material";
 import NextLink from "next/link";
+import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 
 const PHASE_NAMES: Record<Phase, string> = {
@@ -89,6 +90,7 @@ const coachSays = (
 
 export default function CoachPage() {
   const getStarted = useGetStarted();
+  const router = useRouter();
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
   const [plan, setPlan] = useState<CoachPlan | null>(null);
   const [goal, setGoal] = useState<string>("");
@@ -407,12 +409,37 @@ export default function CoachPage() {
                 </TableHead>
                 <TableBody>
                   {sortedRecords.map((r) => (
-                    <TableRow key={r.id}>
+                    <TableRow
+                      key={r.id}
+                      hover={!!r.pgn}
+                      onClick={
+                        r.pgn
+                          ? () =>
+                              router.push(
+                                `/?review=${encodeURIComponent(r.id)}`
+                              )
+                          : undefined
+                      }
+                      sx={{ cursor: r.pgn ? "pointer" : undefined }}
+                    >
                       <TableCell>
                         {r.date ?? new Date(r.savedAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell>
-                        {r.student === "w" ? r.black : r.white}
+                        {r.pgn ? (
+                          <Link
+                            component={NextLink}
+                            href={`/?review=${encodeURIComponent(r.id)}`}
+                            color="inherit"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {r.student === "w" ? r.black : r.white}
+                          </Link>
+                        ) : r.student === "w" ? (
+                          r.black
+                        ) : (
+                          r.white
+                        )}
                         <Typography
                           component="span"
                           fontSize="0.75rem"
@@ -444,7 +471,10 @@ export default function CoachPage() {
                           <IconButton
                             size="small"
                             aria-label="Remove game"
-                            onClick={() => removeRecord(r.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeRecord(r.id);
+                            }}
                           >
                             <Icon icon="mdi:delete-outline" />
                           </IconButton>
