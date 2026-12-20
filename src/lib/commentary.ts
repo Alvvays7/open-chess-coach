@@ -145,11 +145,31 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
   const S = you ? "You" : color === "w" ? "White" : "Black"; // subject
   const P = you ? "your" : color === "w" ? "White's" : "Black's"; // possessive
   const opp = color === "w" ? "Black" : "White";
+  // The other side, as a sentence subject: the student is "you".
+  const other = you ? opp : "you";
+  const Other = you ? opp : "You";
   const seed = m.fenBefore + m.uci;
   const cls = m.classification;
-  const mood: CoachMood = cls ? MOOD_BY_CLASS[cls] : "neutral";
+  // The coach is on the student's side: an opponent's blunder is good news.
+  const mood: CoachMood = !cls
+    ? "neutral"
+    : you
+      ? MOOD_BY_CLASS[cls]
+      : cls === MoveClassification.Blunder || cls === MoveClassification.Mistake
+        ? "happy"
+        : cls === MoveClassification.Splendid
+          ? "shocked"
+          : cls === MoveClassification.Perfect
+            ? "thinking"
+            : "neutral";
 
   const after = new Chess(played.after);
+  if (after.isCheckmate() && !you) {
+    return {
+      mood: "worried",
+      text: `Checkmate. ${S} wins this one. Let's see where it went wrong.`,
+    };
+  }
   if (after.isCheckmate()) {
     return {
       mood: "excited",
@@ -202,7 +222,9 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     const parts: string[] = [];
     if (cls === MoveClassification.Splendid) {
       parts.push(
-        pick(["Brilliant!", "Wow, brilliant!", "A brilliant idea!"], seed)
+        you
+          ? pick(["Brilliant!", "Wow, brilliant!", "A brilliant idea!"], seed)
+          : `A brilliant move by ${S}!`
       );
       parts.push(
         played.captured && VALUE[played.captured] >= VALUE[played.piece]
@@ -219,21 +241,35 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
               ],
               seed
             )
-          : "Every other move would have given something away."
+          : `${S} found the only good move here.`
       );
     } else if (cls === MoveClassification.Best) {
       parts.push(
-        pick(["Spot on.", "Exactly right.", "That's what I'd play too."], seed)
+        you
+          ? pick(
+              ["Spot on.", "Exactly right.", "That's what I'd play too."],
+              seed
+            )
+          : pick(
+              [
+                `${S} finds the best move.`,
+                `A strong reply by ${S}.`,
+                `${S} plays it well.`,
+              ],
+              seed
+            )
       );
     } else if (cls === MoveClassification.Excellent) {
       parts.push(
-        pick(["Very strong.", "Nicely played.", "Great choice."], seed)
+        you
+          ? pick(["Very strong.", "Nicely played.", "Great choice."], seed)
+          : pick([`A good move by ${S}.`, `Solid play by ${S}.`], seed)
       );
     } else if (cls === MoveClassification.Okay) {
       parts.push(
         bestSan && !playedBest
-          ? `A fine move, though ${bestSan} was a bit better.`
-          : "A fine move."
+          ? `A fine move${you ? "" : ` by ${S}`}, though ${bestSan} was a bit better.`
+          : `A fine move${you ? "" : ` by ${S}`}.`
       );
     }
 
@@ -245,7 +281,11 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
       );
     } else if (fork.length >= 2) {
       parts.push(`It forks the ${list(fork.map((p) => PIECE_NAME[p]))}.`);
-    } else if (played.captured && VALUE[played.captured] >= 3) {
+    } else if (
+      played.captured &&
+      VALUE[played.captured] >= 3 &&
+      cls !== MoveClassification.Okay
+    ) {
       parts.push(
         reply?.to === played.to
           ? `Trading on ${played.to} is the right call.`
@@ -258,14 +298,20 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     }
     return {
       mood,
-      meme: cls === MoveClassification.Splendid ? "mindblown" : undefined,
+      meme:
+        you && cls === MoveClassification.Splendid ? "mindblown" : undefined,
       text: parts.join(" "),
     };
   }
 
   // --- errors ---------------------------------------------------------------
-  const lead =
-    cls === MoveClassification.Blunder
+  const lead = !you
+    ? cls === MoveClassification.Blunder
+      ? pick([`${S} blundered!`, `A blunder by ${S}!`], seed)
+      : cls === MoveClassification.Mistake
+        ? pick([`${S} made a mistake.`, `A mistake by ${S}.`], seed)
+        : `A small inaccuracy by ${S}.`
+    : cls === MoveClassification.Blunder
       ? pick(
           ["Ouch, that's a blunder.", "Oh no, a blunder.", "That's a blunder."],
           seed
@@ -287,7 +333,7 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
   let why: string | undefined;
 
   if (mateAfter && mateAfter < 0) {
-    why = `${winBefore < 15 ? "It was already lost, but this" : "This"} lets ${opp} force checkmate${
+    why = `${winBefore < 15 ? "It was already lost, but this" : "This"} lets ${other} force checkmate${
       Math.abs(mateAfter) > 1 ? ` in ${Math.abs(mateAfter)}` : ""
     }.`;
   } else if (mateBefore && mateBefore > 0 && !(mateAfter && mateAfter > 0)) {
@@ -302,7 +348,7 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     why =
       reply.to === played.to
         ? `The ${lost} on ${reply.to} can just be taken with ${reply.san}.`
-        : `It leaves ${P} ${lost} on ${reply.to} hanging. ${opp} can play ${reply.san}.`;
+        : `It leaves ${P} ${lost} on ${reply.to} hanging. ${Other} can play ${reply.san}.`;
   } else if (reply) {
     const replyFork = forkTargets(reply.after, reply.to as Square);
     if (replyFork.length >= 2) {
@@ -323,7 +369,7 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     if (winBefore > 65 && winAfter < 55) {
       why = `This lets the advantage slip. ${bestSan} kept it.`;
     } else if (winBefore > 40 && winAfter < 25) {
-      why = `Now ${opp} is clearly better. ${bestSan} was the move.`;
+      why = `Now ${you ? `${opp} is` : "you are"} clearly better. ${bestSan} was the move.`;
     } else if (bestSan) {
       why =
         cls === MoveClassification.Inaccuracy
@@ -334,6 +380,12 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
 
   const bigError =
     cls === MoveClassification.Mistake || cls === MoveClassification.Blunder;
+  if (!you) {
+    const text = [lead, why, bigError ? "Your chance: can you punish it?" : ""]
+      .filter(Boolean)
+      .join(" ");
+    return { mood, text };
+  }
   const missedWin =
     (!!mateBefore && mateBefore > 0 && !(mateAfter && mateAfter > 0)) ||
     (winBefore >= 70 && winAfter <= 50);
