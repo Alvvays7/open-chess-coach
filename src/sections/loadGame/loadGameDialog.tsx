@@ -1,5 +1,5 @@
 import { useGameDatabase } from "@/hooks/useGameDatabase";
-import { getGameFromPgn } from "@/lib/chess";
+import { readGameInput } from "@/lib/gameInput";
 import { GameOrigin } from "@/types/enums";
 import {
   Button,
@@ -23,7 +23,7 @@ import { boardOrientationAtom } from "../analysis/states";
 interface Props {
   open: boolean;
   onClose: () => void;
-  setGame?: (game: Chess) => Promise<void>;
+  setGame?: (game: Chess, whiteAtBottom?: boolean) => Promise<void>;
 }
 
 export default function NewGameDialog({ open, onClose, setGame }: Props) {
@@ -37,35 +37,28 @@ export default function NewGameDialog({ open, onClose, setGame }: Props) {
   const { addGame } = useGameDatabase();
 
   const handleAddGame = async (pgn: string, boardOrientation?: boolean) => {
-    if (!pgn) return;
-
-    try {
-      const gameToAdd = getGameFromPgn(pgn);
-
-      if (setGame) {
-        await setGame(gameToAdd);
-      } else {
-        await addGame(gameToAdd);
-      }
-
-      setBoardOrientation(boardOrientation ?? true);
-      handleClose();
-    } catch (error) {
-      console.error(error);
-
+    const res = await readGameInput(pgn);
+    if ("error" in res) {
       if (parsingErrorTimeout.current) {
         clearTimeout(parsingErrorTimeout.current);
       }
-
-      setParsingError(
-        error instanceof Error
-          ? `${error.message} !`
-          : "Invalid PGN: unknown error !"
-      );
-
+      setParsingError(res.error);
       parsingErrorTimeout.current = setTimeout(() => {
         setParsingError("");
-      }, 3000);
+      }, 6000);
+      return;
+    }
+    try {
+      if (setGame) {
+        await setGame(res.game, boardOrientation ?? res.whiteAtBottom);
+      } else {
+        await addGame(res.game);
+      }
+      setBoardOrientation(boardOrientation ?? res.whiteAtBottom);
+      handleClose();
+    } catch (error) {
+      console.error(error);
+      setParsingError("Sorry, something went wrong opening that game.");
     }
   };
 

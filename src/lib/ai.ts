@@ -12,9 +12,25 @@ export interface AiProvider {
   needsKey: boolean;
   keyUrl?: string;
   help: string;
+  steps?: string[]; // shown as a numbered list for beginners
 }
 
 export const AI_PROVIDERS: AiProvider[] = [
+  {
+    id: "gemini",
+    name: "Gemini (Google): free, easiest to set up",
+    protocol: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com",
+    defaultModel: "gemini-3.5-flash-lite",
+    needsKey: true,
+    keyUrl: "https://aistudio.google.com/apikey",
+    help: "Google gives you a free key. It takes about two minutes.",
+    steps: [
+      "Open Google AI Studio with the button below and sign in with any Google account.",
+      'Press "Create API key" and copy the key.',
+      'Paste it below and press "Save & test".',
+    ],
+  },
   {
     id: "ollama",
     name: "Ollama (free, runs on your computer)",
@@ -23,7 +39,7 @@ export const AI_PROVIDERS: AiProvider[] = [
     defaultModel: "llama3.1",
     needsKey: false,
     keyUrl: "https://ollama.com/download",
-    help: "Install Ollama, run `ollama pull llama3.1`, and start it with OLLAMA_ORIGINS=* so this page can talk to it. No key, no cost.",
+    help: "For people comfortable with a terminal. Install Ollama, run `ollama pull llama3.1`, and start it with OLLAMA_ORIGINS=* so this page can talk to it. No key, no cost.",
   },
   {
     id: "openai",
@@ -44,16 +60,6 @@ export const AI_PROVIDERS: AiProvider[] = [
     needsKey: true,
     keyUrl: "https://platform.claude.com/settings/keys",
     help: "Create an API key in the Claude Console.",
-  },
-  {
-    id: "gemini",
-    name: "Gemini (Google)",
-    protocol: "gemini",
-    baseUrl: "https://generativelanguage.googleapis.com",
-    defaultModel: "gemini-3.5-flash-lite",
-    needsKey: true,
-    keyUrl: "https://aistudio.google.com/apikey",
-    help: "Create an API key in Google AI Studio (it has a free tier).",
   },
   {
     id: "openrouter",
@@ -88,7 +94,8 @@ const STORAGE_KEY = "ai-coach-settings";
 export const getProvider = (id: string): AiProvider =>
   AI_PROVIDERS.find((p) => p.id === id) ?? AI_PROVIDERS[0];
 
-export const defaultSettings = (providerId = "ollama"): AiSettings => {
+// Gemini first: a free key in a couple of minutes, nothing to install.
+export const defaultSettings = (providerId = "gemini"): AiSettings => {
   const p = getProvider(providerId);
   return {
     providerId: p.id,

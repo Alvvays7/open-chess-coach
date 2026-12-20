@@ -395,15 +395,44 @@ export default function CoachPage() {
               </Button>
             </Stack>
             <Box sx={{ overflowX: "auto" }}>
-              <Table size="small">
+              <Table
+                size="small"
+                sx={{
+                  "& th, & td": { px: { xs: 1, sm: 2 } },
+                  "& td": { overflowWrap: { xs: "anywhere", sm: "normal" } },
+                  "& td.MuiTableCell-paddingCheckbox": {
+                    pl: { xs: 0, sm: 2 },
+                    pr: { xs: 0.5, sm: 1.5 },
+                  },
+                }}
+              >
                 <TableHead>
                   <TableRow>
-                    <TableCell>Date</TableCell>
+                    {/* On phones: opponent, result, accuracy; the rest is
+                        tucked under the opponent's name. */}
+                    <TableCell
+                      sx={{ display: { xs: "none", sm: "table-cell" } }}
+                    >
+                      Date
+                    </TableCell>
                     <TableCell>Opponent</TableCell>
-                    <TableCell>Result</TableCell>
+                    <TableCell
+                      sx={{ display: { xs: "none", sm: "table-cell" } }}
+                    >
+                      Result
+                    </TableCell>
                     <TableCell align="right">Accuracy</TableCell>
-                    <TableCell align="right">Blunders</TableCell>
-                    <TableCell>Opening</TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{ display: { xs: "none", sm: "table-cell" } }}
+                    >
+                      Blunders
+                    </TableCell>
+                    <TableCell
+                      sx={{ display: { xs: "none", sm: "table-cell" } }}
+                    >
+                      Opening
+                    </TableCell>
                     <TableCell />
                   </TableRow>
                 </TableHead>
@@ -422,7 +451,9 @@ export default function CoachPage() {
                       }
                       sx={{ cursor: r.pgn ? "pointer" : undefined }}
                     >
-                      <TableCell>
+                      <TableCell
+                        sx={{ display: { xs: "none", sm: "table-cell" } }}
+                      >
                         {r.date ?? new Date(r.savedAt).toLocaleDateString()}
                       </TableCell>
                       <TableCell>
@@ -448,16 +479,42 @@ export default function CoachPage() {
                           {" "}
                           (you: {r.student === "w" ? "White" : "Black"})
                         </Typography>
+                        <Typography
+                          fontSize="0.72rem"
+                          color="text.secondary"
+                          noWrap
+                          sx={{
+                            display: { xs: "block", sm: "none" },
+                            maxWidth: 140,
+                          }}
+                        >
+                          {r.result === "unknown"
+                            ? ""
+                            : `${r.result[0].toUpperCase()}${r.result.slice(1)} · `}
+                          {r.date ?? new Date(r.savedAt).toLocaleDateString()}
+                          {r.opening ? ` · ${r.opening}` : ""}
+                        </Typography>
                       </TableCell>
-                      <TableCell sx={{ textTransform: "capitalize" }}>
+                      <TableCell
+                        sx={{
+                          textTransform: "capitalize",
+                          display: { xs: "none", sm: "table-cell" },
+                        }}
+                      >
                         {r.result === "unknown" ? "?" : r.result}
                       </TableCell>
                       <TableCell align="right">
                         {r.accuracy.toFixed(1)}%
                       </TableCell>
-                      <TableCell align="right">{r.blunders}</TableCell>
+                      <TableCell
+                        align="right"
+                        sx={{ display: { xs: "none", sm: "table-cell" } }}
+                      >
+                        {r.blunders}
+                      </TableCell>
                       <TableCell
                         sx={{
+                          display: { xs: "none", sm: "table-cell" },
                           maxWidth: 220,
                           overflow: "hidden",
                           textOverflow: "ellipsis",

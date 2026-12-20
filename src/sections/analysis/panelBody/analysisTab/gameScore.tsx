@@ -2,6 +2,10 @@ import { Box, Stack, Typography } from "@mui/material";
 import { useAtomValue } from "jotai";
 import { gameAtom, gameEvalAtom } from "../../states";
 import { usePlayersData } from "@/hooks/usePlayersData";
+import { MoveClassification } from "@/types/enums";
+
+// A rating guess needs real decisions: book and forced moves don't count.
+const MIN_MOVES_FOR_RATING = 10;
 
 // The headline result of a review: accuracy per player, then game rating.
 export default function GameScore() {
@@ -9,19 +13,35 @@ export default function GameScore() {
   const { white, black } = usePlayersData(gameAtom);
   if (!gameEval) return null;
 
+  // Moves each side actually had to think about.
+  const thought = { w: 0, b: 0 };
+  gameEval.positions.forEach((p, ply) => {
+    if (ply === 0) return;
+    const c = p.moveClassification;
+    if (c === MoveClassification.Opening || c === MoveClassification.Forced)
+      return;
+    thought[ply % 2 === 1 ? "w" : "b"]++;
+  });
+
   const sides = [
     {
       key: "w",
       name: white.name,
       accuracy: gameEval.accuracy.white,
-      rating: gameEval.estimatedElo?.white,
+      rating:
+        thought.w >= MIN_MOVES_FOR_RATING
+          ? gameEval.estimatedElo?.white
+          : undefined,
       dot: "#FFFFFF",
     },
     {
       key: "b",
       name: black.name,
       accuracy: gameEval.accuracy.black,
-      rating: gameEval.estimatedElo?.black,
+      rating:
+        thought.b >= MIN_MOVES_FOR_RATING
+          ? gameEval.estimatedElo?.black
+          : undefined,
       dot: "#262624",
     },
   ];

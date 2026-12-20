@@ -44,6 +44,10 @@ export default function AiSettingsPage() {
   }, []);
 
   const provider = getProvider(settings.providerId);
+  // Model and server only matter for local or unusual setups.
+  const [advanced, setAdvanced] = useState(false);
+  const showAdvanced =
+    advanced || provider.id === "ollama" || provider.id === "custom";
   const update = (patch: Partial<AiSettings>) => {
     setSettings((s) => ({ ...s, ...patch }));
     setStatus({ kind: "idle" });
@@ -124,18 +128,50 @@ export default function AiSettingsPage() {
           ))}
         </TextField>
 
-        <Typography variant="body2" color="text.secondary">
-          {provider.help}{" "}
-          {provider.keyUrl && (
-            <Link
+        <Box>
+          <Typography variant="body2" color="text.secondary">
+            {provider.help}
+            {!provider.steps && provider.keyUrl && (
+              <>
+                {" "}
+                <Link
+                  href={provider.keyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {provider.needsKey ? "Get a key" : "Download"}
+                </Link>
+              </>
+            )}
+          </Typography>
+          {provider.steps && (
+            <Box
+              component="ol"
+              sx={{
+                pl: 2.5,
+                my: 1,
+                color: "text.secondary",
+                fontSize: "0.875rem",
+              }}
+            >
+              {provider.steps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </Box>
+          )}
+          {provider.steps && provider.keyUrl && (
+            <Button
+              variant="outlined"
+              size="small"
               href={provider.keyUrl}
               target="_blank"
               rel="noopener noreferrer"
+              endIcon={<Icon icon="mdi:open-in-new" />}
             >
-              {provider.needsKey ? "Get a key" : "Download"}
-            </Link>
+              Get a free key
+            </Button>
           )}
-        </Typography>
+        </Box>
 
         <TextField
           label={provider.needsKey ? "API key" : "API key (optional)"}
@@ -160,19 +196,35 @@ export default function AiSettingsPage() {
           }}
         />
 
-        <TextField
-          label="Model"
-          value={settings.model}
-          onChange={(e) => update({ model: e.target.value.trim() })}
-          helperText="You can type any model name your provider offers."
-        />
+        <Button
+          size="small"
+          color="inherit"
+          onClick={() => setAdvanced((v) => !v)}
+          endIcon={
+            <Icon icon={showAdvanced ? "mdi:chevron-up" : "mdi:chevron-down"} />
+          }
+          sx={{ alignSelf: "flex-start", color: "text.secondary" }}
+        >
+          Advanced: model and server
+        </Button>
 
-        <TextField
-          label="Server address"
-          value={settings.baseUrl}
-          onChange={(e) => update({ baseUrl: e.target.value.trim() })}
-          helperText="Leave as is unless you use your own server."
-        />
+        {showAdvanced && (
+          <>
+            <TextField
+              label="Model"
+              value={settings.model}
+              onChange={(e) => update({ model: e.target.value.trim() })}
+              helperText="You can type any model name your provider offers."
+            />
+
+            <TextField
+              label="Server address"
+              value={settings.baseUrl}
+              onChange={(e) => update({ baseUrl: e.target.value.trim() })}
+              helperText="Leave as is unless you use your own server."
+            />
+          </>
+        )}
 
         <Stack direction="row" spacing={1.5}>
           <Button
