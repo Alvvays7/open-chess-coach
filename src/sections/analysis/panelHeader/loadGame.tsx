@@ -90,16 +90,20 @@ export default function LoadGame() {
     (!!game.getHeaders().White && game.getHeaders().White !== "?") ||
     game.history().length > 0;
 
-  const loadNewGame = async (newGame: Chess) => {
-    await router.replace(
-      {
-        query: {},
-        pathname: router.pathname,
-      },
-      undefined,
-      { shallow: true, scroll: false }
-    );
-    resetAndSetGamePgn(newGame.pgn());
+  const loadNewGame = async (newGame: Chess, whiteAtBottom = true) => {
+    // Drop a Lichess or saved-game link; a ?game= address is updated by
+    // useGameInUrl once the new game is open.
+    if (router.query.lichessGameId || router.query.gameId) {
+      await router.replace(
+        {
+          query: {},
+          pathname: router.pathname,
+        },
+        undefined,
+        { shallow: true, scroll: false }
+      );
+    }
+    resetAndSetGamePgn(newGame.pgn(), whiteAtBottom);
   };
 
   if (evaluationProgress) return null;

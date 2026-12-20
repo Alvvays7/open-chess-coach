@@ -142,11 +142,13 @@ export default function MyGames({ onPick }: Props) {
     enabled: connected,
     staleTime: 2 * 60 * 1000,
   });
+  const games = query.data?.games;
+  const failed = query.data?.failed ?? [];
 
   // Which of these games are already counted on the coach.
   const reviewed = useMemo(() => {
     const set = new Set<string>();
-    for (const g of query.data?.slice(0, shown) ?? []) {
+    for (const g of games?.slice(0, shown) ?? []) {
       try {
         if (findRecord(getGameId(getGameFromPgn(g.pgn)))) set.add(g.id);
       } catch {
@@ -233,21 +235,50 @@ export default function MyGames({ onPick }: Props) {
         </Stack>
       )}
       {query.isError && (
-        <Alert severity="warning" sx={{ mt: 1 }}>
+        <Alert
+          severity="warning"
+          sx={{ mt: 1 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => setEditing(true)}
+            >
+              Fix it
+            </Button>
+          }
+        >
           {(query.error as Error).message}
         </Alert>
       )}
-      {!!query.data?.length && (
-        <BatchReview games={query.data} historyTick={historyTick} />
+      {failed.length > 0 && (
+        <Alert
+          severity="warning"
+          sx={{ mt: 1, mb: 1 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => setEditing(true)}
+            >
+              Fix it
+            </Button>
+          }
+        >
+          Couldn&apos;t find {failed.join(" or ")}. Check the spelling.
+        </Alert>
       )}
-      {query.data && query.data.length === 0 && (
+      {!!games?.length && (
+        <BatchReview games={games} historyTick={historyTick} />
+      )}
+      {games && games.length === 0 && (
         <Typography fontSize="0.85rem" color="text.secondary" py={1}>
           No recent games found. Play a game and press Refresh.
         </Typography>
       )}
 
       <Stack>
-        {query.data?.slice(0, shown).map((g) => {
+        {games?.slice(0, shown).map((g) => {
           const r = myResult(g);
           const opp = g.mySide === "w" ? g.black : g.white;
           return (
@@ -328,7 +359,7 @@ export default function MyGames({ onPick }: Props) {
         })}
       </Stack>
 
-      {query.data && query.data.length > shown && (
+      {games && games.length > shown && (
         <Button
           size="small"
           color="inherit"

@@ -24,6 +24,7 @@ import { PageTitle } from "@/components/pageTitle";
 import Hero from "@/sections/home/hero";
 import { useRouter } from "next/router";
 import { useOpenReviewLink } from "@/sections/analysis/hooks/useOpenReviewLink";
+import { useGameInUrl } from "@/sections/analysis/hooks/useGameInUrl";
 
 export default function GameAnalysis() {
   const theme = useTheme();
@@ -39,12 +40,14 @@ export default function GameAnalysis() {
 
   const router = useRouter();
   useOpenReviewLink();
+  useGameInUrl();
   const isEmpty =
     game.history().length === 0 &&
     board.history().length === 0 &&
     !router.query.gameId &&
     !router.query.lichessGameId &&
-    !router.query.review;
+    !router.query.review &&
+    !router.query.game;
 
   useEffect(() => {
     if (tab === 1 && !showMovesTab) setTab(0);

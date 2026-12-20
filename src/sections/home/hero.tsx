@@ -76,7 +76,10 @@ export default function Hero() {
         <MyGames
           onPick={(game, whiteAtBottom) => loadPgn(game, whiteAtBottom)}
         />
-        <PgnDropBox hideHeader onGame={(game) => loadPgn(game)} />
+        <PgnDropBox
+          hideHeader
+          onGame={(game, whiteAtBottom) => loadPgn(game, whiteAtBottom)}
+        />
       </Stack>
 
       <Typography
