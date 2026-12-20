@@ -52,6 +52,19 @@ export default function Board({
   showEvaluationBar = false,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
+  // react-chessboard measures itself only once, when it mounts: if the page
+  // isn't laid out yet it reads 0 and never draws. Measure here instead and
+  // pass the width in, so the board always shows.
+  const [boardWidth, setBoardWidth] = useState(0);
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el) return;
+    const measure = () => setBoardWidth(Math.floor(el.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const game = useAtomValue(gameAtom);
   const { playMove } = useChessActions(gameAtom);
   const clickedSquaresAtom = useMemo(() => atom<Square[]>([]), []);
@@ -324,29 +337,32 @@ export default function Board({
           ref={boardRef}
           size={12}
         >
-          <Chessboard
-            id={`${boardId}-${canPlay}`}
-            position={gameFen}
-            onPieceDrop={onPieceDrop}
-            boardOrientation={
-              boardOrientation === Color.White ? "white" : "black"
-            }
-            customBoardStyle={customBoardStyle}
-            customLightSquareStyle={{ backgroundColor: BOARD_LIGHT }}
-            customDarkSquareStyle={{ backgroundColor: BOARD_DARK }}
-            customArrows={customArrows}
-            isDraggablePiece={isPiecePlayable}
-            customSquare={SquareRenderer}
-            onSquareClick={handleSquareLeftClick}
-            onSquareRightClick={handleSquareRightClick}
-            onPieceDragBegin={handlePieceDragBegin}
-            onPieceDragEnd={handlePieceDragEnd}
-            onPromotionPieceSelect={onPromotionPieceSelect}
-            showPromotionDialog={showPromotionDialog}
-            promotionToSquare={moveClickTo}
-            animationDuration={200}
-            customPieces={customPieces}
-          />
+          {boardWidth > 0 && (
+            <Chessboard
+              id={`${boardId}-${canPlay}`}
+              boardWidth={boardWidth}
+              position={gameFen}
+              onPieceDrop={onPieceDrop}
+              boardOrientation={
+                boardOrientation === Color.White ? "white" : "black"
+              }
+              customBoardStyle={customBoardStyle}
+              customLightSquareStyle={{ backgroundColor: BOARD_LIGHT }}
+              customDarkSquareStyle={{ backgroundColor: BOARD_DARK }}
+              customArrows={customArrows}
+              isDraggablePiece={isPiecePlayable}
+              customSquare={SquareRenderer}
+              onSquareClick={handleSquareLeftClick}
+              onSquareRightClick={handleSquareRightClick}
+              onPieceDragBegin={handlePieceDragBegin}
+              onPieceDragEnd={handlePieceDragEnd}
+              onPromotionPieceSelect={onPromotionPieceSelect}
+              showPromotionDialog={showPromotionDialog}
+              promotionToSquare={moveClickTo}
+              animationDuration={200}
+              customPieces={customPieces}
+            />
+          )}
         </Grid>
 
         <PlayerHeader
