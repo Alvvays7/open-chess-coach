@@ -279,7 +279,7 @@ export default function CoachPage() {
                     <Chip
                       key={o.name}
                       variant="outlined"
-                      label={`${o.name} · ${o.games} games · ${Math.round(o.score * 100)}% score`}
+                      label={`${o.name} · ${o.games} game${o.games === 1 ? "" : "s"} · ${Math.round(o.score * 100)}% score`}
                     />
                   ))}
                 </Stack>
