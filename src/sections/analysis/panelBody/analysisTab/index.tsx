@@ -10,6 +10,7 @@ import GameScore from "./gameScore";
 import CoachBubble, { isRetryingAtom } from "./coachBubble";
 import GameSummary from "./gameSummary";
 import MyGameToggle from "./myGameToggle";
+import ShareGame from "./shareGame";
 import { useRecordCoachStats } from "../../hooks/useRecordCoachStats";
 import Opening from "./opening";
 import EngineLines from "./engineLines";
@@ -64,6 +65,7 @@ export default function AnalysisTab(props: GridProps) {
         <GameScore />
         <GameSummary />
         <MyGameToggle />
+        <ShareGame />
       </Box>
 
       <Box>

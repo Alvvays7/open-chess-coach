@@ -12,6 +12,7 @@ import {
   isGoodRetry,
 } from "@/lib/commentary";
 import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
+import { shareOpenAtom } from "./shareGame";
 import { buildGameStory } from "@/lib/gameStory";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
@@ -84,6 +85,7 @@ export default function CoachBubble() {
   const { goToMove } = useChessActions(boardAtom);
   const setBoard = useSetAtom(boardAtom);
   const ai = useMoveExplanation();
+  const setShareOpen = useSetAtom(shareOpenAtom);
 
   const student = orientation ? "w" : "b";
   const gameMoves = useMemo(() => game.history({ verbose: true }), [game]);
@@ -295,6 +297,8 @@ export default function CoachBubble() {
           "mdi:star-four-points-outline"
         )
       );
+    if (story)
+      actions.push(btn("Share", () => setShareOpen(true), "mdi:share-variant"));
   } else if (lastMove && !commentary) {
     mood = "thinking";
     text = "Let me look at this position…";
