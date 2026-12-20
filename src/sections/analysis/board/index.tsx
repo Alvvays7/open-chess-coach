@@ -23,12 +23,16 @@ export default function BoardContainer() {
     const width = screenSize.width;
     const height = screenSize.height;
 
-    // 1200 is the lg layout breakpoint
-    if (window?.innerWidth < 1200) {
-      return Math.min(width, height - 150);
+    // Stacked layout: leave room under the board for the coach and the move
+    // buttons, but don't shrink the board below a comfortable size.
+    // 900 is the md layout breakpoint (see pages/index).
+    if (window?.innerWidth < 900) {
+      return Math.min(width, Math.max(height - 360, Math.min(width, 340)));
     }
 
-    return Math.min(width - 700, height * 0.92);
+    // Side by side: leave the review panel at least ~420px (700px on wide screens).
+    const panel = window.innerWidth < 1200 ? 460 : 700;
+    return Math.min(width - panel, height * 0.92);
   }, [screenSize]);
 
   return (

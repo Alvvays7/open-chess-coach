@@ -3,6 +3,7 @@ import Board from "@/sections/analysis/board";
 import PanelHeader from "@/sections/analysis/panelHeader";
 import PanelToolBar from "@/sections/analysis/panelToolbar";
 import AnalysisTab from "@/sections/analysis/panelBody/analysisTab";
+import CoachBubble from "@/sections/analysis/panelBody/analysisTab/coachBubble";
 import ClassificationTab from "@/sections/analysis/panelBody/classificationTab";
 import { boardAtom, gameAtom, gameEvalAtom } from "@/sections/analysis/states";
 import {
@@ -27,7 +28,8 @@ import { useOpenReviewLink } from "@/sections/analysis/hooks/useOpenReviewLink";
 export default function GameAnalysis() {
   const theme = useTheme();
   const [tab, setTab] = useState(0);
-  const isLgOrGreater = useMediaQuery(theme.breakpoints.up("lg"));
+  // Side by side from 900px (md); stacked below, with the coach under the board.
+  const isLgOrGreater = useMediaQuery(theme.breakpoints.up("md"));
 
   const gameEval = useAtomValue(gameEvalAtom);
   const game = useAtomValue(gameAtom);
@@ -64,6 +66,25 @@ export default function GameAnalysis() {
 
       <Board />
 
+      {/* Narrow screens: the coach and the move buttons right under the board. */}
+      {!isLgOrGreater && (
+        <Box
+          sx={{
+            width: "100%",
+            maxWidth: 720,
+            mx: "auto",
+            mt: -2.5,
+            px: { xs: 0.5, sm: 0 },
+            display: "flex",
+            flexDirection: "column",
+            gap: 1,
+          }}
+        >
+          <CoachBubble />
+          <PanelToolBar key="review-panel-toolbar" />
+        </Box>
+      )}
+
       <Grid
         container
         justifyContent="start"
@@ -80,23 +101,21 @@ export default function GameAnalysis() {
           maxWidth: "1200px",
         }}
         rowGap={2}
-        height={{ xs: tab === 1 ? "40rem" : "auto", lg: "calc(100vh - 100px)" }}
-        overflow={{ lg: "auto" }}
+        height={{ xs: tab === 1 ? "40rem" : "auto", md: "calc(100vh - 100px)" }}
+        overflow={{ md: "auto" }}
         display="flex"
         flexDirection="column"
         flexWrap="nowrap"
         size={{
           xs: 12,
-          lg: "grow",
+          md: "grow",
         }}
       >
-        {isLgOrGreater ? (
+        {isLgOrGreater && (
           <Box width="100%">
             <PanelHeader key="analysis-panel-header" />
             <Divider sx={{ marginX: "5%", marginTop: 2.5 }} />
           </Box>
-        ) : (
-          <PanelToolBar key="review-panel-toolbar" />
         )}
 
         {!isLgOrGreater && <PanelHeader key="analysis-panel-header" />}

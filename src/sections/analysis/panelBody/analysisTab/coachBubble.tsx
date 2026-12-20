@@ -25,6 +25,8 @@ import {
   Link,
   Stack,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import Image from "next/image";
@@ -89,6 +91,7 @@ export default function CoachBubble() {
   const setBoard = useSetAtom(boardAtom);
   const ai = useMoveExplanation();
   const setShareOpen = useSetAtom(shareOpenAtom);
+  const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
   const student = orientation ? "w" : "b";
   const gameMoves = useMemo(() => game.history({ verbose: true }), [game]);
@@ -411,6 +414,7 @@ export default function CoachBubble() {
         mood={mood}
         meme={meme}
         bounceKey={`${board.fen()}|${mood}`}
+        size={isPhone ? 52 : 72}
       />
       <Box
         aria-live="polite"

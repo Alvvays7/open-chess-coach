@@ -89,7 +89,7 @@ export default function GraphTab(props: GridProps) {
       justifyContent="center"
       alignItems="center"
       minHeight="min(10rem, 8vh)"
-      height={{ xs: "8rem", lg: "none" }}
+      height={{ xs: "8rem", md: "none" }}
       maxHeight="10rem"
       {...props}
       sx={props.hidden ? { display: "none" } : props.sx}
@@ -97,7 +97,7 @@ export default function GraphTab(props: GridProps) {
     >
       <Box
         height="100%"
-        width={{ xs: "100%", lg: "90%" }}
+        width={{ xs: "100%", md: "90%" }}
         sx={{
           backgroundColor: "#262624",
           borderRadius: "10px",
