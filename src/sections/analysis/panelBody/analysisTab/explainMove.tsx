@@ -2,7 +2,7 @@ import { askAi, isAiConfigured, loadAiSettings } from "@/lib/ai";
 import { buildExplainMovePrompt, COACH_SYSTEM } from "@/lib/coach";
 import { usePlayersData } from "@/hooks/usePlayersData";
 import { atom, useAtom, useAtomValue } from "jotai";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { currentPositionAtom, gameAtom } from "../../states";
 
 export type Explanation =
@@ -22,6 +22,9 @@ export const useMoveExplanation = () => {
   const { white, black } = usePlayersData(gameAtom);
   const [explanations, setExplanations] = useAtom(explanationsAtom);
   const [notConfigured, setNotConfigured] = useState(false);
+  // Read after mount: settings live in this browser's storage.
+  const [configured, setConfigured] = useState(false);
+  useEffect(() => setConfigured(isAiConfigured(loadAiSettings())), []);
 
   const move = position.lastMove;
   const before = position.lastEval;
@@ -75,5 +78,9 @@ export const useMoveExplanation = () => {
     }
   };
 
-  return { current, explain, canExplain, notConfigured };
+  // The explanation for a given move, e.g. while the board plays a line
+  // past it. Same key as above: "<fen before>|<san>".
+  const byKey = (k: string) => explanations[k];
+
+  return { current, explain, canExplain, notConfigured, configured, byKey };
 };

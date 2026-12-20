@@ -2,6 +2,7 @@ import { useAtomValue } from "jotai";
 import {
   boardAtom,
   boardOrientationAtom,
+  coachArrowsAtom,
   currentPositionAtom,
   gameAtom,
   showBestMoveArrowAtom,
@@ -17,6 +18,7 @@ export default function BoardContainer() {
   const screenSize = useScreenSize();
   const boardOrientation = useAtomValue(boardOrientationAtom);
   const showBestMoveArrow = useAtomValue(showBestMoveArrowAtom);
+  const coachArrows = useAtomValue(coachArrowsAtom);
   const { white, black } = usePlayersData(gameAtom);
 
   const boardSize = useMemo(() => {
@@ -48,6 +50,7 @@ export default function BoardContainer() {
       showBestMoveArrow={showBestMoveArrow}
       showPlayerMoveIconAtom={showPlayerMoveIconAtom}
       showEvaluationBar={true}
+      extraArrows={coachArrows}
     />
   );
 }
