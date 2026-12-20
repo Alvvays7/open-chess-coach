@@ -35,7 +35,6 @@ import { useRouter } from "next/router";
 import { ReactNode, useEffect, useMemo } from "react";
 import {
   boardAtom,
-  boardOrientationAtom,
   currentPositionAtom,
   evaluationProgressAtom,
   gameAtom,
@@ -44,6 +43,7 @@ import {
 } from "../../states";
 import { useMoveExplanation } from "./explainMove";
 import { moveClassificationLabels } from "./moveInfo";
+import { useStudentSide } from "../../hooks/useStudentSide";
 
 type CoachMode =
   | { kind: "normal" }
@@ -84,7 +84,6 @@ export default function CoachBubble() {
   const board = useAtomValue(boardAtom);
   const gameEval = useAtomValue(gameEvalAtom);
   const position = useAtomValue(currentPositionAtom);
-  const orientation = useAtomValue(boardOrientationAtom);
   const progress = useAtomValue(evaluationProgressAtom);
   const setShowArrow = useSetAtom(showBestMoveArrowAtom);
   const [mode, setMode] = useAtom(coachModeAtom);
@@ -95,7 +94,7 @@ export default function CoachBubble() {
   const router = useRouter();
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
-  const student = orientation ? "w" : "b";
+  const student = useStudentSide();
   const gameMoves = useMemo(() => game.history({ verbose: true }), [game]);
   const boardMoves = board.history({ verbose: true });
   const idx = position.currentMoveIdx; // undefined when off the game's moves

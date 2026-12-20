@@ -10,10 +10,10 @@ import {
 } from "@/lib/coachHistory";
 import { Icon } from "@iconify/react";
 import { Box, Button, Link, Stack, Typography } from "@mui/material";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import NextLink from "next/link";
 import { useEffect, useState } from "react";
-import { gameAtom, gameEvalAtom } from "../../states";
+import { boardOrientationAtom, gameAtom, gameEvalAtom } from "../../states";
 
 const playerName = (name: string | undefined, fallback: string) =>
   name && name.trim() && name !== "?" ? name : fallback;
@@ -22,6 +22,7 @@ export default function MyGameToggle() {
   const game = useAtomValue(gameAtom);
   const gameEval = useAtomValue(gameEvalAtom);
   const [side, setSide] = useState<"w" | "b" | undefined>();
+  const setOrientation = useSetAtom(boardOrientationAtom);
 
   const id = game.history().length ? getGameId(game) : "";
 
@@ -42,6 +43,8 @@ export default function MyGameToggle() {
   const include = (s: "w" | "b") => {
     upsertRecord(buildRecord(game, gameEval, s));
     addMyName(s === "w" ? h.White : h.Black);
+    // See the game from your side, like on Chess.com and Lichess.
+    setOrientation(s === "w");
   };
 
   return (

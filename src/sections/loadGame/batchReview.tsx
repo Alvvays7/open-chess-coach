@@ -24,6 +24,7 @@ import { Box, Button, LinearProgress, Stack, Typography } from "@mui/material";
 import { useAtomValue } from "jotai";
 import NextLink from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { saveEval } from "@/lib/evalCache";
 
 const BATCH = 10;
 
@@ -158,6 +159,7 @@ export default function BatchReview({
             ),
         });
         if (stopped()) break;
+        saveEval(getGameId(game), gameEval);
         // Charts order games by savedAt: use when the game was played.
         upsertRecord({
           ...buildRecord(game, gameEval, g.mySide),

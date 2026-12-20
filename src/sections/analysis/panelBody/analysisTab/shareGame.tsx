@@ -18,7 +18,9 @@ import {
 } from "@mui/material";
 import { atom, useAtom, useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
-import { boardOrientationAtom, gameAtom, gameEvalAtom } from "../../states";
+import { gameAtom, gameEvalAtom } from "../../states";
+import { useStudentSide } from "../../hooks/useStudentSide";
+import { buildShareLink } from "@/lib/shareLink";
 
 export const shareOpenAtom = atom(false);
 
@@ -28,7 +30,7 @@ const label = (ply: number, san: string) =>
 const useShareData = (): ShareCardData | undefined => {
   const game = useAtomValue(gameAtom);
   const gameEval = useAtomValue(gameEvalAtom);
-  const orientation = useAtomValue(boardOrientationAtom);
+  const student = useStudentSide();
   const pieceSet = useAtomValue(pieceSetAtom);
   const { white, black } = usePlayersData(gameAtom);
 
@@ -40,7 +42,6 @@ const useShareData = (): ShareCardData | undefined => {
       gameEval.positions.length !== moves.length + 1
     )
       return undefined;
-    const student = orientation ? "w" : "b";
     let story;
     try {
       story = buildGameStory(game, gameEval, student);
@@ -115,11 +116,13 @@ const useShareData = (): ShareCardData | undefined => {
       site: `${window.location.host}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`,
       pieceSet,
     };
-  }, [game, gameEval, orientation, pieceSet, white, black]);
+  }, [game, gameEval, student, pieceSet, white, black]);
 };
 
 export default function ShareGame() {
   const data = useShareData();
+  const game = useAtomValue(gameAtom);
+  const student = useStudentSide();
   const [open, setOpen] = useAtom(shareOpenAtom);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -167,6 +170,15 @@ export default function ShareGame() {
       });
     } catch {
       /* cancelled */
+    }
+  };
+  const copyLink = async () => {
+    try {
+      const link = await buildShareLink(game, student);
+      await navigator.clipboard.writeText(link);
+      setNote("Link copied! Anyone can open the game with it.");
+    } catch {
+      setNote("Your browser didn't allow copying the link.");
     }
   };
   const copy = async () => {
@@ -260,6 +272,13 @@ export default function ShareGame() {
               download="chess-review.png"
             >
               Download
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<Icon icon="mdi:link-variant" />}
+              onClick={copyLink}
+            >
+              Copy link
             </Button>
             {canCopy && (
               <Button

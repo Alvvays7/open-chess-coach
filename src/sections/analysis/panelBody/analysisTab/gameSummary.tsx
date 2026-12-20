@@ -27,14 +27,14 @@ import {
 import { atom, useAtom, useAtomValue } from "jotai";
 import Image from "next/image";
 import NextLink from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   boardAtom,
-  boardOrientationAtom,
   currentPositionAtom,
   gameAtom,
   gameEvalAtom,
 } from "../../states";
+import { useStudentSide } from "../../hooks/useStudentSide";
 
 type Summary =
   | { status: "loading" }
@@ -47,20 +47,14 @@ const summariesAtom = atom<Record<string, Summary>>({});
 export default function GameSummary() {
   const game = useAtomValue(gameAtom);
   const gameEval = useAtomValue(gameEvalAtom);
-  const orientation = useAtomValue(boardOrientationAtom);
   const position = useAtomValue(currentPositionAtom);
   const { white, black } = usePlayersData(gameAtom);
   const { goToMove } = useChessActions(boardAtom);
   const [summaries, setSummaries] = useAtom(summariesAtom);
 
   const [open, setOpen] = useState(false);
-  const [student, setStudent] = useState<"w" | "b">(orientation ? "w" : "b");
+  const student = useStudentSide();
   const [notConfigured, setNotConfigured] = useState(false);
-
-  // Default to the side the board is shown from (Chesskit flips it for the user).
-  useEffect(() => {
-    if (open) setStudent(orientation ? "w" : "b");
-  }, [open, orientation]);
 
   const report = useMemo(
     () =>
@@ -180,7 +174,6 @@ export default function GameSummary() {
               value={student}
               onChange={(_, v) => {
                 if (!v) return;
-                setStudent(v);
                 // Tell the Coach page which side you played in this game.
                 upsertRecord(buildRecord(game, gameEval, v));
               }}

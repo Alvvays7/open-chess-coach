@@ -72,7 +72,8 @@ const coachSays = (
   stage: RoadmapStage,
   knowsStage: boolean,
   stats: CoachStats | null,
-  topTag?: { tag: MistakeTag; count: number }
+  topTag?: { tag: MistakeTag; count: number },
+  skillsLeft = 0
 ): { mood: CoachMood; title: string; lines: string[]; cleared?: boolean } => {
   const n = ROADMAP.indexOf(stage) + 1;
   if (!knowsStage) {
@@ -103,11 +104,13 @@ const coachSays = (
         mood: "excited",
         cleared: !last,
         title: last
-          ? "You've cleared the whole roadmap!"
+          ? "Your games hit every goal, all the way to 2000!"
           : `You cleared stage ${n}: ${stage.title}!`,
         lines: [
           last
-            ? "Every goal hit, all the way to 2000. Keep reviewing your games to stay sharp."
+            ? skillsLeft
+              ? `Keep reviewing your games to stay sharp, and tick off the last ${skillsLeft} skill${skillsLeft > 1 ? "s" : ""} below as you master them.`
+              : "Every goal hit and every skill ticked. Keep reviewing your games to stay sharp."
             : `Your games hit every goal for this stage. Ready for stage ${n + 1}: ${ROADMAP[n].title}?`,
         ],
       };
@@ -179,7 +182,8 @@ export default function RoadmapPage() {
   const knowsStage = !!ratingNum || (stats?.games ?? 0) > 0;
   const current = stageForRating(ratingNum ?? stats?.rating ?? 400);
   const goalStage = goal ? stageForRating(goal - 1) : undefined;
-  const says = coachSays(current, knowsStage, stats, topTag);
+  const skillsLeft = current.skills.filter((s) => !done.includes(s.id)).length;
+  const says = coachSays(current, knowsStage, stats, topTag, skillsLeft);
   const showStats = !!stats && stats.games >= MIN_GAMES;
 
   const handleRating = (v: string) => {
@@ -351,12 +355,25 @@ export default function RoadmapPage() {
                 <Typography fontSize="0.9rem" color="text.secondary">
                   {stage.focus}
                 </Typography>
-                <LinearProgress
-                  variant="determinate"
-                  value={(doneCount / stage.skills.length) * 100}
-                  sx={{ mt: 1, height: 6, borderRadius: 3, maxWidth: 320 }}
-                  aria-label={`${doneCount} of ${stage.skills.length} skills done`}
-                />
+                {/* A stage you're past (by rating) has no progress bar: an
+                    empty "0 skills" bar next to "Passed" reads as a contradiction. */}
+                {isPast ? (
+                  <Typography
+                    fontSize="0.8rem"
+                    color="success.main"
+                    sx={{ mt: 0.5 }}
+                  >
+                    Your rating is past this stage. Its skills are still here to
+                    review.
+                  </Typography>
+                ) : (
+                  <LinearProgress
+                    variant="determinate"
+                    value={(doneCount / stage.skills.length) * 100}
+                    sx={{ mt: 1, height: 6, borderRadius: 3, maxWidth: 320 }}
+                    aria-label={`${doneCount} of ${stage.skills.length} skills ticked off`}
+                  />
+                )}
               </Box>
             </AccordionSummary>
 
@@ -366,7 +383,9 @@ export default function RoadmapPage() {
               </Typography>
 
               <Typography variant="subtitle2" gutterBottom>
-                Skills ({doneCount}/{stage.skills.length})
+                {isPast
+                  ? "Skills"
+                  : `Skills: tick each one off when you've got it (${doneCount}/${stage.skills.length})`}
               </Typography>
               {stage.skills.map((skill) => {
                 const mine = skill.tags
