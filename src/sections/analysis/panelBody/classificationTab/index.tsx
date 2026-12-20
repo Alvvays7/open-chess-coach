@@ -16,7 +16,7 @@ export default function ClassificationTab(props: GridProps) {
           ? { display: "none" }
           : {
               overflow: "hidden",
-              minHeight: { lg: "16rem" },
+              minHeight: { md: "16rem" },
               flexShrink: 0,
               ...props.sx,
             }

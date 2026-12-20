@@ -3,6 +3,8 @@ import {
   Grid2 as Grid,
   Grid2Props as GridProps,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { useAtomValue } from "jotai";
 import { boardAtom, gameAtom } from "../../states";
@@ -30,6 +32,8 @@ export default function AnalysisTab(props: GridProps) {
   const game = useAtomValue(gameAtom);
   const board = useAtomValue(boardAtom);
   const isRetrying = useAtomValue(isRetryingAtom);
+  // On narrow screens the coach sits under the board instead (see pages/index).
+  const isLg = useMediaQuery(useTheme().breakpoints.up("md"));
 
   const boardHistory = board.history();
   const gameHistory = game.history();
@@ -52,7 +56,7 @@ export default function AnalysisTab(props: GridProps) {
       sx={props.hidden ? { display: "none" } : props.sx}
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-        <CoachBubble />
+        {isLg && <CoachBubble />}
         {boardHistory.length > 0 && <Opening />}
         {isGameOver && (
           <Typography fontSize="0.85rem" color="text.secondary">
