@@ -1,5 +1,5 @@
 import { ChessComGame } from "@/types/chessCom";
-import { getPaddedNumber } from "./helpers";
+import { getPaddedNumber, UserNotFoundError } from "./helpers";
 import { LoadedGame } from "@/types/game";
 
 export const getChessComUserRecentGames = async (
@@ -18,6 +18,8 @@ export const getChessComUserRecentGames = async (
 
   const data = await res.json();
 
+  if (res.status === 404 && data.message !== "Date cannot be set in the future")
+    throw new UserNotFoundError(`No Chess.com user "${username}"`);
   if (
     res.status >= 400 &&
     data.message !== "Date cannot be set in the future"

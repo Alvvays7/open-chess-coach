@@ -8,6 +8,7 @@ import {
 } from "@/types/lichess";
 import { formatUciPv } from "./chess";
 import { LoadedGame } from "@/types/game";
+import { UserNotFoundError } from "./helpers";
 
 export const getLichessEval = async (
   fen: string,
@@ -64,6 +65,9 @@ export const getLichessUserRecentGames = async (
     { method: "GET", headers: { accept: "application/x-ndjson" }, signal }
   );
 
+  if (res.status === 404) {
+    throw new UserNotFoundError(`No Lichess user "${username}"`);
+  }
   if (res.status >= 400) {
     throw new Error("Error fetching games from Lichess");
   }

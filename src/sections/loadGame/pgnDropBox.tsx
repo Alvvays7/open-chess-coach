@@ -98,7 +98,6 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
         )}
 
         <TextField
-          aria-label="Paste a PGN or a Lichess game link"
           multiline
           minRows={6}
           maxRows={10}
@@ -108,6 +107,7 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
             "Paste your PGN or a Lichess game link here…\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 …"
           }
           slotProps={{
+            htmlInput: { "aria-label": "Paste a PGN or a Lichess game link" },
             input: {
               sx: {
                 fontSize: "0.9rem",

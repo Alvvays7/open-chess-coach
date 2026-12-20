@@ -5,6 +5,7 @@ import { getGameFromPgn } from "@/lib/chess";
 import {
   ACCOUNTS_EVENT,
   fetchMyGames,
+  MyGamesError,
   hasAccounts,
   loadAccounts,
   MyAccounts,
@@ -157,9 +158,15 @@ export default function MyGames({ onPick }: Props) {
     queryFn: () => fetchMyGames(accounts),
     enabled: connected,
     staleTime: 2 * 60 * 1000,
+    // A wrong username won't fix itself; a dropped connection might.
+    retry: (n, e) =>
+      !(e instanceof MyGamesError && e.kind === "not-found") && n < 1,
   });
   const games = query.data?.games;
   const failed = query.data?.failed ?? [];
+  const unreachable = query.data?.unreachable ?? [];
+  const errorKind =
+    query.error instanceof MyGamesError ? query.error.kind : "offline";
 
   // Which of these games are already counted on the coach.
   const reviewed = useMemo(() => {
@@ -229,7 +236,7 @@ export default function MyGames({ onPick }: Props) {
             disabled={query.isFetching}
             sx={{ color: "text.secondary" }}
           >
-            Refresh
+            {query.isFetching && games ? "Refreshing…" : "Refresh"}
           </Button>
           <Button
             size="small"
@@ -250,21 +257,68 @@ export default function MyGames({ onPick }: Props) {
           </Typography>
         </Stack>
       )}
-      {query.isError && (
+      {query.isError && games && (
         <Alert
-          severity="warning"
-          sx={{ mt: 1 }}
+          severity="info"
+          sx={{ mt: 1, mb: 1 }}
           action={
             <Button
               color="inherit"
               size="small"
-              onClick={() => setEditing(true)}
+              onClick={() => query.refetch()}
             >
-              Fix it
+              Try again
             </Button>
           }
         >
+          {errorKind === "not-found"
+            ? (query.error as Error).message
+            : "Couldn't refresh just now, so these are your games from before. Check your connection and try again."}
+        </Alert>
+      )}
+      {query.isError && !games && (
+        <Alert
+          severity="warning"
+          sx={{ mt: 1 }}
+          action={
+            errorKind === "offline" ? (
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => query.refetch()}
+              >
+                Try again
+              </Button>
+            ) : (
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => setEditing(true)}
+              >
+                Fix it
+              </Button>
+            )
+          }
+        >
           {(query.error as Error).message}
+        </Alert>
+      )}
+      {!query.isError && unreachable.length > 0 && (
+        <Alert
+          severity="info"
+          sx={{ mt: 1, mb: 1 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => query.refetch()}
+            >
+              Try again
+            </Button>
+          }
+        >
+          Couldn&apos;t reach {unreachable.join(" or ")} just now, so those
+          games are missing. Try again in a moment.
         </Alert>
       )}
       {failed.length > 0 && (

@@ -73,9 +73,25 @@ const coachSays = (
   knowsStage: boolean,
   stats: CoachStats | null,
   topTag?: { tag: MistakeTag; count: number },
-  skillsLeft = 0
+  skillsLeft = 0,
+  beyondRating?: number
 ): { mood: CoachMood; title: string; lines: string[]; cleared?: boolean } => {
   const n = ROADMAP.indexOf(stage) + 1;
+  if (beyondRating) {
+    const top = ROADMAP[ROADMAP.length - 1].to;
+    return {
+      mood: "excited",
+      title: `You're past this roadmap: it ends at ${top}, and you're rated ${beyondRating}.`,
+      lines: [
+        "Every stage is behind you, and their skills are still here to review. Your coach and practice puzzles keep working on your own games.",
+        ...(topTag
+          ? [
+              `Your most common slip: ${TAG_NAMES[topTag.tag].toLowerCase()} (${topTag.count} time${topTag.count > 1 ? "s" : ""}).`,
+            ]
+          : []),
+      ],
+    };
+  }
   if (!knowsStage) {
     return {
       mood: "happy",
@@ -178,12 +194,27 @@ export default function RoadmapPage() {
     return best ? { tag: best[0], count: best[1] } : undefined;
   }, [myErrors]);
 
-  const ratingNum = Number(rating) || undefined;
+  // Only a believable rating counts (the same range that gets saved).
+  const typed = Number(rating);
+  const ratingNum = typed >= 100 && typed <= 3500 ? typed : undefined;
   const knowsStage = !!ratingNum || (stats?.games ?? 0) > 0;
   const current = stageForRating(ratingNum ?? stats?.rating ?? 400);
+  // Rated above the last stage: every stage is passed, none is "here".
+  const knownRating = ratingNum ?? stats?.rating;
+  const beyondRating =
+    knownRating && knownRating >= ROADMAP[ROADMAP.length - 1].to
+      ? knownRating
+      : undefined;
   const goalStage = goal ? stageForRating(goal - 1) : undefined;
   const skillsLeft = current.skills.filter((s) => !done.includes(s.id)).length;
-  const says = coachSays(current, knowsStage, stats, topTag, skillsLeft);
+  const says = coachSays(
+    current,
+    knowsStage,
+    stats,
+    topTag,
+    skillsLeft,
+    beyondRating
+  );
   const showStats = !!stats && stats.games >= MIN_GAMES;
 
   const handleRating = (v: string) => {
@@ -303,8 +334,10 @@ export default function RoadmapPage() {
         const doneCount = stage.skills.filter((s) =>
           done.includes(s.id)
         ).length;
-        const isCurrent = knowsStage && current.id === stage.id;
-        const isPast = knowsStage && ROADMAP.indexOf(current) > i;
+        const isCurrent =
+          knowsStage && !beyondRating && current.id === stage.id;
+        const isPast =
+          knowsStage && (!!beyondRating || ROADMAP.indexOf(current) > i);
 
         return (
           <Accordion

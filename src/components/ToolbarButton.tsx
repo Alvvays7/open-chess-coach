@@ -22,6 +22,7 @@ export const ToolbarButton = ({
     <Tooltip title={tooltip}>
       <span>
         <IconButton
+          aria-label={tooltip}
           onClick={onClick}
           disabled={disabled}
           sx={{
