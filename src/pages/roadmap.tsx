@@ -1,3 +1,4 @@
+import { useGetStarted } from "@/hooks/useGetStarted";
 import { APP_NAME } from "@/branding";
 import { PageTitle } from "@/components/pageTitle";
 import CoachAvatar from "@/components/coachAvatar";
@@ -79,7 +80,7 @@ const coachSays = (
       mood: "happy",
       title: "Let's find where you are.",
       lines: [
-        "Type your rating below, or mark a few of your games as yours in the review and I'll work it out.",
+        "Type your rating below, or let me review a few of your games and I'll work it out.",
       ],
     };
   }
@@ -88,7 +89,7 @@ const coachSays = (
   const games = stats?.games ?? 0;
   if (!stats || games < MIN_GAMES) {
     lines.push(
-      `Mark ${MIN_GAMES - games} more of your games as yours and I'll track your goals for this stage.`
+      `Review ${MIN_GAMES - games} more of your games and I'll track your goals for this stage.`
     );
   } else {
     const next = stage.targets.find((t) => !targetMet(t, stats));
@@ -121,6 +122,7 @@ const coachSays = (
 };
 
 export default function RoadmapPage() {
+  const getStarted = useGetStarted();
   const [done, setDone] = useState<string[]>([]);
   const [rating, setRating] = useState("");
   const [goal, setGoal] = useState<number | null>(null);
@@ -269,7 +271,7 @@ export default function RoadmapPage() {
                 color="inherit"
                 size="small"
               >
-                Review a game
+                {getStarted.cta}
               </Button>
             )}
             <TextField
@@ -522,7 +524,7 @@ export default function RoadmapPage() {
 
       <Typography fontSize="0.8rem" color="text.secondary" sx={{ mt: 3 }}>
         Ratings are typical online blitz/rapid ratings. Goals are rough guides
-        measured on the games you mark as yours.
+        measured on your own reviewed games.
       </Typography>
     </Box>
   );

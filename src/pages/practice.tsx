@@ -1,3 +1,4 @@
+import { useGetStarted } from "@/hooks/useGetStarted";
 // Practice your own mistakes as puzzles, with the coach next to the board.
 import { APP_NAME } from "@/branding";
 import Board from "@/components/board";
@@ -40,6 +41,7 @@ const CLASS_WORD: Partial<Record<MoveClassification, string>> = {
 };
 
 export default function PracticePage() {
+  const getStarted = useGetStarted();
   const gameAtom = useMemo(() => atom(new Chess()), []);
   // The board needs a stable position atom, or it re-renders forever.
   const positionAtom = useMemo(() => atom<CurrentPosition>({}), []);
@@ -141,7 +143,7 @@ export default function PracticePage() {
     title = queue.length ? "All done for today!" : "Nothing to practice yet.";
     text = queue.length
       ? `You solved ${solvedCount} of ${queue.length} on the first try. Your misses will come back soon, and the ones you got right come back in a few days.`
-      : "Review your games and mark them as yours. Every mistake or blunder you make becomes a puzzle here.";
+      : `Every mistake you make in your own games becomes a puzzle here. ${getStarted.hint}`;
   } else if (puzzle) {
     const e = puzzle.error;
     const tag = e.tags.find((t) => HINTS[t]);
@@ -225,49 +227,53 @@ export default function PracticePage() {
               {queue.length}
             </Typography>
           )}
-          {habit && (
-            <Stack
-              direction="row"
-              alignItems="center"
-              justifyContent="space-between"
-              gap={1}
-              flexWrap="wrap"
-              sx={{ mb: 1.5 }}
-            >
-              <Typography
-                fontSize="0.85rem"
-                color="text.secondary"
-                sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+          {/* The streak row only once there's something to practice. */}
+          {habit &&
+            (habit.streak > 0 || habit.today > 0 || !!queue?.length) && (
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                gap={1}
+                flexWrap="wrap"
+                sx={{ mb: 1.5 }}
               >
-                <Icon
-                  icon="mdi:fire"
-                  color={
-                    habit.streak || habit.doneToday ? "#E8833A" : undefined
-                  }
-                />
-                {habit.streak}-day streak · today{" "}
-                {Math.min(habit.today, habit.goal)}/{habit.goal}
-                {habit.doneToday && " ✓"}
-              </Typography>
-              <Stack direction="row" alignItems="center" gap={0.5}>
-                <Typography fontSize="0.78rem" color="text.secondary">
-                  Daily goal
+                <Typography
+                  fontSize="0.85rem"
+                  color="text.secondary"
+                  sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
+                >
+                  <Icon
+                    icon="mdi:fire"
+                    color={
+                      habit.streak || habit.doneToday ? "#E8833A" : undefined
+                    }
+                  />
+                  {habit.streak > 0
+                    ? `${habit.streak}-day streak`
+                    : "Start a streak"}{" "}
+                  · today {Math.min(habit.today, habit.goal)}/{habit.goal}
+                  {habit.doneToday && " ✓"}
                 </Typography>
-                {GOAL_OPTIONS.map((g) => (
-                  <Button
-                    key={g}
-                    size="small"
-                    variant={habit.goal === g ? "contained" : "text"}
-                    color={habit.goal === g ? "primary" : "inherit"}
-                    onClick={() => setDailyGoal(g)}
-                    sx={{ minWidth: 0, px: 1, py: 0.1, fontSize: "0.78rem" }}
-                  >
-                    {g}
-                  </Button>
-                ))}
+                <Stack direction="row" alignItems="center" gap={0.5}>
+                  <Typography fontSize="0.78rem" color="text.secondary">
+                    Daily goal
+                  </Typography>
+                  {GOAL_OPTIONS.map((g) => (
+                    <Button
+                      key={g}
+                      size="small"
+                      variant={habit.goal === g ? "contained" : "text"}
+                      color={habit.goal === g ? "primary" : "inherit"}
+                      onClick={() => setDailyGoal(g)}
+                      sx={{ minWidth: 0, px: 1, py: 0.1, fontSize: "0.78rem" }}
+                    >
+                      {g}
+                    </Button>
+                  ))}
+                </Stack>
               </Stack>
-            </Stack>
-          )}
+            )}
           <Stack direction="row" spacing={1.5} alignItems="flex-start">
             <CoachAvatar
               mood={mood}
@@ -349,7 +355,7 @@ export default function PracticePage() {
                     component={NextLink}
                     href={queue.length ? "/roadmap" : "/"}
                   >
-                    {queue.length ? "Back to roadmap" : "Review a game"}
+                    {queue.length ? "Back to roadmap" : getStarted.cta}
                   </Button>
                 )}
               </Stack>
