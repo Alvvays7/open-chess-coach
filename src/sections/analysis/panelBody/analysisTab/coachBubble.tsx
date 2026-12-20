@@ -31,6 +31,7 @@ import {
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import Image from "next/image";
 import NextLink from "next/link";
+import { useRouter } from "next/router";
 import { ReactNode, useEffect, useMemo } from "react";
 import {
   boardAtom,
@@ -91,6 +92,7 @@ export default function CoachBubble() {
   const setBoard = useSetAtom(boardAtom);
   const ai = useMoveExplanation();
   const setShareOpen = useSetAtom(shareOpenAtom);
+  const router = useRouter();
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
   const student = orientation ? "w" : "b";
@@ -389,8 +391,20 @@ export default function CoachBubble() {
           btn("Best reply", () => showBest(idx + 1), "mdi:lightbulb-on-outline")
         );
       }
-      if (
+      // Nothing to explain on a book move or the only legal move.
+      const worthExplaining =
+        cls !== MoveClassification.Opening && cls !== MoveClassification.Forced;
+      if (ai.notConfigured && worthExplaining) {
+        actions.push(
+          btn(
+            "Set up AI",
+            () => router.push("/ai-settings"),
+            "mdi:creation-outline"
+          )
+        );
+      } else if (
         ai.canExplain &&
+        worthExplaining &&
         ai.current?.status !== "done" &&
         ai.current?.status !== "loading"
       ) {

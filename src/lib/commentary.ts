@@ -125,6 +125,157 @@ const moverMate = (line: LineEval | undefined, color: "w" | "b") => {
 };
 
 // Same move → same phrase, but varied across the game so it doesn't feel canned.
+// Material for `color` minus the other side's, in pawns (kings left out).
+const materialOf = (fen: string, color: "w" | "b") => {
+  let sum = 0;
+  for (const row of new Chess(fen).board())
+    for (const sq of row)
+      if (sq && sq.type !== "k")
+        sum += sq.color === color ? VALUE[sq.type] : -VALUE[sq.type];
+  return sum;
+};
+
+// Plays an engine line from `fen` and returns what it does to `color`'s
+// material once the captures are over: the line is cut after the last
+// capture or check, at most `max` plies, so a trade half-done doesn't count.
+const playLine = (
+  fen: string,
+  pv: string[] | undefined,
+  color: "w" | "b",
+  max = 8
+): { sans: string[]; gain: number } | undefined => {
+  if (!pv?.length) return undefined;
+  const start = materialOf(fen, color);
+  const game = new Chess(fen);
+  const sans: string[] = [];
+  let quiet = start;
+  let quietAt = 0;
+  for (const uci of pv.slice(0, max)) {
+    let mv: Move;
+    try {
+      mv = game.move(uciMoveParams(uci));
+    } catch {
+      break;
+    }
+    sans.push(mv.san);
+    if (mv.captured || mv.promotion || mv.san.includes("+")) continue;
+    // a quiet move: the position is settled here
+    quiet = materialOf(game.fen(), color);
+    quietAt = sans.length;
+  }
+  if (!quietAt) return undefined; // the line never settled
+  return { sans: sans.slice(0, quietAt), gain: quiet - start };
+};
+
+const materialName = (n: number) =>
+  n >= 9
+    ? "the queen"
+    : n >= 7
+      ? "a lot of material"
+      : n >= 5
+        ? "a rook"
+        : n >= 3
+          ? "a piece"
+          : n === 2
+            ? "two pawns"
+            : "a pawn";
+
+// A plain reason a better move existed, from playing the engine's lines out.
+const reasonFromLines = (
+  m: CommentaryInput,
+  played: Move,
+  best: LineEval | undefined,
+  bestSan: string | undefined,
+  S: string,
+  you: boolean
+): string | undefined => {
+  const color = played.color;
+  const bestLine = playLine(m.fenBefore, best?.pv, color);
+  const playedLine = playLine(
+    m.fenBefore,
+    m.lineAfter?.pv ? [m.uci, ...m.lineAfter.pv] : undefined,
+    color
+  );
+  if (!bestSan || !bestLine || !playedLine) return undefined;
+  if (bestLine.gain - playedLine.gain < 1) return undefined;
+  if (bestLine.gain >= 1 && playedLine.gain <= 0) {
+    const shown = bestLine.sans.slice(0, 5).join(" ");
+    return `${bestSan} wins ${materialName(bestLine.gain)}: ${shown}.`;
+  }
+  if (playedLine.gain <= -1 && bestLine.gain >= playedLine.gain + 1) {
+    const replies = playedLine.sans.slice(1, 5).join(" ");
+    const loss = materialName(-playedLine.gain);
+    return you
+      ? `This loses ${loss} after ${replies}. ${bestSan} was safer.`
+      : `This loses ${S} ${loss} after ${replies}.`;
+  }
+  return undefined;
+};
+
+// Simple chess ideas when the engine's lines show no material reason.
+const queensOff = (fen: string, pv: string[] | undefined, plies: number) => {
+  const count = (g: Chess) =>
+    g
+      .board()
+      .flat()
+      .filter((sq) => sq?.type === "q").length;
+  const game = new Chess(fen);
+  const before = count(game);
+  for (const uci of (pv ?? []).slice(0, plies)) {
+    try {
+      game.move(uciMoveParams(uci));
+    } catch {
+      break;
+    }
+  }
+  return before >= 2 && before - count(game) >= 2;
+};
+
+const reasonFromIdeas = (
+  fenBefore: string,
+  played: Move,
+  bestMove: Move | undefined,
+  bestPv: string[] | undefined,
+  afterPv: string[] | undefined,
+  you: boolean
+): string | undefined => {
+  if (!bestMove) return undefined;
+  const moveNo = Number(fenBefore.split(" ")[5]) || 1;
+  const P = you ? "your" : played.color === "w" ? "White's" : "Black's";
+  // Trading queens while your king is still in the middle.
+  const homeKing = played.color === "w" ? "e1" : "e8";
+  const kingHome = new Chess(fenBefore).get(homeKing as Square);
+  if (
+    kingHome?.type === "k" &&
+    kingHome.color === played.color &&
+    queensOff(fenBefore, bestPv, 3) &&
+    !queensOff(fenBefore, [played.lan, ...(afterPv ?? [])], 3)
+  )
+    return `${bestMove.san} trades queens and takes the heat off ${P} king.`;
+  if (bestMove.isKingsideCastle() || bestMove.isQueensideCastle())
+    return `Castling with ${bestMove.san} would have tucked ${P} king away.`;
+  if (
+    played.piece === "k" &&
+    !played.isKingsideCastle() &&
+    !played.isQueensideCastle() &&
+    moveNo <= 20 &&
+    new Chess(fenBefore).getCastlingRights(played.color).k
+  )
+    return `Moving the king gives up castling. ${bestMove.san} was better.`;
+  const backRank = played.color === "w" ? "1" : "8";
+  if (
+    moveNo <= 12 &&
+    (bestMove.piece === "n" || bestMove.piece === "b") &&
+    bestMove.from.endsWith(backRank) &&
+    !(
+      (played.piece === "n" || played.piece === "b") &&
+      played.from.endsWith(backRank)
+    )
+  )
+    return `${bestMove.san} develops a piece, which matters more in the opening.`;
+  return undefined;
+};
+
 const pick = (options: string[], seed: string) => {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
@@ -358,12 +509,29 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
 
   if (!why && bestMove) {
     const bestFork = forkTargets(bestMove.after, bestMove.to as Square);
-    if (bestMove.captured && VALUE[bestMove.captured] >= 3) {
+    // Only "won" if the line really ends up ahead: Nxd4 exd4 is just a trade.
+    const bestGain = playLine(m.fenBefore, best?.pv, color)?.gain ?? 0;
+    if (
+      bestMove.captured &&
+      VALUE[bestMove.captured] >= 3 &&
+      bestGain >= VALUE[bestMove.captured]
+    ) {
       why = `${S} could have won the ${PIECE_NAME[bestMove.captured]} with ${bestSan}.`;
     } else if (bestFork.length >= 2) {
       why = `${bestSan} was a fork of the ${list(bestFork.map((p) => PIECE_NAME[p]))}.`;
     }
   }
+
+  if (!why) why = reasonFromLines(m, played, best, bestSan, S, you);
+  if (!why)
+    why = reasonFromIdeas(
+      m.fenBefore,
+      played,
+      bestMove,
+      best?.pv,
+      m.lineAfter?.pv,
+      you
+    );
 
   if (!why) {
     if (winBefore > 65 && winAfter < 55) {
