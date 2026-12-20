@@ -25,6 +25,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Chess } from "chess.js";
 import { useEffect, useMemo, useState } from "react";
+import BatchReview from "./batchReview";
 
 interface Props {
   onPick: (game: Chess, whiteAtBottom: boolean) => void;
@@ -235,6 +236,9 @@ export default function MyGames({ onPick }: Props) {
         <Alert severity="warning" sx={{ mt: 1 }}>
           {(query.error as Error).message}
         </Alert>
+      )}
+      {!!query.data?.length && (
+        <BatchReview games={query.data} historyTick={historyTick} />
       )}
       {query.data && query.data.length === 0 && (
         <Typography fontSize="0.85rem" color="text.secondary" py={1}>

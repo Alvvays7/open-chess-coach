@@ -40,7 +40,7 @@ export const useEngine = (engineName: EngineName | undefined) => {
   return engine;
 };
 
-const pickEngine = (engine: EngineName): Promise<UciEngine> => {
+export const pickEngine = (engine: EngineName): Promise<UciEngine> => {
   switch (engine) {
     case EngineName.Stockfish18:
       return Stockfish18.create(false);
