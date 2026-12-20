@@ -1,5 +1,6 @@
 // The talking coach: a mascot and a speech bubble that comments on every move,
-// with Best move, Retry, Why? (AI) and a walk through the key moments.
+// with Retry, Best move, Show why (the line played out on the board, plus the
+// AI's words when one is set up) and a walk through the key moments.
 import { asset } from "@/lib/asset";
 import CoachAvatar from "@/components/coachAvatar";
 import CoachText from "@/components/coachText";
@@ -11,7 +12,8 @@ import {
   getCommentary,
   isGoodRetry,
 } from "@/lib/commentary";
-import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
+import { isTypingOrShortcut } from "@/lib/helpers";
+import { CLASSIFICATION_COLORS } from "@/constants";
 import { buildGameStory } from "@/lib/gameStory";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
@@ -21,6 +23,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  IconButton,
   Link,
   Stack,
   Typography,
@@ -30,10 +33,11 @@ import {
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import Image from "next/image";
 import NextLink from "next/link";
-import { useRouter } from "next/router";
 import { ReactNode, useEffect, useMemo } from "react";
+import { Arrow } from "react-chessboard/dist/chessboard/types";
 import {
   boardAtom,
+  coachArrowsAtom,
   currentPositionAtom,
   evaluationProgressAtom,
   gameAtom,
@@ -43,6 +47,12 @@ import {
 import { useMoveExplanation } from "./explainMove";
 import { moveClassificationLabels } from "./moveInfo";
 import { useStudentSide } from "../../hooks/useStudentSide";
+import {
+  buildLine,
+  describeMove,
+  LinePurpose,
+  summarizeLine,
+} from "./coachLine";
 
 type CoachMode =
   | { kind: "normal" }
@@ -58,7 +68,21 @@ type CoachMode =
       // a better version of your own move.
       punish?: boolean;
     }
-  | { kind: "best"; idx: number; bestSan: string; line: string };
+  | {
+      // An engine line played out on the board, one move at a time.
+      kind: "line";
+      idx: number; // game ply to come back to
+      startPly: number; // game moves on the board before the line starts
+      purpose: LinePurpose;
+      moves: string[]; // UCI
+      lineEval?: { cp?: number; mate?: number };
+      title: string;
+      intro: string;
+      studentDefends: boolean;
+      aiKey?: string; // the move the AI explains, "<fen before>|<san>"
+      erred?: boolean; // the line follows the student's own mistake
+      playing: boolean;
+    };
 
 const coachModeAtom = atom<CoachMode>({ kind: "normal" });
 
@@ -85,11 +109,11 @@ export default function CoachBubble() {
   const position = useAtomValue(currentPositionAtom);
   const progress = useAtomValue(evaluationProgressAtom);
   const setShowArrow = useSetAtom(showBestMoveArrowAtom);
+  const setCoachArrows = useSetAtom(coachArrowsAtom);
   const [mode, setMode] = useAtom(coachModeAtom);
   const { goToMove } = useChessActions(boardAtom);
   const setBoard = useSetAtom(boardAtom);
   const ai = useMoveExplanation();
-  const router = useRouter();
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
   const student = useStudentSide();
@@ -115,25 +139,151 @@ export default function CoachBubble() {
   const exitMode = () => {
     setMode({ kind: "normal" });
     setShowArrow(true);
+    setCoachArrows([]);
   };
 
   // A new game resets the coach.
   useEffect(() => {
     setMode({ kind: "normal" });
     setShowArrow(true);
-  }, [game, setMode, setShowArrow]);
+    setCoachArrows([]);
+  }, [game, setMode, setShowArrow, setCoachArrows]);
+
+  // ---- Show why: the line on the board --------------------------------------
+  // The line's moves in full (for names, numbers and the narration).
+  const lineMoves = useMemo(() => {
+    if (mode.kind !== "line") return [];
+    const start =
+      mode.startPly === 0
+        ? gameMoves[0]?.before
+        : gameMoves[mode.startPly - 1]?.after;
+    return start ? buildLine(start, mode.moves) : [];
+  }, [mode, gameMoves]);
+
+  // Where the board is in the line: how many of its moves are played, and
+  // whether the student went their own way (exploring). undefined: the board
+  // left the line's position altogether.
+  const line = useMemo(() => {
+    if (mode.kind !== "line") return undefined;
+    const boardMoves = board.history({ verbose: true });
+    if (boardMoves.length < mode.startPly) return undefined;
+    for (let i = 0; i < mode.startPly; i++)
+      if (boardMoves[i].san !== gameMoves[i]?.san) return undefined;
+    let step = 0;
+    while (
+      step < lineMoves.length &&
+      mode.startPly + step < boardMoves.length &&
+      boardMoves[mode.startPly + step].san === lineMoves[step].san
+    )
+      step++;
+    return {
+      step,
+      exploring: boardMoves.length > mode.startPly + step,
+      atEnd: step >= lineMoves.length,
+    };
+  }, [mode, board, gameMoves, lineMoves]);
+
+  // The board for step n of the line: the game up to the start, then n moves.
+  const goStep = (n: number, keepPlaying = false) => {
+    if (mode.kind !== "line") return;
+    const target = Math.max(0, Math.min(n, lineMoves.length));
+    const next = new Chess();
+    next.loadPgn(game.pgn());
+    while (next.history().length > mode.startPly) next.undo();
+    let played: Move | null = null;
+    for (const m of lineMoves.slice(0, target)) {
+      try {
+        played = next.move({ from: m.from, to: m.to, promotion: m.promotion });
+      } catch {
+        break;
+      }
+    }
+    setBoard(next);
+    if (played) playSoundFromMove(played);
+    if (!keepPlaying && mode.playing) setMode({ ...mode, playing: false });
+  };
+
+  const startLine = (
+    m: Omit<Extract<CoachMode, { kind: "line" }>, "kind" | "playing">
+  ) => {
+    const next = new Chess();
+    next.loadPgn(game.pgn());
+    while (next.history().length > m.startPly) next.undo();
+    setBoard(next);
+    setShowArrow(false);
+    setMode({ kind: "line", playing: true, ...m });
+  };
+
+  // Left the line's position (another game move, Back to game…): stop.
+  useEffect(() => {
+    if (mode.kind === "line" && !line) exitMode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode.kind, line]);
+
+  // Play the line by itself, one move at a time, until the end or a pause.
+  useEffect(() => {
+    if (mode.kind !== "line" || !mode.playing || !line || line.exploring)
+      return undefined;
+    if (line.atEnd) {
+      setMode({ ...mode, playing: false });
+      return undefined;
+    }
+    const t = setTimeout(
+      () => goStep(line.step + 1, true),
+      line.step === 0 ? 900 : 1500
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, line?.step, line?.exploring]);
+
+  // An arrow for the line's next move: red for the side that punishes,
+  // green for the student's own good moves, blue for their forced replies.
+  // Kept as a string so the board only redraws when the arrow changes (a
+  // redraw would drop a piece the student has just picked up).
+  const arrowKey = (() => {
+    if (mode.kind !== "line" || !line || line.exploring || line.atEnd)
+      return "";
+    const m = lineMoves[line.step];
+    const color =
+      m.color === student && !mode.studentDefends
+        ? CLASSIFICATION_COLORS[MoveClassification.Best]
+        : m.color === student
+          ? CLASSIFICATION_COLORS[MoveClassification.Perfect]
+          : CLASSIFICATION_COLORS[MoveClassification.Blunder];
+    return `${m.from} ${m.to} ${color}`;
+  })();
+  useEffect(() => {
+    setCoachArrows(arrowKey ? [arrowKey.split(" ") as Arrow] : []);
+  }, [arrowKey, setCoachArrows]);
+
+  // Arrow keys step through the line instead of the game.
+  useEffect(() => {
+    if (mode.kind !== "line" || !line || line.exploring) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (isTypingOrShortcut(e)) return;
+      if (e.key === "ArrowRight" && !line.atEnd) goStep(line.step + 1);
+      else if (e.key === "ArrowLeft" && line.step > 0) goStep(line.step - 1);
+      else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () =>
+      window.removeEventListener("keydown", onKey, { capture: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, line]);
 
   // Retry: check the move the student plays on the board.
   useEffect(() => {
-    if (mode.kind === "normal") return undefined;
+    if (mode.kind === "normal" || mode.kind === "line") return undefined;
     const n = boardMoves.length;
     const target = mode.idx;
-    if (n < target - 1 || n > target + (mode.kind === "best" ? 8 : 0)) {
+    if (n < target - 1 || n > target) {
       // the student navigated away
       exitMode();
       return undefined;
     }
-    if (mode.kind !== "retry" || mode.result === "correct") return undefined;
+    if (mode.result === "correct") return undefined;
     const last = boardMoves.at(-1);
     if (n !== target || !last || last.before !== mode.fenBefore)
       return undefined;
@@ -214,30 +364,73 @@ export default function CoachBubble() {
     setShowArrow(false);
   };
 
+  // The best move at a game ply, played out on the board with what follows.
   const showBest = (fromIdx: number) => {
-    const before = gameEval?.positions[fromIdx - 1];
-    const best = before?.lines[0];
-    if (!best?.pv.length) return;
-    // rebuild the board at the position before the move, then play the best move
-    const next = new Chess();
-    next.loadPgn(game.pgn());
-    while (next.history().length > fromIdx - 1) next.undo();
-    const toSan = moveLineUciToSan(next.fen());
-    const sans = best.pv.slice(0, 5).map(toSan);
-    let played: Move | null = null;
-    try {
-      played = next.move(uciMoveParams(best.pv[0]));
-    } catch {
-      return;
-    }
-    setShowArrow(true);
-    setBoard(next);
-    playSoundFromMove(played);
-    setMode({
-      kind: "best",
+    const best = gameEval?.positions[fromIdx - 1]?.lines[0];
+    const before = gameMoves[fromIdx - 1]?.before;
+    if (!best?.pv.length || !before) return;
+    const first = buildLine(before, best.pv, 1)[0];
+    if (!first) return;
+    const yours = first.color === student;
+    startLine({
       idx: fromIdx,
-      bestSan: sans[0],
-      line: sans.slice(1).join(" "),
+      startPly: fromIdx - 1,
+      purpose: "best",
+      moves: best.pv,
+      lineEval: { cp: best.cp, mate: best.mate },
+      title: yours
+        ? `${first.san} was the best move.`
+        : `${first.san} was ${first.color === "w" ? "White" : "Black"}'s best move.`,
+      intro: "Watch the line the engine expected.",
+      studentDefends: false,
+    });
+  };
+
+  // Retry a move from the game (also from inside a line).
+  const retryFrom = (ply: number) => {
+    const m = gameMoves[ply - 1];
+    if (!m) return;
+    setCoachArrows([]);
+    setMode({
+      kind: "retry",
+      idx: ply,
+      fenBefore: m.before,
+      color: m.color,
+      tries: 0,
+    });
+    setShowArrow(false);
+    goToMove(ply - 1, game);
+  };
+
+  // Show why: what the engine sees after the move on the board, played out.
+  const lineAfter = position.eval?.lines[0];
+  const canShowWhy =
+    idx !== undefined &&
+    !!lastMove &&
+    !!lineAfter?.pv.length &&
+    !new Chess(lastMove.after).isGameOver();
+  const showWhy = () => {
+    if (!canShowWhy || !lastMove || !lineAfter || idx === undefined) return;
+    const error = isError;
+    const mine = lastMove.color === student;
+    const label = cls ? moveClassificationLabels[cls] : "";
+    if (ai.configured && ai.canExplain && ai.current?.status !== "done")
+      ai.explain(commentary?.text);
+    startLine({
+      idx,
+      startPly: idx,
+      purpose: error ? "why" : "idea",
+      moves: lineAfter.pv,
+      lineEval: { cp: lineAfter.cp, mate: lineAfter.mate },
+      title: error
+        ? `Why ${lastMove.san} is ${label}`
+        : `The idea behind ${lastMove.san}`,
+      intro: error
+        ? `${commentary?.text ?? ""} Watch what happens next.`.trim()
+        : "Here's what the engine sees coming.",
+      studentDefends: error && mine,
+      erred: error && mine,
+      aiKey: `${lastMove.before}|${lastMove.san}`,
     });
   };
 
@@ -313,18 +506,65 @@ export default function CoachBubble() {
       );
       actions.push(btn("Back to game", () => goTo(mode.idx), "mdi:undo"));
     }
-  } else if (mode.kind === "best") {
-    mood = "happy";
-    title = `${mode.bestSan} was the best move.`;
-    text = mode.line ? `The engine continues ${mode.line}.` : null;
-    actions.push(
-      btn(
-        "Back to game",
-        () => goTo(Math.min(mode.idx, gameMoves.length)),
-        "mdi:undo",
-        true
-      )
-    );
+  } else if (mode.kind === "line" && line) {
+    const back = () => goTo(Math.min(mode.idx, gameMoves.length));
+    if (line.exploring) {
+      mood = "thinking";
+      title = "You're exploring";
+      text = commentary
+        ? `${lastMove?.san}: ${commentary.text}`
+        : "Play any moves you like. I'll follow along, and the engine lines below show the best moves.";
+      actions.push(
+        btn("Back to the line", () => goStep(line.step), "mdi:undo", true)
+      );
+      actions.push(btn("Back to game", back, "mdi:keyboard-return"));
+    } else {
+      const step = line.step;
+      const startFen =
+        mode.startPly === 0
+          ? gameMoves[0]?.before
+          : gameMoves[mode.startPly - 1]?.after;
+      mood = line.atEnd && mode.erred ? "thinking" : "happy";
+      title = mode.title;
+      text =
+        step === 0
+          ? mode.intro
+          : describeMove(lineMoves[step - 1], student, mode.studentDefends) +
+            (line.atEnd && startFen
+              ? " " +
+                summarizeLine(
+                  startFen,
+                  lineMoves,
+                  student,
+                  mode.purpose,
+                  mode.lineEval
+                )
+              : "");
+      if (line.atEnd) {
+        if (mode.erred) {
+          actions.push(
+            btn(
+              "Try a better move",
+              () => retryFrom(mode.idx),
+              "mdi:refresh",
+              true
+            )
+          );
+          actions.push(
+            btn(
+              "Best move",
+              () => showBest(mode.idx),
+              "mdi:lightbulb-on-outline"
+            )
+          );
+        }
+        actions.push(
+          btn("Back to game", back, "mdi:keyboard-return", !mode.erred)
+        );
+      } else {
+        actions.push(btn("Back to game", back, "mdi:keyboard-return"));
+      }
+    }
   } else if (boardMoves.length === 0) {
     mood = story?.mood ?? "happy";
     title = story?.title ?? "Ready when you are!";
@@ -369,8 +609,20 @@ export default function CoachBubble() {
       );
     } else {
       const mine = lastMove.color === student;
+      // Nothing to explain on a book move or the only legal move.
+      const worthExplaining =
+        cls !== MoveClassification.Opening && cls !== MoveClassification.Forced;
+      const whyBtn =
+        canShowWhy && worthExplaining
+          ? btn(
+              isError ? "Show why" : "Show the idea",
+              showWhy,
+              "mdi:play-circle-outline"
+            )
+          : null;
       if (isError && bestUci && mine) {
         actions.push(btn("Retry", startRetry, "mdi:refresh", true));
+        if (whyBtn) actions.push(whyBtn);
         actions.push(
           btn("Best move", () => showBest(idx), "mdi:lightbulb-on-outline")
         );
@@ -387,27 +639,8 @@ export default function CoachBubble() {
           btn("Best reply", () => showBest(idx + 1), "mdi:lightbulb-on-outline")
         );
       }
-      // Nothing to explain on a book move or the only legal move.
-      const worthExplaining =
-        cls !== MoveClassification.Opening && cls !== MoveClassification.Forced;
-      if (ai.notConfigured && worthExplaining) {
-        actions.push(
-          btn(
-            "Set up AI",
-            () => router.push("/ai-settings"),
-            "mdi:creation-outline"
-          )
-        );
-      } else if (
-        ai.canExplain &&
-        worthExplaining &&
-        ai.current?.status !== "done" &&
-        ai.current?.status !== "loading"
-      ) {
-        actions.push(
-          btn("Why?", () => ai.explain(commentary.text), "mdi:creation-outline")
-        );
-      }
+      const shownWhy = !!(isError && bestUci && mine);
+      if (whyBtn && !shownWhy) actions.push(whyBtn);
       if (nextKey) {
         actions.push(
           btn("Next key moment", () => goTo(nextKey), "mdi:skip-next-outline")
@@ -441,7 +674,13 @@ export default function CoachBubble() {
         }}
       >
         <Box
-          key={`${board.fen()}|${mode.kind}`}
+          // A line keeps one bubble while it plays: re-animating every step
+          // would flicker the controls and drop the keyboard focus.
+          key={
+            mode.kind === "line"
+              ? `line|${mode.startPly}|${mode.purpose}|${mode.moves[0]}`
+              : `${board.fen()}|${mode.kind}`
+          }
           sx={{
             animation: "coachIn 220ms ease-out",
             "@keyframes coachIn": {
@@ -516,6 +755,27 @@ export default function CoachBubble() {
             </Typography>
           )}
 
+          {mode.kind === "line" && line && !line.exploring && (
+            <LineControls
+              moves={lineMoves}
+              step={line.step}
+              playing={mode.playing}
+              onStep={(n) => goStep(n)}
+              onPlay={() => {
+                if (line.atEnd) {
+                  goStep(0, true);
+                  setMode({ ...mode, playing: true });
+                } else setMode({ ...mode, playing: !mode.playing });
+              }}
+            />
+          )}
+          {mode.kind === "line" && mode.aiKey && !line?.exploring && (
+            <LineAiText
+              explanation={ai.byKey(mode.aiKey)}
+              configured={ai.configured}
+            />
+          )}
+
           {actions.length > 0 && (
             <Stack direction="row" flexWrap="wrap" gap={0.75} mt={1.25}>
               {actions}
@@ -524,5 +784,160 @@ export default function CoachBubble() {
         </Box>
       </Box>
     </Stack>
+  );
+}
+
+// The line's moves as clickable chips, and play / step buttons.
+function LineControls({
+  moves,
+  step,
+  playing,
+  onStep,
+  onPlay,
+}: {
+  moves: Move[];
+  step: number;
+  playing: boolean;
+  onStep: (n: number) => void;
+  onPlay: () => void;
+}) {
+  const atEnd = step >= moves.length;
+  return (
+    <Box mt={1}>
+      <Stack
+        direction="row"
+        flexWrap="wrap"
+        columnGap={0.5}
+        rowGap={0.25}
+        sx={{ fontSize: "0.85rem", fontVariantNumeric: "tabular-nums" }}
+      >
+        {moves.map((m, i) => {
+          const n = Number(m.before.split(" ")[5]) || 1;
+          const num =
+            m.color === "w" ? `${n}.` : i === 0 ? `${n}...` : undefined;
+          const current = i === step - 1;
+          return (
+            <Box
+              key={i}
+              component="button"
+              type="button"
+              onClick={() => onStep(i + 1)}
+              aria-current={current ? "step" : undefined}
+              sx={{
+                font: "inherit",
+                color: i < step ? "text.primary" : "text.secondary",
+                fontWeight: current ? 700 : 400,
+                bgcolor: current ? "action.selected" : "transparent",
+                border: 0,
+                borderRadius: "6px",
+                px: 0.5,
+                py: 0.1,
+                cursor: "pointer",
+                "&:hover": { bgcolor: "action.hover" },
+              }}
+            >
+              {num && (
+                <Box
+                  component="span"
+                  sx={{ color: "text.secondary", mr: 0.25 }}
+                >
+                  {num}
+                </Box>
+              )}
+              {m.san}
+            </Box>
+          );
+        })}
+      </Stack>
+      <Stack direction="row" alignItems="center" spacing={0.25} mt={0.5}>
+        <IconButton
+          size="small"
+          aria-label="Start of the line"
+          onClick={() => onStep(0)}
+          disabled={step === 0}
+        >
+          <Icon icon="mdi:skip-previous" />
+        </IconButton>
+        <IconButton
+          size="small"
+          aria-label="Previous move in the line"
+          onClick={() => onStep(step - 1)}
+          disabled={step === 0}
+        >
+          <Icon icon="mdi:chevron-left" />
+        </IconButton>
+        <IconButton
+          size="small"
+          aria-label={
+            playing ? "Pause" : atEnd ? "Replay the line" : "Play the line"
+          }
+          onClick={onPlay}
+        >
+          <Icon
+            icon={playing ? "mdi:pause" : atEnd ? "mdi:replay" : "mdi:play"}
+          />
+        </IconButton>
+        <IconButton
+          size="small"
+          aria-label="Next move in the line"
+          onClick={() => onStep(step + 1)}
+          disabled={atEnd}
+        >
+          <Icon icon="mdi:chevron-right" />
+        </IconButton>
+        <Typography fontSize="0.75rem" color="text.secondary" pl={0.75}>
+          You can also play your own moves on the board.
+        </Typography>
+      </Stack>
+    </Box>
+  );
+}
+
+// The AI's words for the move whose line is on the board.
+function LineAiText({
+  explanation,
+  configured,
+}: {
+  explanation?: { status: "loading" | "done" | "error"; text?: string };
+  configured: boolean;
+}) {
+  if (!configured)
+    return (
+      <Typography fontSize="0.8rem" color="text.secondary" mt={1}>
+        Want it in words too? Connect an AI in{" "}
+        <Link component={NextLink} href="/ai-settings">
+          AI settings
+        </Link>
+        . Free options exist.
+      </Typography>
+    );
+  if (!explanation) return null;
+  if (explanation.status === "loading")
+    return (
+      <Stack direction="row" alignItems="center" spacing={1} mt={1}>
+        <CircularProgress size={14} />
+        <Typography fontSize="0.85rem" color="text.secondary">
+          Thinking…
+        </Typography>
+      </Stack>
+    );
+  if (explanation.status === "error")
+    return (
+      <Typography fontSize="0.82rem" color="error" mt={1}>
+        {explanation.text}{" "}
+        <Link component={NextLink} href="/ai-settings">
+          Check AI settings
+        </Link>
+      </Typography>
+    );
+  return (
+    <Typography
+      fontSize="0.9rem"
+      mt={1}
+      pt={1}
+      sx={{ borderTop: 1, borderColor: "divider" }}
+    >
+      <CoachText text={explanation.text ?? ""} />
+    </Typography>
   );
 }

@@ -36,6 +36,8 @@ export interface Props {
   showBestMoveArrow?: boolean;
   showPlayerMoveIconAtom?: PrimitiveAtom<boolean>;
   showEvaluationBar?: boolean;
+  // When given, these replace the best-move arrow (the coach's line arrows).
+  extraArrows?: Arrow[];
 }
 
 export default function Board({
@@ -50,6 +52,7 @@ export default function Board({
   showBestMoveArrow = false,
   showPlayerMoveIconAtom,
   showEvaluationBar = false,
+  extraArrows,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
   // react-chessboard measures itself only once, when it mounts: if the page
@@ -223,6 +226,7 @@ export default function Board({
   );
 
   const customArrows: Arrow[] = useMemo(() => {
+    if (extraArrows?.length) return extraArrows;
     const bestMove = position?.lastEval?.bestMove;
     const moveClassification = position?.eval?.moveClassification;
 
@@ -246,7 +250,7 @@ export default function Board({
     }
 
     return [];
-  }, [position, showBestMoveArrow, boardHue]);
+  }, [position, showBestMoveArrow, boardHue, extraArrows]);
 
   const SquareRenderer: CustomSquareRenderer = useMemo(() => {
     return getSquareRenderer({
