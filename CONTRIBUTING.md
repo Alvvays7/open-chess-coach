@@ -1,30 +1,66 @@
 # Contributing
 
-## I want to contribute code
+Thanks for helping make free chess coaching better! Here's how.
 
-- [Set up your development environment](https://github.com/GuillaumeSD/Chesskit?tab=readme-ov-file#running-the-app-in-dev-mode).
-- Communicate with contributors on [Discord](https://discord.com/invite/Yr99abAcUr).
-- [Pick a backlog card to work on](https://chesskit.notion.site/4cf7823836724432b71aa8932ba7d5bb). To get started, it is recommended you pick a card with the `good first issue` tag.
-- Before starting to code, you should engage in conversation with contributors on [Discord](https://discord.com/invite/Yr99abAcUr) to ensure that the card is still relevant and get help or additional context if needed.
+## Report a bug
 
-## I want to contribute artwork/design
+[Open an issue](https://github.com/Alvvays7/open-chess-coach/issues/new) and include:
 
-Reach out to contributors on [Discord](https://discord.com/invite/Yr99abAcUr) to discuss what you want to contribute. You can also check the [backlog](https://chesskit.notion.site/4cf7823836724432b71aa8932ba7d5bb) for cards related to design.
+1. What you did, step by step, so someone else can see it happen too.
+2. What you expected, and what happened instead (any error message helps).
+3. Your browser and device.
+4. If it's about a specific game, the PGN or a link to it.
 
-## I want to report a bug or a problem
+A wrong move label ("this wasn't a blunder!") is a useful report too. Please
+include the game and the move.
 
-[**Make an issue**](https://github.com/GuillaumeSD/Chesskit/issues/new). Before creating an issue, make sure that:
+## Suggest a feature
 
-1. You list the steps to reproduce the problem to show that other users may experience it as well, if the issue is not self-descriptive.
-2. You provide a clear description of the problem, including any error messages or unexpected behavior.
-3. You include relevant information such as your operating system, browser version, and any other details that may help in diagnosing the issue.
-4. Search to make sure it isn't a duplicate.
+Open an issue describing the problem it solves for a player, not only the
+solution. "I keep forgetting my opening mistakes" is more useful than "add a
+button". Check the open issues first so it isn't a duplicate.
 
-## I want to suggest a feature
+## Contribute code
 
-Discussions regarding whether a proposed new feature would be useful should be done on [Discord](https://discord.com/invite/Yr99abAcUr). Make sure that the feature you propose:
+1. Fork the repo and create a branch.
+2. Install and run it locally (Node.js 22.11 or newer):
 
-1. Is **effective in delivering a goal**. A feature that adds nothing new or improves nothing is purely fancy.
-2. Is **clear and concise**. If ambiguities exist, define them or propose options.
-3. Is **not a duplicate**. Check the [backlog](https://chesskit.notion.site/4cf7823836724432b71aa8932ba7d5bb) to see if the feature is already planned or in progress.
-4. Doesn't rely on mundane assumptions. Non-technical people have the tendency to measure how difficult / easy a feature is to implement based on their unreliable instincts, and such assumptions waste everyone's time. **Point out what needs to happen**, not what you think will happen.
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+3. Make your change. Keep it focused: one fix or feature per pull request.
+4. Before opening the pull request, run:
+
+   ```bash
+   npm run lint
+   ```
+
+5. If you changed the engine, depth or move labels, rerun the accuracy check
+   at `http://localhost:3000/bench` and put the before and after numbers in
+   the pull request. See [BENCHMARK.md](BENCHMARK.md).
+6. Open a pull request explaining what changed and why, with a screenshot if
+   it changes how something looks.
+
+[README.md](README.md#where-things-are) has a map of where each feature lives in the code.
+
+### A few principles
+
+- **Free and private.** No accounts, no tracking, no paid-only features. Games
+  and keys stay on the user's device.
+- **The engine judges, the AI explains.** Everything must work without an AI
+  key. The AI only adds explanations on top of what Stockfish found.
+- **Plain words.** Coach text is for a 500-1500 player: short sentences, no jargon.
+
+## Artwork and design
+
+New coach faces, piece sets or design ideas are welcome. Open an issue with a
+sketch or example first so we can talk it through.
+
+## License
+
+By contributing you agree that your contribution is licensed under the
+project's license, the GNU AGPL v3 (see `LICENCE`). This project is based on
+[Chesskit](https://github.com/GuillaumeSD/Chesskit); fixes that also apply to
+Chesskit are worth offering upstream too.
