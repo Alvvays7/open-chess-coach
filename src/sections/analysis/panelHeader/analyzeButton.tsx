@@ -15,7 +15,7 @@ import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { LoadingButton } from "@mui/lab";
 import { useEngine } from "@/hooks/useEngine";
 import { SavedEvals } from "@/types/eval";
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { getGameId } from "@/lib/coachHistory";
 import { loadEval, saveEval } from "@/lib/evalCache";
 import { usePlayersData } from "@/hooks/usePlayersData";
@@ -24,7 +24,10 @@ import { useCurrentPosition } from "../hooks/useCurrentPosition";
 
 export default function AnalyzeButton() {
   const engineName = useAtomValue(engineNameAtom);
-  const engine = useEngine(engineName);
+  // Bumped to drop a review that's still running when another game opens.
+  const [engineRun, setEngineRun] = useState(0);
+  const engine = useEngine(engineName, engineRun);
+  const runningIdRef = useRef<string | null>(null);
   useCurrentPosition(engine);
   const engineWorkersNb = useAtomValue(engineWorkersNbAtom);
   const [evaluationProgress, setEvaluationProgress] = useAtom(
@@ -42,6 +45,11 @@ export default function AnalyzeButton() {
   const gameId = game.history().length ? getGameId(game) : "";
   const [checkedId, setCheckedId] = useState("");
   useEffect(() => {
+    if (runningIdRef.current && runningIdRef.current !== gameId) {
+      runningIdRef.current = null;
+      setEvaluationProgress(0);
+      setEngineRun((n) => n + 1);
+    }
     if (!gameId || gameEval) {
       setCheckedId(gameId);
       return;
@@ -77,6 +85,8 @@ export default function AnalyzeButton() {
       return;
     }
 
+    const id = getGameId(game);
+    runningIdRef.current = id;
     const newGameEval = await engine.evaluateGame({
       ...params,
       depth: engineDepth,
@@ -89,9 +99,16 @@ export default function AnalyzeButton() {
       workersNb: engineWorkersNb,
     });
 
+    // Another game was opened meanwhile: keep this analysis for later, but
+    // don't show it on the wrong game.
+    if (runningIdRef.current !== id) {
+      saveEval(id, newGameEval);
+      return;
+    }
+    runningIdRef.current = null;
     setEval(newGameEval);
     setEvaluationProgress(0);
-    saveEval(getGameId(game), newGameEval);
+    saveEval(id, newGameEval);
 
     if (gameFromUrl) {
       setGameEval(gameFromUrl.id, newGameEval);

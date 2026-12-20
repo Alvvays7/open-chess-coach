@@ -55,6 +55,19 @@ export const parseLink = (
   return { site: "other" };
 };
 
+// The PGN's [Variant "…"] header, when it's a variant with other rules
+// (Chess960, Crazyhouse, King of the Hill, …). Standard games, and games
+// from a set-up position, have none or say so.
+export const variantOf = (pgn: string): string | undefined => {
+  const v = pgn.match(/^\s*\[Variant\s+"([^"]*)"\s*\]/im)?.[1]?.trim();
+  if (!v || /^(standard|from position|fromposition)$/i.test(v)) return;
+  return v;
+};
+
+const variantError = (v: string) => ({
+  error: `This is a ${v} game. Open Chess Coach only reviews standard chess: the engine and the coach don't know ${v} rules, so the review would be wrong.`,
+});
+
 export type GameInput =
   | { game: Chess; whiteAtBottom: boolean }
   | { error: string };
@@ -80,6 +93,8 @@ export const readGameInput = async (text: string): Promise<GameInput> => {
         error:
           "Couldn't load that game from Lichess. Check the link, or paste the game's PGN instead.",
       };
+    const linkVariant = variantOf(res);
+    if (linkVariant) return variantError(linkVariant);
     try {
       return { game: getGameFromPgn(res), whiteAtBottom: link.whiteAtBottom };
     } catch {
@@ -88,6 +103,8 @@ export const readGameInput = async (text: string): Promise<GameInput> => {
       };
     }
   }
+  const variant = variantOf(cleaned);
+  if (variant) return variantError(variant);
   let game: Chess;
   try {
     game = getGameFromPgn(cleaned);

@@ -17,4 +17,6 @@ export interface ChessComGame {
   end_time: number;
   eco?: string;
   termination?: string;
+  // "chess", or a variant: "chess960", "crazyhouse", "bughouse", …
+  rules?: string;
 }
