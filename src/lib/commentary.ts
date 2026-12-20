@@ -491,7 +491,8 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
       );
     } else if (played.isKingsideCastle() || played.isQueensideCastle()) {
       parts.push("Castling tucks the king away safely.");
-    } else if (after.inCheck()) {
+    } else if (after.inCheck() && winAfter >= 60) {
+      // Only when there's pressure to keep: not in a level position.
       parts.push("Check, and it keeps the pressure on.");
     }
     return {
@@ -628,8 +629,20 @@ export const isGoodRetry = (
   if (best.pv[0] === uci) return true;
   const line = lines.find((l) => l.pv[0] === uci);
   if (!line) return false;
-  return moverWin(best, color) - moverWin(line, color) <= 3;
+  return keepsAlmostAll(best, line, color);
 };
+
+// A move the engine didn't list can still be just as good: judge it on the
+// position after it (afterLine, the best line from there) against the best
+// line before. Both must come from the same engine at the same depth.
+export const keepsAlmostAll = (
+  best: LineEval | undefined,
+  afterLine: LineEval | undefined,
+  color: "w" | "b"
+): boolean =>
+  !!best &&
+  !!afterLine &&
+  moverWin(best, color) - moverWin(afterLine, color) <= 3;
 
 // ---- mistake tags --------------------------------------------------------------
 // What kind of slip a move was, from the same engine facts the coach talks
