@@ -387,3 +387,12 @@ export const formatUciPv = (fen: string, uciMoves: string[]): string[] => {
     return uci;
   });
 };
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+// True for a game that began from a set-up position (an endgame drill, a
+// puzzle), not the normal starting position.
+export const startsFromSetup = (game: Chess): boolean => {
+  const fen = game.getHeaders().FEN;
+  return !!fen && fen.trim() !== START_FEN;
+};

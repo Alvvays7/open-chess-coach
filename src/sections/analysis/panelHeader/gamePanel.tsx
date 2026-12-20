@@ -3,6 +3,20 @@ import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { useAtomValue } from "jotai";
 import { gameAtom } from "../states";
 
+// Lichess and Chess.com put the game's address in the Site tag: show the
+// site's name instead of a long link.
+const siteName = (site?: string) => {
+  if (!site || !/^https?:\/\//i.test(site)) return site;
+  try {
+    const host = new URL(site).hostname.replace(/^www\./, "");
+    if (host.endsWith("lichess.org")) return "Lichess";
+    if (host.endsWith("chess.com")) return "Chess.com";
+    return host;
+  } catch {
+    return undefined;
+  }
+};
+
 export default function GamePanel() {
   const { gameFromUrl } = useGameDatabase();
   const game = useAtomValue(gameAtom);
@@ -27,8 +41,9 @@ export default function GamePanel() {
   const clean = (v?: string | null) =>
     v && !/^\?+$/.test(v.replace(/[.?]/g, "?")) ? v : undefined;
   const year = clean(gameFromUrl?.date || gameHeaders.Date)?.slice(0, 4);
-  const site = clean(gameFromUrl?.site || gameHeaders.Site);
-  const details = [year, site, clean(result)].filter(Boolean).join(" · ");
+  const site = siteName(clean(gameFromUrl?.site || gameHeaders.Site));
+  const shownResult = result === "*" ? "unfinished" : clean(result);
+  const details = [year, site, shownResult].filter(Boolean).join(" · ");
 
   return (
     <Grid container direction="column" alignItems="center" size={12}>

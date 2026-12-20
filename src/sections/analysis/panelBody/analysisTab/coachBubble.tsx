@@ -12,7 +12,6 @@ import {
   isGoodRetry,
 } from "@/lib/commentary";
 import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
-import { shareOpenAtom } from "./shareGame";
 import { buildGameStory } from "@/lib/gameStory";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
@@ -90,7 +89,6 @@ export default function CoachBubble() {
   const { goToMove } = useChessActions(boardAtom);
   const setBoard = useSetAtom(boardAtom);
   const ai = useMoveExplanation();
-  const setShareOpen = useSetAtom(shareOpenAtom);
   const router = useRouter();
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
@@ -346,8 +344,7 @@ export default function CoachBubble() {
           "mdi:star-four-points-outline"
         )
       );
-    if (story)
-      actions.push(btn("Share", () => setShareOpen(true), "mdi:share-variant"));
+    // Sharing lives in the "Share this game" button below the scores.
   } else if (lastMove && !commentary) {
     mood = "thinking";
     text = "Let me look at this position…";

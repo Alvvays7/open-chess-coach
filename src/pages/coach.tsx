@@ -209,7 +209,7 @@ export default function CoachPage() {
           {!stats && (
             <Button
               component={NextLink}
-              href="/"
+              href={getStarted.href}
               variant="contained"
               size="small"
               sx={{ mt: 1.5 }}

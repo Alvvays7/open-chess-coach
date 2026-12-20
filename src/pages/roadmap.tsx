@@ -270,7 +270,7 @@ export default function RoadmapPage() {
             {!knowsStage && (
               <Button
                 component={NextLink}
-                href="/"
+                href={getStarted.href}
                 variant="outlined"
                 color="inherit"
                 size="small"

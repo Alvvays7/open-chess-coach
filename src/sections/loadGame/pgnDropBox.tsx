@@ -9,7 +9,13 @@ import {
 import { Icon } from "@iconify/react";
 import { Chess } from "chess.js";
 import { useState } from "react";
-import { firstGame, parseLink, readGameInput } from "@/lib/gameInput";
+import {
+  describeGame,
+  firstGame,
+  parseLink,
+  readGameInput,
+  splitGames,
+} from "@/lib/gameInput";
 
 interface Props {
   onGame: (game: Chess, whiteAtBottom?: boolean) => Promise<void> | void;
@@ -22,9 +28,17 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [fetching, setFetching] = useState(false);
+  // A file with several games: let the player pick which one.
+  const [choices, setChoices] = useState<string[]>([]);
 
-  const submit = async (text: string) => {
+  const submit = async (text: string, picked = false) => {
     setError("");
+    const games = splitGames(text);
+    if (!picked && games.length > 1) {
+      setChoices(games);
+      return;
+    }
+    setChoices([]);
     const link = parseLink(firstGame(text));
     setFetching(link?.site === "lichess");
     const res = await readGameInput(text);
@@ -104,6 +118,40 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
         />
 
         {error && <Alert severity="error">{error}</Alert>}
+
+        {choices.length > 1 && (
+          <Box>
+            <Typography fontSize="0.9rem" sx={{ mb: 1 }}>
+              This file has {choices.length} games. Pick the one to review:
+            </Typography>
+            <Stack
+              spacing={0.5}
+              sx={{
+                maxHeight: 260,
+                overflowY: "auto",
+                border: 1,
+                borderColor: "divider",
+                borderRadius: "10px",
+                p: 0.5,
+              }}
+            >
+              {choices.map((g, i) => (
+                <Button
+                  key={i}
+                  color="inherit"
+                  onClick={() => submit(g, true)}
+                  sx={{
+                    justifyContent: "flex-start",
+                    textTransform: "none",
+                    textAlign: "left",
+                  }}
+                >
+                  {describeGame(g, i + 1)}
+                </Button>
+              ))}
+            </Stack>
+          </Box>
+        )}
 
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
           <Button

@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 export interface GetStarted {
   connected: boolean;
   hint: string; // one sentence, ends with a full stop
-  cta: string; // button label; the button goes to the Review page ("/")
+  cta: string; // button label
+  href: string; // the Review page's username / recent games section
 }
 
 const build = (connected: boolean): GetStarted =>
@@ -15,11 +16,13 @@ const build = (connected: boolean): GetStarted =>
         connected,
         hint: 'Press "Review 10 games" on the Review page and I\'ll go through your recent games for you.',
         cta: "Review my recent games",
+        href: "/#my-games",
       }
     : {
         connected,
-        hint: "Add your Chess.com or Lichess username on the Review page and I'll review your recent games for you.",
+        hint: "Add your Chess.com or Lichess username on the Review page, then I can review your recent games in one go.",
         cta: "Add my username",
+        href: "/#my-games",
       };
 
 export const useGetStarted = (): GetStarted => {

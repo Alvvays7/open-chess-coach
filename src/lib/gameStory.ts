@@ -5,6 +5,7 @@ import { GameEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel } from "@/lib/gameReport";
 import { CoachMood, getMistakeTags, TAG_NAMES } from "@/lib/commentary";
+import { startsFromSetup } from "./chess";
 
 export interface GameStory {
   mood: CoachMood;
@@ -51,17 +52,20 @@ export const buildGameStory = (
           : `You played with ${acc}% accuracy.`
   );
 
-  // 2. Opening
-  const opening = [...gameEval.positions]
-    .reverse()
-    .find((p) => p.opening)
-    ?.opening?.split(":")[0];
-  const openingName = opening ? `the ${opening}` : "the opening";
-  lines.push(
-    report.phaseLoss.opening < 15
-      ? `You came out of ${openingName} in good shape.`
-      : `You lost ground early, in ${openingName}.`
-  );
+  // 2. Opening (not for a game started from a set-up position, such as an
+  // endgame drill: there was no opening)
+  if (!startsFromSetup(game)) {
+    const opening = [...gameEval.positions]
+      .reverse()
+      .find((p) => p.opening)
+      ?.opening?.split(":")[0];
+    const openingName = opening ? `the ${opening}` : "the opening";
+    lines.push(
+      report.phaseLoss.opening < 15
+        ? `You came out of ${openingName} in good shape.`
+        : `You lost ground early, in ${openingName}.`
+    );
+  }
 
   // 3. Turning point: the student's costliest move
   const worst = report.keyMoments[0];
