@@ -167,6 +167,25 @@ const playLine = (
   return { sans: sans.slice(0, quietAt), gain: quiet - start };
 };
 
+// Could the reply's capture already have been made before the move? Then the
+// move didn't hang the piece: it just didn't save it.
+const wasAlreadyHanging = (fenBefore: string, reply: Move): boolean => {
+  const parts = fenBefore.split(" ");
+  parts[1] = parts[1] === "w" ? "b" : "w"; // the other side to move
+  parts[3] = "-";
+  try {
+    const g = new Chess(parts.join(" "));
+    const mv = g.move({
+      from: reply.from,
+      to: reply.to,
+      promotion: reply.promotion,
+    });
+    return mv.captured === reply.captured;
+  } catch {
+    return false;
+  }
+};
+
 const materialName = (n: number) =>
   n >= 9
     ? "the queen"
@@ -199,8 +218,10 @@ const reasonFromLines = (
   if (!bestSan || !bestLine || !playedLine) return undefined;
   if (bestLine.gain - playedLine.gain < 1) return undefined;
   if (bestLine.gain >= 1 && playedLine.gain <= 0) {
-    const shown = bestLine.sans.slice(0, 5).join(" ");
-    return `${bestSan} wins ${materialName(bestLine.gain)}: ${shown}.`;
+    const won = materialName(bestLine.gain);
+    return you
+      ? `${bestSan} would have won ${won}.`
+      : `${S} could have won ${won} with ${bestSan}.`;
   }
   if (playedLine.gain <= -1 && bestLine.gain >= playedLine.gain + 1) {
     const replies = playedLine.sans.slice(1, 5).join(" ");
@@ -368,6 +389,32 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
   const fork = forkTargets(played.after, played.to as Square);
   const reply = playUci(played.after, m.lineAfter?.pv[0]);
 
+  // --- the game ends in a draw ------------------------------------------------
+  if (after.isStalemate()) {
+    const noMoves = `Stalemate! ${Other} ${you ? "has" : "have"} no legal moves and ${you ? "isn't" : "aren't"} in check, so the game is a draw.`;
+    if (winBefore >= 65) {
+      return {
+        mood: you ? "worried" : "happy",
+        text: `${noMoves} ${you ? "You were" : `${S} was`} winning here${
+          bestSan ? `: ${bestSan} would have kept the win` : ""
+        }${mateBefore && mateBefore > 0 ? `, with checkmate in ${mateBefore}` : ""}.`,
+      };
+    }
+    if (winBefore <= 35) {
+      return {
+        mood: you ? "excited" : "worried",
+        text: `${noMoves} ${you ? "A great save from a lost position." : `${S} escapes with a draw.`}`,
+      };
+    }
+    return { mood: "neutral", text: noMoves };
+  }
+  if (after.isInsufficientMaterial()) {
+    return {
+      mood: "neutral",
+      text: "Neither side has enough pieces left to checkmate, so the game is a draw.",
+    };
+  }
+
   // --- good moves -----------------------------------------------------------
   if (!cls || !ERROR_CLASSES.includes(cls)) {
     const parts: string[] = [];
@@ -499,7 +546,9 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     why =
       reply.to === played.to
         ? `The ${lost} on ${reply.to} can just be taken with ${reply.san}.`
-        : `It leaves ${P} ${lost} on ${reply.to} hanging. ${Other} can play ${reply.san}.`;
+        : wasAlreadyHanging(m.fenBefore, reply)
+          ? `It doesn't save ${P} ${lost} on ${reply.to}, which is still hanging: ${other} can play ${reply.san}.`
+          : `It leaves ${P} ${lost} on ${reply.to} hanging. ${Other} can play ${reply.san}.`;
   } else if (reply) {
     const replyFork = forkTargets(reply.after, reply.to as Square);
     if (replyFork.length >= 2) {
@@ -535,7 +584,7 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
 
   if (!why) {
     if (winBefore > 65 && winAfter < 55) {
-      why = `This lets the advantage slip. ${bestSan} kept it.`;
+      why = `This lets the advantage slip. ${bestSan} would have kept it.`;
     } else if (winBefore > 40 && winAfter < 25) {
       why = `Now ${you ? `${opp} is` : "you are"} clearly better. ${bestSan} was the move.`;
     } else if (bestSan) {
@@ -604,7 +653,7 @@ export const TAG_NAMES: Record<MistakeTag, string> = {
   "missed-material": "Missed winning material",
   "missed-fork": "Missed a fork",
   "threw-advantage": "Let a winning position slip",
-  "missed-quiet": "Missed a quiet strong move",
+  "missed-quiet": "Missed a strong quiet move",
 };
 
 export const getMistakeTags = (m: {

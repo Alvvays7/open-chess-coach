@@ -5,6 +5,7 @@ import { GameEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel } from "@/lib/gameReport";
 import { CoachMood, getMistakeTags, TAG_NAMES } from "@/lib/commentary";
+import { getLineWinPercentage } from "@/lib/engine/helpers/winPercentage";
 import { startsFromSetup } from "./chess";
 
 export interface GameStory {
@@ -41,15 +42,45 @@ export const buildGameStory = (
 
   const lines: string[] = [];
 
+  // How it ended, when the board says more than the result: stalemate (often
+  // a won game thrown away) or too few pieces left to mate.
+  const moves = game.history({ verbose: true });
+  const last = moves.at(-1);
+  const end = last ? new Chess(last.after) : undefined;
+  const opp = student === "w" ? "Black" : "White";
+  let stalemate: "threw" | "saved" | "plain" | undefined;
+  if (end?.isStalemate() && last) {
+    const before = gameEval.positions[moves.length - 1]?.lines[0];
+    let moverWin = 50;
+    try {
+      if (before) {
+        const w = getLineWinPercentage(before);
+        moverWin = last.color === "w" ? w : 100 - w;
+      }
+    } catch {
+      // no evaluation: treat it as level
+    }
+    stalemate =
+      moverWin < 65 ? "plain" : last.color === student ? "threw" : "saved";
+  }
+
   // 1. Result
   lines.push(
-    result === "win"
-      ? `You won with ${acc}% accuracy.`
-      : result === "loss"
-        ? `You lost this one, with ${acc}% accuracy.`
-        : result === "draw"
-          ? `A draw, with ${acc}% accuracy.`
-          : `You played with ${acc}% accuracy.`
+    stalemate === "threw"
+      ? `A draw by stalemate, with ${acc}% accuracy. You were winning, but your last move left ${opp} with no legal moves.`
+      : stalemate === "saved"
+        ? `A draw by stalemate, with ${acc}% accuracy. You were losing, but ${opp} left you with no legal moves.`
+        : stalemate === "plain"
+          ? `A draw by stalemate, with ${acc}% accuracy.`
+          : end?.isInsufficientMaterial()
+            ? `A draw, with ${acc}% accuracy: neither side had enough pieces left to checkmate.`
+            : result === "win"
+              ? `You won with ${acc}% accuracy.`
+              : result === "loss"
+                ? `You lost this one, with ${acc}% accuracy.`
+                : result === "draw"
+                  ? `A draw, with ${acc}% accuracy.`
+                  : `You played with ${acc}% accuracy.`
   );
 
   // 2. Opening (not for a game started from a set-up position, such as an
@@ -84,9 +115,11 @@ export const buildGameStory = (
     const tag = tags.find((t) => t !== "missed-quiet") ?? tags[0];
     const label = formatMoveLabel(worst);
     lines.push(
-      tag
-        ? `The turning point was ${label}, where you ${lower(TAG_NAMES[tag])}.`
-        : `The turning point was ${label}. ${worst.bestSan ?? "Another move"} was the move.`
+      tag === "missed-quiet" && worst.bestSan
+        ? `The turning point was ${label}, where ${worst.bestSan} was much stronger.`
+        : tag
+          ? `The turning point was ${label}, where you ${lower(TAG_NAMES[tag])}.`
+          : `The turning point was ${label}. ${worst.bestSan ?? "Another move"} was the move.`
     );
   } else {
     lines.push("No big mistakes this game. Nice and clean!");
@@ -115,26 +148,34 @@ export const buildGameStory = (
 
   const bigError = !!worst && worst.winLoss >= 20;
   const mood: CoachMood =
-    result === "win"
-      ? acc >= 85
+    stalemate === "threw"
+      ? "thinking"
+      : stalemate === "saved"
         ? "excited"
-        : "happy"
-      : result === "loss"
-        ? bigError
-          ? "worried"
-          : "thinking"
-        : "neutral";
+        : result === "win"
+          ? acc >= 85
+            ? "excited"
+            : "happy"
+          : result === "loss"
+            ? bigError
+              ? "worried"
+              : "thinking"
+            : "neutral";
 
   const title =
-    result === "win"
-      ? acc >= 85
-        ? "Great game!"
-        : "Nice win!"
-      : result === "loss"
-        ? "Tough one. Let's learn from it."
-        : result === "draw"
-          ? "A hard-fought draw."
-          : "Here's how the game went.";
+    stalemate === "threw"
+      ? "So close: stalemate!"
+      : stalemate === "saved"
+        ? "Saved by stalemate!"
+        : result === "win"
+          ? acc >= 85
+            ? "Great game!"
+            : "Nice win!"
+          : result === "loss"
+            ? "Tough one. Let's learn from it."
+            : result === "draw"
+              ? "A hard-fought draw."
+              : "Here's how the game went.";
 
   return { mood, title, lines, turningPly };
 };

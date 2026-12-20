@@ -292,6 +292,61 @@ export const getIsPieceSacrifice = (
   return materialDiffPlayerRelative < 0;
 };
 
+// A piece left for the taking: after the move, the opponent can win one of
+// the mover's pieces outright (it's undefended, or the taker is worth less).
+// The engine's best reply may decline it because taking loses, like Fischer's
+// 17...Be6 leaving the queen on b6, so the line alone doesn't show the
+// sacrifice. Trades (the move itself took as much) don't count.
+const OFFER_VALUE: Record<PieceSymbol, number> = {
+  p: 1,
+  n: 3,
+  b: 3,
+  r: 5,
+  q: 9,
+  k: 0,
+};
+export const getIsPieceOffered = (fen: string, playedMove: string): boolean => {
+  let game: Chess;
+  let played;
+  try {
+    game = new Chess(fen);
+    played = game.move(uciMoveParams(playedMove));
+  } catch {
+    return false;
+  }
+  if (game.isGameOver()) return false;
+  const tookValue = played.captured ? OFFER_VALUE[played.captured] : 0;
+
+  for (const capture of game.moves({ verbose: true })) {
+    if (!capture.captured) continue;
+    const value = OFFER_VALUE[capture.captured];
+    if (value < 3 || value - tookValue < 2) continue;
+    const after = new Chess(game.fen());
+    try {
+      after.move({
+        from: capture.from,
+        to: capture.to,
+        promotion: capture.promotion,
+      });
+    } catch {
+      continue;
+    }
+    // What the mover can take straight back. If it's about as much (the
+    // rook was attacked, but taking it lets the mover take one too), it's a
+    // trade, not a sacrifice.
+    const replies = after.moves({ verbose: true });
+    const retake = replies.some((m) => m.to === capture.to && !!m.captured);
+    const taker = OFFER_VALUE[capture.piece] || 0;
+    if (taker >= value && retake) continue; // not won: it's defended
+    const back = Math.max(
+      0,
+      ...replies.map((m) => (m.captured ? OFFER_VALUE[m.captured] : 0))
+    );
+    if (back + 2 <= value) return true;
+  }
+  return false;
+};
+
 export const getMaterialDifference = (fen: string): number => {
   const game = new Chess(fen);
   const board = game.board().flat();

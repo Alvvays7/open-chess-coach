@@ -5,7 +5,11 @@ import {
 } from "./winPercentage";
 import { MoveClassification } from "@/types/enums";
 import { openings } from "@/data/openings";
-import { getIsPieceSacrifice, isSimplePieceRecapture } from "@/lib/chess";
+import {
+  getIsPieceOffered,
+  getIsPieceSacrifice,
+  isSimplePieceRecapture,
+} from "@/lib/chess";
 
 export const getMovesClassification = (
   rawPositions: PositionEval[],
@@ -155,7 +159,8 @@ const isSplendidMove = (
     playedMove,
     bestLinePvToPlay
   );
-  if (!isPieceSacrifice) return false;
+  // Or a piece left for the taking that the opponent had better not take.
+  if (!isPieceSacrifice && !getIsPieceOffered(fen, playedMove)) return false;
 
   if (
     isLosingOrAlternateCompletelyWinning(
