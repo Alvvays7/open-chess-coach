@@ -4,6 +4,7 @@ import PgnDropBox from "@/sections/loadGame/pgnDropBox";
 import MyGames from "@/sections/loadGame/myGames";
 import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
 import { getGameFromPgn } from "@/lib/chess";
+import CoachPreview from "./coachPreview";
 
 const EXAMPLE_PGN = `[Event "Paris Opera"]
 [Date "1858.??.??"]
@@ -54,7 +55,7 @@ export default function Hero() {
         color="text.secondary"
         sx={{
           mt: 2,
-          mb: 4,
+          mb: 3,
           fontSize: { xs: "1rem", md: "1.1rem" },
           textAlign: "center",
           maxWidth: 520,
@@ -62,10 +63,14 @@ export default function Hero() {
           textWrap: "balance",
         }}
       >
-        Pick one of your games or paste one, and get a free review: your
-        accuracy, your biggest mistakes, and what to play instead. Stockfish
-        runs right in your browser.
+        Pick one of your games or paste one, and a coach walks you through it:
+        your accuracy, your biggest mistakes, and what to play instead.
+        Stockfish runs right in your browser.
       </Typography>
+
+      <Box sx={{ width: "100%", maxWidth: 600, mb: 4 }}>
+        <CoachPreview onTry={() => loadPgn(getGameFromPgn(EXAMPLE_PGN))} />
+      </Box>
 
       <Stack gap={2} alignItems="center" sx={{ width: "100%", maxWidth: 600 }}>
         <MyGames
