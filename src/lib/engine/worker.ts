@@ -7,43 +7,73 @@ export const getEngineWorker = (enginePath: string): EngineWorker => {
 
   const worker = new window.Worker(asset(enginePath));
 
-  let searching = false;
-  let idleWaiters: (() => void)[] = [];
-  const settle = () => {
-    searching = false;
-    const waiters = idleWaiters;
-    idleWaiters = [];
-    waiters.forEach((resolve) => resolve());
+  interface Exchange {
+    commands: string[];
+    finalMessage: string;
+    onNewMessage?: (messages: string[]) => void;
+    resolve: (messages: string[]) => void;
+    messages: string[];
+    isSearch: boolean;
+    abandoned: boolean;
+  }
+  let current: Exchange | null = null;
+  const pending: Exchange[] = [];
+
+  const startNext = () => {
+    if (current) return;
+    const next = pending.shift();
+    if (!next) return;
+    current = next;
+    for (const command of next.commands) worker.postMessage(command);
   };
 
   const engineWorker: EngineWorker = {
     isReady: false,
-    uci: (command: string) => {
-      if (command.startsWith("go")) searching = true;
-      worker.postMessage(command);
+    uci: (command: string) => worker.postMessage(command),
+    send: (commands, finalMessage, onNewMessage) =>
+      new Promise((resolve) => {
+        pending.push({
+          commands,
+          finalMessage,
+          onNewMessage,
+          resolve,
+          messages: [],
+          isSearch: commands.some((c) => c.startsWith("go")),
+          abandoned: false,
+        });
+        startNext();
+      }),
+    abandonSearch: () => {
+      if (!current?.isSearch || current.abandoned) return;
+      current.abandoned = true;
+      worker.postMessage("stop");
     },
-    listen: () => null,
     terminate: () => {
-      settle();
+      current = null;
+      pending.length = 0;
       worker.terminate();
-    },
-    waitIdle: () => {
-      if (!searching) return Promise.resolve();
-      return new Promise((resolve) => {
-        if (!idleWaiters.length) worker.postMessage("stop");
-        idleWaiters.push(resolve);
-      });
     },
   };
 
   worker.onmessage = (event) => {
-    if (typeof event.data === "string" && event.data.startsWith("bestmove")) {
-      settle();
+    const data = String(event.data);
+    const ex = current;
+    if (!ex) return;
+    if (!ex.abandoned) {
+      ex.messages.push(data);
+      ex.onNewMessage?.(ex.messages);
     }
-    engineWorker.listen(event.data);
+    if (data.startsWith(ex.finalMessage)) {
+      current = null;
+      if (!ex.abandoned) ex.resolve(ex.messages);
+      startNext();
+    }
   };
-  // A crashed worker sends nothing more: don't leave anyone waiting on it.
-  worker.addEventListener("error", settle);
+  // A crashed worker sends nothing more: drop what it was doing.
+  worker.addEventListener("error", () => {
+    current = null;
+    pending.length = 0;
+  });
 
   return engineWorker;
 };
@@ -53,25 +83,7 @@ export const sendCommandsToWorker = (
   commands: string[],
   finalMessage: string,
   onNewMessage?: (messages: string[]) => void
-): Promise<string[]> => {
-  return new Promise((resolve) => {
-    const messages: string[] = [];
-
-    worker.listen = (data) => {
-      messages.push(data);
-      onNewMessage?.(messages);
-
-      if (data.startsWith(finalMessage)) {
-        worker.listen = () => null;
-        resolve(messages);
-      }
-    };
-
-    for (const command of commands) {
-      worker.uci(command);
-    }
-  });
-};
+): Promise<string[]> => worker.send(commands, finalMessage, onNewMessage);
 
 export const getRecommendedWorkersNb = (): number => {
   const maxWorkersNbFromThreads = Math.max(

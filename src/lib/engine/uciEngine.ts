@@ -17,19 +17,14 @@ import { computeEstimatedElo } from "./helpers/estimateElo";
 import { EngineWorker, WorkerJob } from "@/types/engine";
 import { getEngineWorker, sendCommandsToWorker } from "./worker";
 
-// Run a job on a worker. A worker can be marked free while a search it was
-// told to stop is still finishing; a new position sent into a running search
-// crashes Stockfish, and the old search's "bestmove" would end the new job
-// early. So every job waits until the worker's last search has ended.
-const runJob = async (
+// Run a job on a worker (the worker runs its exchanges one at a time).
+const runJob = (
   worker: EngineWorker,
   commands: string[],
   finalMessage: string,
   onNewMessage?: (messages: string[]) => void
-): Promise<string[]> => {
-  await worker.waitIdle();
-  return sendCommandsToWorker(worker, commands, finalMessage, onNewMessage);
-};
+): Promise<string[]> =>
+  sendCommandsToWorker(worker, commands, finalMessage, onNewMessage);
 import { logMessageIfLocalhost } from "../helpers";
 
 // Re-check of moves first labeled mistake or blunder: a little deeper, but
@@ -192,7 +187,7 @@ export class UciEngine {
     this.workerQueue = [];
 
     for (const worker of this.workers) {
-      worker.listen = () => null;
+      worker.abandonSearch();
     }
 
     for (const job of abandonedJobs) {
