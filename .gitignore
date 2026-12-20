@@ -24,3 +24,6 @@ cdk.context.json
 
 # graphify code graph (local, regenerate with: graphify update src)
 graphify-out/
+
+# local Claude Code settings
+.claude/

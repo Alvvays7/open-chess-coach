@@ -52,6 +52,9 @@ type CoachMode =
       result?: "wrong" | "correct";
       tries: number;
       answerSan?: string;
+      // Punish it: find the best reply to the opponent's mistake, instead of
+      // a better version of your own move.
+      punish?: boolean;
     }
   | { kind: "best"; idx: number; bestSan: string; line: string };
 
@@ -195,17 +198,30 @@ export default function CoachBubble() {
     goToMove(idx - 1, game);
   };
 
+  // Punish it: the opponent just erred; find the best reply on the board.
+  const startPunish = () => {
+    if (!lastMove || idx === undefined) return;
+    setMode({
+      kind: "retry",
+      idx: idx + 1,
+      fenBefore: lastMove.after,
+      color: student,
+      tries: 0,
+      punish: true,
+    });
+    setShowArrow(false);
+  };
+
   const showBest = (fromIdx: number) => {
     const before = gameEval?.positions[fromIdx - 1];
-    const fen = gameMoves[fromIdx - 1]?.before;
     const best = before?.lines[0];
-    if (!best?.pv.length || !fen) return;
-    const toSan = moveLineUciToSan(fen);
-    const sans = best.pv.slice(0, 5).map(toSan);
+    if (!best?.pv.length) return;
     // rebuild the board at the position before the move, then play the best move
     const next = new Chess();
     next.loadPgn(game.pgn());
     while (next.history().length > fromIdx - 1) next.undo();
+    const toSan = moveLineUciToSan(next.fen());
+    const sans = best.pv.slice(0, 5).map(toSan);
     let played: Move | null = null;
     try {
       played = next.move(uciMoveParams(best.pv[0]));
@@ -257,13 +273,35 @@ export default function CoachBubble() {
   } else if (mode.kind === "retry") {
     const who =
       mode.color === student ? "you" : mode.color === "w" ? "White" : "Black";
+    const backTo = Math.min(
+      mode.punish ? mode.idx - 1 : mode.idx,
+      gameMoves.length
+    );
     if (mode.result === "correct") {
       mood = "excited";
-      title = "Nice, you found it!";
-      text = `${mode.answerSan} is a strong move here.`;
+      title = mode.punish ? "You punished it!" : "Nice, you found it!";
+      text = mode.punish
+        ? `${mode.answerSan} makes the most of ${student === "w" ? "Black" : "White"}'s mistake.`
+        : `${mode.answerSan} is a strong move here.`;
       actions.push(
-        btn("Continue", () => goTo(mode.idx), "mdi:arrow-right", true)
+        btn(
+          "Continue",
+          () => goTo(Math.min(mode.idx, gameMoves.length)),
+          "mdi:arrow-right",
+          true
+        )
       );
+    } else if (mode.punish) {
+      mood = mode.result === "wrong" ? "thinking" : "happy";
+      title =
+        mode.result === "wrong"
+          ? "Not quite. Try again."
+          : "Your turn: punish it";
+      text = `${student === "w" ? "Black" : "White"} just slipped. Find the strongest reply for ${student === "w" ? "White" : "Black"} and play it on the board.`;
+      actions.push(
+        btn("Show answer", () => showBest(mode.idx), "mdi:lightbulb-on-outline")
+      );
+      actions.push(btn("Back to game", () => goTo(backTo), "mdi:undo"));
     } else {
       mood = mode.result === "wrong" ? "thinking" : "neutral";
       title = mode.result === "wrong" ? "Not quite. Try again." : "Your turn";
@@ -277,7 +315,14 @@ export default function CoachBubble() {
     mood = "happy";
     title = `${mode.bestSan} was the best move.`;
     text = mode.line ? `The engine continues ${mode.line}.` : null;
-    actions.push(btn("Back to game", () => goTo(mode.idx), "mdi:undo", true));
+    actions.push(
+      btn(
+        "Back to game",
+        () => goTo(Math.min(mode.idx, gameMoves.length)),
+        "mdi:undo",
+        true
+      )
+    );
   } else if (boardMoves.length === 0) {
     mood = story?.mood ?? "happy";
     title = story?.title ?? "Ready when you are!";
@@ -322,10 +367,23 @@ export default function CoachBubble() {
         )
       );
     } else {
-      if (isError && bestUci) {
+      const mine = lastMove.color === student;
+      if (isError && bestUci && mine) {
         actions.push(btn("Retry", startRetry, "mdi:refresh", true));
         actions.push(
           btn("Best move", () => showBest(idx), "mdi:lightbulb-on-outline")
+        );
+      }
+      const theirBigError =
+        !mine &&
+        (cls === MoveClassification.Mistake ||
+          cls === MoveClassification.Blunder) &&
+        !!gameEval?.positions[idx]?.lines[0]?.pv.length &&
+        !new Chess(lastMove.after).isGameOver();
+      if (theirBigError) {
+        actions.push(btn("Punish it", startPunish, "mdi:sword", true));
+        actions.push(
+          btn("Best reply", () => showBest(idx + 1), "mdi:lightbulb-on-outline")
         );
       }
       if (
