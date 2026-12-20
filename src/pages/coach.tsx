@@ -102,6 +102,11 @@ export default function CoachPage() {
   const getStarted = useGetStarted();
   const router = useRouter();
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
+  // The plan is written by an AI: say so before the button, not after.
+  const [aiReady, setAiReady] = useState(true);
+  useEffect(() => {
+    setAiReady(isAiConfigured(loadAiSettings()));
+  }, []);
   const [plan, setPlan] = useState<CoachPlan | null>(null);
   const [goal, setGoal] = useState<string>("");
   const [rating, setRating] = useState<string>("");
@@ -332,29 +337,41 @@ export default function CoachPage() {
                 placeholder="e.g. 1500"
                 sx={{ width: 160 }}
               />
-              <Button
-                variant="contained"
-                onClick={handlePlan}
-                disabled={status.kind === "loading"}
-                startIcon={
-                  status.kind === "loading" ? (
-                    <CircularProgress size={16} />
-                  ) : (
-                    <Icon icon="mdi:robot-outline" />
-                  )
-                }
-              >
-                {plan ? "Make a new plan" : "Make my plan"}
-              </Button>
+              {aiReady ? (
+                <Button
+                  variant="contained"
+                  onClick={handlePlan}
+                  disabled={status.kind === "loading"}
+                  startIcon={
+                    status.kind === "loading" ? (
+                      <CircularProgress size={16} />
+                    ) : (
+                      <Icon icon="mdi:robot-outline" />
+                    )
+                  }
+                >
+                  {plan ? "Make a new plan" : "Make my plan"}
+                </Button>
+              ) : (
+                <Button
+                  variant="outlined"
+                  component={NextLink}
+                  href="/ai-settings"
+                  startIcon={<Icon icon="mdi:robot-outline" />}
+                >
+                  Set up AI
+                </Button>
+              )}
             </Stack>
 
-            {status.kind === "no-ai" && (
+            {(!aiReady || status.kind === "no-ai") && (
               <Alert severity="info" sx={{ mb: 2 }}>
-                Connect an AI first in{" "}
+                An AI writes this plan from your games. Connect one in{" "}
                 <Link component={NextLink} href="/ai-settings">
-                  AI Coach Settings
-                </Link>
-                .
+                  AI settings
+                </Link>{" "}
+                first: free options exist. Everything else on this page works
+                without one.
               </Alert>
             )}
             {status.kind === "error" && (

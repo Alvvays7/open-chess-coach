@@ -197,7 +197,7 @@ export default function GameSummary() {
               <Alert severity="info" sx={{ mt: 1 }}>
                 Connect an AI first in{" "}
                 <Link component={NextLink} href="/ai-settings">
-                  AI Coach Settings
+                  AI settings
                 </Link>
                 . The key moments above work without one.
               </Alert>

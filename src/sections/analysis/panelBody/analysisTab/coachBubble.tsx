@@ -71,7 +71,8 @@ type CoachMode =
   | {
       // An engine line played out on the board, one move at a time.
       kind: "line";
-      idx: number; // game ply to come back to
+      idx: number; // the game ply the line is about
+      returnTo?: number; // the ply Back to game returns to, if not idx
       startPly: number; // game moves on the board before the line starts
       purpose: LinePurpose;
       moves: string[]; // UCI
@@ -365,9 +366,14 @@ export default function CoachBubble() {
   };
 
   // The best move at a game ply, played out on the board with what follows.
-  const showBest = (fromIdx: number) => {
+  // returnTo: where Back to game goes (default: the move at fromIdx).
+  const showBest = (fromIdx: number, returnTo?: number) => {
     const best = gameEval?.positions[fromIdx - 1]?.lines[0];
-    const before = gameMoves[fromIdx - 1]?.before;
+    // The position before ply fromIdx. Past the game's last move (the best
+    // reply to a final blunder), it's the position the game ended in.
+    const before =
+      gameMoves[fromIdx - 1]?.before ??
+      (fromIdx - 1 === gameMoves.length ? gameMoves.at(-1)?.after : undefined);
     if (!best?.pv.length || !before) return;
     const first = buildLine(before, best.pv, 1)[0];
     if (!first) return;
@@ -383,6 +389,7 @@ export default function CoachBubble() {
         : `${first.san} was ${first.color === "w" ? "White" : "Black"}'s best move.`,
       intro: "Watch the line the engine expected.",
       studentDefends: false,
+      returnTo,
     });
   };
 
@@ -494,7 +501,11 @@ export default function CoachBubble() {
           : "Your turn: punish it";
       text = `${student === "w" ? "Black" : "White"} just slipped. Find the strongest reply for ${student === "w" ? "White" : "Black"} and play it on the board.`;
       actions.push(
-        btn("Show answer", () => showBest(mode.idx), "mdi:lightbulb-on-outline")
+        btn(
+          "Show answer",
+          () => showBest(mode.idx, backTo),
+          "mdi:lightbulb-on-outline"
+        )
       );
       actions.push(btn("Back to game", () => goTo(backTo), "mdi:undo"));
     } else {
@@ -507,7 +518,8 @@ export default function CoachBubble() {
       actions.push(btn("Back to game", () => goTo(mode.idx), "mdi:undo"));
     }
   } else if (mode.kind === "line" && line) {
-    const back = () => goTo(Math.min(mode.idx, gameMoves.length));
+    const back = () =>
+      goTo(Math.min(mode.returnTo ?? mode.idx, gameMoves.length));
     if (line.exploring) {
       mood = "thinking";
       title = "You're exploring";
@@ -636,7 +648,11 @@ export default function CoachBubble() {
       if (theirBigError) {
         actions.push(btn("Punish it", startPunish, "mdi:sword", true));
         actions.push(
-          btn("Best reply", () => showBest(idx + 1), "mdi:lightbulb-on-outline")
+          btn(
+            "Best reply",
+            () => showBest(idx + 1, idx),
+            "mdi:lightbulb-on-outline"
+          )
         );
       }
       const shownWhy = !!(isError && bestUci && mine);
