@@ -157,17 +157,19 @@ export function openingsCoachSays(groups: OpeningGroup[]): {
   const worst = [...solid]
     .filter((g) => g !== best)
     .sort((a, b) => a.score - b.score || b.errors.length - a.errors.length)[0];
-  const side = (g: OpeningGroup) => (g.color === "w" ? "as White" : "as Black");
+  // "with the Italian Game as White", "against the Sicilian Defense as White".
+  const theirs = (g: OpeningGroup) =>
+    g.color === "w"
+      ? /Defen[cs]e/.test(g.family)
+      : !/Defen[cs]e|Declined|Accepted|Countergambit/.test(g.family);
+  const phrase = (g: OpeningGroup) =>
+    `${theirs(g) ? "against" : "with"} the ${g.family} as ${g.color === "w" ? "White" : "Black"}`;
 
   if (best && best.score > 50) {
-    lines.push(
-      `Your best opening is the ${best.family} ${side(best)}: you score ${best.score}%.`
-    );
+    lines.push(`You do best ${phrase(best)}: you score ${best.score}%.`);
   }
   if (worst && worst.score < 50) {
-    lines.push(
-      `The ${worst.family} ${side(worst)} is costing you points (${worst.score}%).`
-    );
+    lines.push(`You lose the most points ${phrase(worst)} (${worst.score}%).`);
   }
   const slipGroup =
     groups.find((g) => g.slip && g.slip.count >= 2) ??
