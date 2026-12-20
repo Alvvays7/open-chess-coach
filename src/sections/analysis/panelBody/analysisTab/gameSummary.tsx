@@ -167,7 +167,7 @@ export default function GameSummary() {
           {/* Which side you played is set once, in the "Your game?" bar. */}
 
           <Typography variant="subtitle2" gutterBottom>
-            Your key moments
+            Your mistakes to learn from
           </Typography>
           {report.keyMoments.length ? (
             <List dense disablePadding>
