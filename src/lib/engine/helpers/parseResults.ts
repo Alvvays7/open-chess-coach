@@ -1,5 +1,28 @@
 import { formatUciPv } from "@/lib/chess";
 import { LineEval, PositionEval } from "@/types/eval";
+import { Chess } from "chess.js";
+
+// A worker that was stopped mid-search can still send a few lines about the
+// old position into the next job. Only moves that are legal here belong to
+// this position; the rest are dropped.
+const legalMovesCache = new Map<string, Set<string>>();
+const getLegalUciMoves = (fen: string): Set<string> => {
+  const cached = legalMovesCache.get(fen);
+  if (cached) return cached;
+  let moves = new Set<string>();
+  try {
+    moves = new Set(
+      new Chess(fen)
+        .moves({ verbose: true })
+        .map((m) => m.from + m.to + (m.promotion ?? ""))
+    );
+  } catch {
+    // An unreadable FEN: keep the set empty, so nothing is trusted.
+  }
+  if (legalMovesCache.size > 200) legalMovesCache.clear();
+  legalMovesCache.set(fen, moves);
+  return moves;
+};
 
 export const parseEvaluationResults = (
   results: string[],
@@ -9,11 +32,12 @@ export const parseEvaluationResults = (
     lines: [],
   };
   const tempResults: Record<string, LineEval> = {};
+  const legal = getLegalUciMoves(fen);
 
   for (const result of results) {
     if (result.startsWith("bestmove")) {
       const bestMove = getResultProperty(result, "bestmove");
-      if (bestMove) {
+      if (bestMove && legal.has(formatUciPv(fen, [bestMove])[0])) {
         parsedResults.bestMove = bestMove;
       }
     }
@@ -23,6 +47,7 @@ export const parseEvaluationResults = (
       const multiPv = getResultProperty(result, "multipv");
       const depth = getResultProperty(result, "depth");
       if (!pv || !multiPv || !depth) continue;
+      if (!legal.has(pv[0])) continue;
 
       if (
         tempResults[multiPv] &&

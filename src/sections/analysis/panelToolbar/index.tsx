@@ -44,8 +44,15 @@ export default function PanelToolBar() {
         direction="row"
         justifyContent={{ xs: "space-around", md: "center" }}
         alignItems="center"
-        gap={{ xs: undefined, md: 3 }}
+        gap={{ xs: undefined, md: 0.5, xl: 3 }}
         width="100%"
+        // Seven buttons at full padding are wider than the panel at common
+        // window sizes, which hid Flip board and Save off its edges.
+        sx={{
+          "& .MuiIconButton-root": {
+            paddingX: { sm: "clamp(10px, 1.3vw, 20px)" },
+          },
+        }}
       >
         {isSmOrGreater && <FlipBoardButton />}
 

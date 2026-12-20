@@ -7,16 +7,43 @@ export const getEngineWorker = (enginePath: string): EngineWorker => {
 
   const worker = new window.Worker(asset(enginePath));
 
+  let searching = false;
+  let idleWaiters: (() => void)[] = [];
+  const settle = () => {
+    searching = false;
+    const waiters = idleWaiters;
+    idleWaiters = [];
+    waiters.forEach((resolve) => resolve());
+  };
+
   const engineWorker: EngineWorker = {
     isReady: false,
-    uci: (command: string) => worker.postMessage(command),
+    uci: (command: string) => {
+      if (command.startsWith("go")) searching = true;
+      worker.postMessage(command);
+    },
     listen: () => null,
-    terminate: () => worker.terminate(),
+    terminate: () => {
+      settle();
+      worker.terminate();
+    },
+    waitIdle: () => {
+      if (!searching) return Promise.resolve();
+      return new Promise((resolve) => {
+        if (!idleWaiters.length) worker.postMessage("stop");
+        idleWaiters.push(resolve);
+      });
+    },
   };
 
   worker.onmessage = (event) => {
+    if (typeof event.data === "string" && event.data.startsWith("bestmove")) {
+      settle();
+    }
     engineWorker.listen(event.data);
   };
+  // A crashed worker sends nothing more: don't leave anyone waiting on it.
+  worker.addEventListener("error", settle);
 
   return engineWorker;
 };
