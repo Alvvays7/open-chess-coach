@@ -1,3 +1,4 @@
+import { useGetStarted } from "@/hooks/useGetStarted";
 import { APP_NAME } from "@/branding";
 import CoachText from "@/components/coachText";
 import CoachAvatar from "@/components/coachAvatar";
@@ -63,13 +64,14 @@ const PHASE_TIPS: Record<Phase, string> = {
 
 // What the coach says at the top of the page, built from the saved games.
 const coachSays = (
-  stats: CoachStats | null
+  stats: CoachStats | null,
+  startHint: string
 ): { mood: CoachMood; title: string; text: string } => {
   if (!stats) {
     return {
       mood: "happy",
       title: "Hi! I'm your coach.",
-      text: "Review one of your games and tap \"I'm …\" under the score to add it here. I'll learn where you lose points and help you fix it.",
+      text: `${startHint} Then I'll show you where you lose points and how to fix it.`,
     };
   }
   const pct = Math.round(stats.phaseShare[stats.weakestPhase] * 100);
@@ -86,6 +88,7 @@ const coachSays = (
 };
 
 export default function CoachPage() {
+  const getStarted = useGetStarted();
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
   const [plan, setPlan] = useState<CoachPlan | null>(null);
   const [goal, setGoal] = useState<string>("");
@@ -175,7 +178,7 @@ export default function CoachPage() {
     }
   };
 
-  const says = coachSays(stats);
+  const says = coachSays(stats, getStarted.hint);
 
   return (
     <Box sx={{ maxWidth: 960, mx: "auto", px: 2, pb: 8 }}>
@@ -209,12 +212,13 @@ export default function CoachPage() {
               size="small"
               sx={{ mt: 1.5 }}
             >
-              Review a game
+              {getStarted.cta}
             </Button>
           )}
           <Typography color="text.secondary" fontSize="0.8rem" mt={1.25}>
-            Only games you mark as yours count. Everything stays on this device.
-            See the big picture on the{" "}
+            Only your own games count: ones played under your usernames, or ones
+            you add from a review. Everything stays on this device. See the big
+            picture on the{" "}
             <Link component={NextLink} href="/roadmap" color="inherit">
               500 → 2000 roadmap
             </Link>

@@ -1,3 +1,4 @@
+import { useGetStarted } from "@/hooks/useGetStarted";
 import { APP_NAME } from "@/branding";
 import CoachAvatar from "@/components/coachAvatar";
 import { PageTitle } from "@/components/pageTitle";
@@ -141,6 +142,7 @@ function OpeningCard({ g }: { g: OpeningGroup }) {
 }
 
 export default function OpeningsPage() {
+  const getStarted = useGetStarted();
   const [groups, setGroups] = useState<OpeningGroup[] | null>(null);
 
   useEffect(() => {
@@ -207,7 +209,9 @@ export default function OpeningsPage() {
             {says.title}
           </Typography>
           <Typography color="text.secondary" fontSize="0.95rem">
-            {says.lines.join(" ")}
+            {groups.length === 0
+              ? `I'll show which openings win you games and where you go wrong in them. ${getStarted.hint}`
+              : says.lines.join(" ")}
           </Typography>
           <Stack direction="row" gap={1} mt={1.5} flexWrap="wrap">
             {groups.length === 0 ? (
@@ -217,7 +221,7 @@ export default function OpeningsPage() {
                 variant="contained"
                 size="small"
               >
-                Review a game
+                {getStarted.cta}
               </Button>
             ) : (
               <Button
