@@ -11,7 +11,9 @@ import {
   ERROR_CLASSES,
   getCommentary,
   isGoodRetry,
+  keepsAlmostAll,
 } from "@/lib/commentary";
+import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
 import { isTypingOrShortcut } from "@/lib/helpers";
 import { CLASSIFICATION_COLORS } from "@/constants";
 import { buildGameStory } from "@/lib/gameStory";
@@ -61,9 +63,12 @@ type CoachMode =
       idx: number; // ply of the move being retried
       fenBefore: string;
       color: "w" | "b";
-      result?: "wrong" | "correct";
+      // checking: the move isn't one the engine listed, so it is being
+      // evaluated before the coach says whether it works.
+      result?: "wrong" | "correct" | "checking";
       tries: number;
       answerSan?: string;
+      bestSan?: string; // the engine's first choice, when the answer wasn't it
       // Punish it: find the best reply to the opponent's mistake, instead of
       // a better version of your own move.
       punish?: boolean;
@@ -290,17 +295,71 @@ export default function CoachBubble() {
       return undefined;
 
     const lines = gameEval?.positions[target - 1]?.lines ?? [];
-    if (isGoodRetry(toUci(last), lines, mode.color)) {
-      setMode({ ...mode, result: "correct", answerSan: last.san });
+    const uci = toUci(last);
+    const best = lines[0];
+    const correct = () => {
+      setMode({
+        ...mode,
+        result: "correct",
+        answerSan: last.san,
+        bestSan:
+          best?.pv[0] && best.pv[0] !== uci
+            ? moveLineUciToSan(mode.fenBefore)(best.pv[0])
+            : undefined,
+      });
       setShowArrow(true);
-      return undefined;
-    } else {
+    };
+    const wrong = () =>
       setMode({ ...mode, result: "wrong", tries: mode.tries + 1 });
-      const t = setTimeout(() => goToMove(target - 1, game), 650);
-      return () => clearTimeout(t);
-    }
+    if (board.isCheckmate() || isGoodRetry(uci, lines, mode.color)) correct();
+    else if (lines.some((l) => l.pv[0] === uci)) wrong();
+    else if (board.isDraw()) {
+      // A draw is worth 0: right only if the position was no better than that.
+      const draw = { pv: [], depth: 0, multiPv: 1, cp: 0 };
+      if (keepsAlmostAll(best, draw, mode.color)) correct();
+      else wrong();
+    } else setMode({ ...mode, result: "checking" });
+    return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board]);
+
+  // A move the engine didn't list: judge it once its own evaluation is in.
+  useEffect(() => {
+    if (mode.kind !== "retry" || mode.result !== "checking") return;
+    const last = boardMoves.at(-1);
+    if (
+      boardMoves.length !== mode.idx ||
+      !last ||
+      last.before !== mode.fenBefore ||
+      position.lastMove?.after !== last.after
+    )
+      return;
+    const after = position.eval;
+    // moveClassification is only set on the finished evaluation.
+    if (!after?.moveClassification || !after.lines.length) return;
+    const best = gameEval?.positions[mode.idx - 1]?.lines[0];
+    if (keepsAlmostAll(best, after.lines[0], mode.color)) {
+      setMode({
+        ...mode,
+        result: "correct",
+        answerSan: last.san,
+        bestSan: best?.pv[0]
+          ? moveLineUciToSan(mode.fenBefore)(best.pv[0])
+          : undefined,
+      });
+      setShowArrow(true);
+    } else setMode({ ...mode, result: "wrong", tries: mode.tries + 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [position, mode]);
+
+  // A wrong try: put the position back so the student can try again.
+  useEffect(() => {
+    if (mode.kind !== "retry" || mode.result !== "wrong") return;
+    if (boardMoves.length !== mode.idx) return;
+    const t = setTimeout(() => goToMove(mode.idx - 1, game), 650);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, board]);
 
   // ---- what the coach says ----------------------------------------------------
   const lastMove = position.lastMove;
@@ -367,6 +426,24 @@ export default function CoachBubble() {
 
   // The best move at a game ply, played out on the board with what follows.
   // returnTo: where Back to game goes (default: the move at fromIdx).
+  // While exploring: take back the last move, and play another in its place.
+  const replaceLastMove = (uci?: string) => {
+    const g = new Chess();
+    g.loadPgn(board.pgn());
+    const undone = g.undo();
+    if (!undone) return;
+    let sound: Move = undone;
+    if (uci) {
+      try {
+        sound = g.move(uciMoveParams(uci));
+      } catch {
+        return;
+      }
+    }
+    playSoundFromMove(sound);
+    setBoard(g);
+  };
+
   const showBest = (fromIdx: number, returnTo?: number) => {
     const best = gameEval?.positions[fromIdx - 1]?.lines[0];
     // The position before ply fromIdx. Past the game's last move (the best
@@ -482,9 +559,11 @@ export default function CoachBubble() {
     if (mode.result === "correct") {
       mood = "excited";
       title = mode.punish ? "You punished it!" : "Nice, you found it!";
-      text = mode.punish
-        ? `${mode.answerSan} makes the most of ${student === "w" ? "Black" : "White"}'s mistake.`
-        : `${mode.answerSan} is a strong move here.`;
+      text = mode.bestSan
+        ? `${mode.answerSan} ${mode.punish ? "punishes it" : "works"} just as well. The engine's first choice was ${mode.bestSan}.`
+        : mode.punish
+          ? `${mode.answerSan} makes the most of ${student === "w" ? "Black" : "White"}'s mistake.`
+          : `${mode.answerSan} is a strong move here.`;
       actions.push(
         btn(
           "Continue",
@@ -493,6 +572,10 @@ export default function CoachBubble() {
           true
         )
       );
+    } else if (mode.result === "checking") {
+      mood = "thinking";
+      title = "Let me check that move…";
+      text = "The engine didn't list it, so I'm working out how good it is.";
     } else if (mode.punish) {
       mood = mode.result === "wrong" ? "thinking" : "happy";
       title =
@@ -612,11 +695,35 @@ export default function CoachBubble() {
     );
     text = commentary.text;
     if (idx === undefined) {
+      // A mistake while exploring: show what was better, or take it back.
+      const better =
+        position.lastEval?.bestMove ?? position.lastEval?.lines[0]?.pv[0];
+      if (isError && better && better !== toUci(lastMove)) {
+        actions.push(
+          btn(
+            "Best move",
+            () => replaceLastMove(better),
+            "mdi:lightbulb-on-outline",
+            true
+          )
+        );
+        actions.push(btn("Take back", () => replaceLastMove(), "mdi:undo"));
+      }
       actions.push(
         btn(
           "Back to game",
-          () => goTo(Math.min(boardMoves.length, gameMoves.length)),
-          "mdi:undo"
+          () => {
+            // Back to the move where the explored moves left the game.
+            let ply = 0;
+            while (
+              ply < boardMoves.length &&
+              ply < gameMoves.length &&
+              boardMoves[ply].san === gameMoves[ply].san
+            )
+              ply++;
+            goTo(ply);
+          },
+          "mdi:keyboard-return"
         )
       );
     } else {
@@ -657,9 +764,26 @@ export default function CoachBubble() {
       }
       const shownWhy = !!(isError && bestUci && mine);
       if (whyBtn && !shownWhy) actions.push(whyBtn);
+      const k = keyMoments.indexOf(idx);
+      if (k > 0)
+        actions.push(
+          btn(
+            "Previous key moment",
+            () => goTo(keyMoments[k - 1]),
+            "mdi:skip-previous-outline"
+          )
+        );
       if (nextKey) {
         actions.push(
           btn("Next key moment", () => goTo(nextKey), "mdi:skip-next-outline")
+        );
+      } else if (k !== -1) {
+        // The last key moment: say so, and offer the way back.
+        text += ` That was your ${
+          keyMoments.length === 1 ? "only" : "last"
+        } key moment.`;
+        actions.push(
+          btn("Back to summary", () => goTo(0), "mdi:format-list-bulleted")
         );
       }
     }

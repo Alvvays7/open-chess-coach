@@ -174,7 +174,9 @@ export const buildGameStory = (
           : result === "loss"
             ? "Tough one. Let's learn from it."
             : result === "draw"
-              ? "A hard-fought draw."
+              ? bigError
+                ? "A hard-fought draw."
+                : "A solid draw."
               : "Here's how the game went.";
 
   return { mood, title, lines, turningPly };

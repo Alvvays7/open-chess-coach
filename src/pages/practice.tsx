@@ -5,10 +5,19 @@ import Board from "@/components/board";
 import CoachAvatar from "@/components/coachAvatar";
 import { PageTitle } from "@/components/pageTitle";
 import { HISTORY_EVENT, loadHistory } from "@/lib/coachHistory";
-import { CoachMood } from "@/lib/commentary";
+import { CoachMood, keepsAlmostAll } from "@/lib/commentary";
+import { DEFAULT_ENGINE } from "@/constants";
+import { pickEngine } from "@/hooks/useEngine";
+import { UciEngine } from "@/lib/engine/uciEngine";
 import { countPracticeDone, GOAL_OPTIONS, setDailyGoal } from "@/lib/habit";
 import { useHabit } from "@/components/streakChip";
-import { duePuzzles, Puzzle, puzzlesFrom, recordAttempt } from "@/lib/practice";
+import {
+  duePuzzles,
+  nextDueAt,
+  Puzzle,
+  puzzlesFrom,
+  recordAttempt,
+} from "@/lib/practice";
 import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
 import { playSoundFromMove } from "@/lib/sounds";
 import { Color, MoveClassification } from "@/types/enums";
@@ -19,9 +28,10 @@ import { CurrentPosition } from "@/types/eval";
 import { atom, useAtom } from "jotai";
 import NextLink from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-type Status = "solving" | "wrong" | "solved" | "revealed";
+// checking: a move the review didn't list is being evaluated.
+type Status = "solving" | "wrong" | "checking" | "solved" | "revealed";
 
 const HINTS: Record<string, string> = {
   "hung-piece": "Something of yours is in danger. Keep it safe.",
@@ -47,11 +57,23 @@ export default function PracticePage() {
   const positionAtom = useMemo(() => atom<CurrentPosition>({}), []);
   const [game, setGame] = useAtom(gameAtom);
   const [queue, setQueue] = useState<Puzzle[] | null>(null);
+  // All puzzles done for now: when the next one comes back.
+  const [nextDue, setNextDue] = useState<number | undefined>();
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<Status>("solving");
   const [missed, setMissed] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [solvedCount, setSolvedCount] = useState(0);
+  // Solved with a move other than the review's first choice: that move.
+  const [altOf, setAltOf] = useState<string | null>(null);
+  // Started only when a move needs checking, and stopped on leaving.
+  const engineRef = useRef<Promise<UciEngine> | null>(null);
+  useEffect(
+    () => () => {
+      engineRef.current?.then((e) => e.shutdown()).catch(() => {});
+    },
+    []
+  );
   const [boardSize, setBoardSize] = useState(480);
   const habit = useHabit();
   const router = useRouter();
@@ -59,17 +81,16 @@ export default function PracticePage() {
 
   useEffect(() => {
     if (!router.isReady) return;
-    const load = () =>
-      setQueue(
-        duePuzzles(
-          puzzlesFrom(loadHistory()).filter(
-            (p) =>
-              !openingsOnly ||
-              p.error.phase === "opening" ||
-              p.error.tags.includes("opening")
-          )
-        )
+    const load = () => {
+      const all = puzzlesFrom(loadHistory()).filter(
+        (p) =>
+          !openingsOnly ||
+          p.error.phase === "opening" ||
+          p.error.tags.includes("opening")
       );
+      setQueue(duePuzzles(all));
+      setNextDue(nextDueAt(all));
+    };
     load();
     window.addEventListener(HISTORY_EVENT, load);
     const size = () =>
@@ -93,6 +114,7 @@ export default function PracticePage() {
     setStatus("solving");
     setMissed(false);
     setShowHint(false);
+    setAltOf(null);
   }, [puzzle, setGame]);
 
   // Check the student's move.
@@ -101,17 +123,55 @@ export default function PracticePage() {
     const move = game.history({ verbose: true })[0];
     if (!move) return;
     const uci = move.from + move.to + (move.promotion ?? "");
-    if (puzzle.error.goodMoves.includes(uci)) {
+    const e = puzzle.error;
+    const solve = (alt: boolean) => {
       setStatus("solved");
+      setAltOf(alt && e.goodMoves[0] ? e.goodMoves[0] : null);
       recordAttempt(puzzle.id, !missed);
       countPracticeDone();
       if (!missed) setSolvedCount((n) => n + 1);
-      return;
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let done = false;
+    const fail = () => {
+      setStatus("wrong");
+      setMissed(true);
+      timer = setTimeout(() => setGame(new Chess(e.fenBefore)), 650);
+    };
+    if (e.goodMoves.includes(uci) || game.isCheckmate()) solve(false);
+    else if (move.san === e.san || game.isDraw()) fail();
+    else {
+      // Not a move the review listed: it can still be just as good. Ask the
+      // engine about the position before and after, at the same depth.
+      setStatus("checking");
+      (async () => {
+        let ok = false;
+        try {
+          engineRef.current ??= pickEngine(DEFAULT_ENGINE);
+          const engine = await engineRef.current;
+          // (the engine takes 2 to 6 lines; only the first is used)
+          const params = { depth: 16, multiPv: 2, useCloud: false };
+          const before = await engine.evaluatePositionWithUpdate({
+            ...params,
+            fen: e.fenBefore,
+          });
+          const after = await engine.evaluatePositionWithUpdate({
+            ...params,
+            fen: game.fen(),
+          });
+          ok = keepsAlmostAll(before.lines[0], after.lines[0], e.color);
+        } catch {
+          ok = false;
+        }
+        if (done) return;
+        if (ok) solve(true);
+        else fail();
+      })();
     }
-    setStatus("wrong");
-    setMissed(true);
-    const t = setTimeout(() => setGame(new Chess(puzzle.error.fenBefore)), 650);
-    return () => clearTimeout(t);
+    return () => {
+      done = true;
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game]);
 
@@ -138,7 +198,19 @@ export default function PracticePage() {
   let title = "";
   let text = "";
 
-  if (queue && !puzzle) {
+  if (queue && !queue.length && nextDue) {
+    // Puzzles exist, none due yet.
+    const mins = Math.max(1, Math.round((nextDue - Date.now()) / 60000));
+    mood = "happy";
+    title = "All caught up!";
+    text = `Your next puzzle comes back in ${
+      mins < 60
+        ? `about ${mins} minute${mins > 1 ? "s" : ""}`
+        : mins < 48 * 60
+          ? `about ${Math.round(mins / 60)} hour${Math.round(mins / 60) > 1 ? "s" : ""}`
+          : `about ${Math.round(mins / 1440)} days`
+    }. Review more games to get new ones.`;
+  } else if (queue && !puzzle) {
     mood = queue.length ? "excited" : "happy";
     title = queue.length ? "All done for today!" : "Nothing to practice yet.";
     text = queue.length
@@ -150,7 +222,16 @@ export default function PracticePage() {
     if (status === "solved") {
       mood = "excited";
       title = missed ? "There it is!" : "Yes! That's the move.";
-      text = `${game.history()[0] ?? ""} fixes your ${e.label}. Next time you'll see it in the game.`;
+      text = `${game.history()[0] ?? ""} fixes your ${e.label}.${
+        altOf
+          ? ` ${moveLineUciToSan(e.fenBefore)(altOf)} was the engine's first choice, but yours works just as well.`
+          : " Next time you'll see it in the game."
+      }`;
+    } else if (status === "checking") {
+      mood = "thinking";
+      title = "Let me check that move…";
+      text =
+        "It wasn't one of the engine's first picks, so I'm working out how good it is.";
     } else if (status === "revealed") {
       mood = "neutral";
       const san = moveLineUciToSan(e.fenBefore)(e.goodMoves[0]);
@@ -353,9 +434,13 @@ export default function PracticePage() {
                     size="small"
                     variant="contained"
                     component={NextLink}
-                    href={queue.length ? "/roadmap" : getStarted.href}
+                    href={
+                      queue.length || nextDue ? "/roadmap" : getStarted.href
+                    }
                   >
-                    {queue.length ? "Back to roadmap" : getStarted.cta}
+                    {queue.length || nextDue
+                      ? "Back to roadmap"
+                      : getStarted.cta}
                   </Button>
                 )}
               </Stack>

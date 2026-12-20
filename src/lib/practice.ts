@@ -51,6 +51,13 @@ export const duePuzzles = (puzzles: Puzzle[], now = Date.now()): Puzzle[] => {
   return [...due, ...fresh];
 };
 
+// When the soonest of these puzzles comes back, if none is due now.
+export const nextDueAt = (puzzles: Puzzle[]): number | undefined => {
+  const srs = loadSrs();
+  const dues = puzzles.map((p) => srs[p.id]?.due).filter((d) => d) as number[];
+  return dues.length ? Math.min(...dues) : undefined;
+};
+
 export const recordAttempt = (id: string, solved: boolean) => {
   const srs = loadSrs();
   const box = solved
