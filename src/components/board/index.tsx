@@ -345,6 +345,9 @@ export default function Board({
             <Chessboard
               id={`${boardId}-${canPlay}`}
               boardWidth={boardWidth}
+              // A column down from the promotion square: the default 2x2
+              // grid sticks out past the board's edge and gets cut off.
+              promotionDialogVariant="vertical"
               position={gameFen}
               onPieceDrop={onPieceDrop}
               boardOrientation={
