@@ -9,11 +9,17 @@ import { UciEngine } from "@/lib/engine/uciEngine";
 import { EngineName } from "@/types/enums";
 import { useEffect, useState } from "react";
 
-export const useEngine = (engineName: EngineName | undefined) => {
+// Changing restartKey throws the engine away and starts a fresh one, which
+// is how a half-done review of a game that's no longer open gets dropped.
+export const useEngine = (
+  engineName: EngineName | undefined,
+  restartKey = 0
+) => {
   const [engine, setEngine] = useState<UciEngine | null>(null);
 
   useEffect(() => {
     let isMounted = true;
+    let created: UciEngine | null = null;
     if (!engineName) return;
 
     if (engineName !== EngineName.Stockfish11 && !isWasmSupported()) {
@@ -26,16 +32,18 @@ export const useEngine = (engineName: EngineName | undefined) => {
         return;
       }
 
-      setEngine((prev) => {
-        prev?.shutdown();
-        return newEngine;
-      });
+      created = newEngine;
+      setEngine(newEngine);
     });
 
+    // Leaving the page (or switching engines) stops this engine: otherwise
+    // its workers stay in memory and a half-done review keeps running.
     return () => {
       isMounted = false;
+      created?.shutdown();
+      setEngine((prev) => (prev === created ? null : prev));
     };
-  }, [engineName]);
+  }, [engineName, restartKey]);
 
   return engine;
 };

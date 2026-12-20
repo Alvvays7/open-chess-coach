@@ -41,6 +41,8 @@ export interface LichessGame {
     black: LichessPlayer;
   };
   winner?: "white" | "black";
+  // "standard", "fromPosition", or a variant: "chess960", "crazyhouse", …
+  variant?: string;
   moves: string;
   pgn: string;
   clock: LichessClock;

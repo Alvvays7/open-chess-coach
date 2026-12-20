@@ -42,7 +42,11 @@ export const getChessComUserRecentGames = async (
   }
 
   const gamesToReturn = games
-    .filter((game) => game.pgn && game.end_time)
+    // Variants (Chess960, Crazyhouse, …) have other rules: the engine and
+    // the coach only know standard chess.
+    .filter(
+      (game) => game.pgn && game.end_time && (game.rules ?? "chess") === "chess"
+    )
     .sort((a, b) => b.end_time - a.end_time)
     .slice(0, 50)
     .map(formatChessComGame);

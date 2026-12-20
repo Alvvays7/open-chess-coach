@@ -74,7 +74,13 @@ export const getLichessUserRecentGames = async (
     .filter((game) => game.length > 0)
     .map((game) => JSON.parse(game));
 
-  return games.map(formatLichessGame);
+  // Variants (Chess960, Crazyhouse, …) have other rules: the engine and the
+  // coach only know standard chess.
+  return games
+    .filter((g) =>
+      ["standard", "fromPosition"].includes(g.variant ?? "standard")
+    )
+    .map(formatLichessGame);
 };
 
 const fetchLichessEval = async (

@@ -21,9 +21,50 @@ export const getEvaluateGameParams = (game: Chess): EvaluateGameParams => {
 
 export const getGameFromPgn = (pgn: string): Chess => {
   const game = new Chess();
-  game.loadPgn(pgn);
+  game.loadPgn(normalizePgn(pgn));
 
   return game;
+};
+
+const FIGURINES: Record<string, string> = {
+  "♔": "K",
+  "♚": "K",
+  "♕": "Q",
+  "♛": "Q",
+  "♖": "R",
+  "♜": "R",
+  "♗": "B",
+  "♝": "B",
+  "♘": "N",
+  "♞": "N",
+  "♙": "",
+  "♟": "",
+};
+
+// Ways people write moves that chess.js doesn't read: castling with zeros
+// (0-0), piece symbols copied from a move list (♘f3), an "e.p." after an en
+// passant capture, and dashes a word processor made long (1–0). Only the
+// moves are touched, never the [Header "…"] lines.
+export const normalizePgn = (pgn: string): string => {
+  const text = pgn.replace(/^\uFEFF/, "");
+  const lines = text.split(/\r?\n/);
+  let i = 0;
+  while (i < lines.length && /^\s*(\[.*\])?\s*$/.test(lines[i])) i++;
+  const moves = lines
+    .slice(i)
+    .join("\n")
+    .replace(/[♔♚♕♛♖♜♗♝♘♞♙♟]/g, (c) => FIGURINES[c])
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/½-½/g, "1/2-1/2")
+    .replace(/(^|[\s.])0-0-0(?=[+#!?\s)]|$)/g, "$1O-O-O")
+    .replace(/(^|[\s.])0-0(?=[+#!?\s)]|$)/g, "$1O-O")
+    .replace(/\s*e\.p\.?(?=[+#!?\s)]|$)/g, "");
+  const headers = lines
+    .slice(0, i)
+    .map((l) =>
+      /^\s*\[Result\s/.test(l) ? l.replace(/[\u2010-\u2015\u2212]/g, "-") : l
+    );
+  return [...headers, moves].join("\n");
 };
 
 export const formatGameToDatabase = (game: Chess): Omit<Game, "id"> => {
