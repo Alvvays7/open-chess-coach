@@ -28,3 +28,36 @@ test("every page in the menu opens", async ({ page }) => {
     await expect(page.locator("main")).not.toBeEmpty();
   }
 });
+
+test("the privacy page opens from the footer and can delete everything", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("roadmap-rating", "1500"));
+  await page.locator("footer").getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { name: "Privacy", level: 1 })).toBeVisible();
+
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete all my data" }).click();
+  await expect(page.getByText("Done. Everything the app kept")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("roadmap-rating"))).toBeNull();
+});
+
+test("Report a problem opens a GitHub issue without the game", async ({
+  page,
+  context,
+}) => {
+  // Don't really open GitHub: answer the issue page with an empty one.
+  await context.route("https://github.com/**", (r) =>
+    r.fulfill({ status: 200, body: "" })
+  );
+  await page.goto("/?pgn=zBROKEN");
+  const [issue] = await Promise.all([
+    context.waitForEvent("page"),
+    page.locator("footer").getByRole("link", { name: "Report a problem" }).click(),
+  ]);
+  const url = issue.url();
+  await issue.close();
+  expect(url).toContain("github.com/Alvvays7/open-chess-coach/issues/new");
+  expect(url).not.toContain("zBROKEN");
+});

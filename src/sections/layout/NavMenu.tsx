@@ -12,6 +12,7 @@ import {
 import NextLink from "next/link";
 import { useRouter } from "next/router";
 import { UPSTREAM_NAME, UPSTREAM_URL } from "@/branding";
+import { reportProblemUrl } from "@/lib/reportProblem";
 import { NAV_ITEMS, SETTINGS_ITEM } from "./navItems";
 import { Wordmark } from "./NavBar";
 
@@ -62,9 +63,38 @@ export default function NavMenu({ open, onClose }: Props) {
           ))}
         </List>
         <Typography
+          fontSize="0.8rem"
+          color="text.secondary"
+          sx={{ px: 2.5, mt: "auto", display: "flex", gap: 2 }}
+        >
+          <Link
+            component={NextLink}
+            href="/privacy"
+            onClick={onClose}
+            color="inherit"
+          >
+            Privacy
+          </Link>
+          <Link
+            href="#"
+            color="inherit"
+            onClick={(e) => {
+              e.preventDefault();
+              onClose();
+              window.open(
+                reportProblemUrl(router.asPath),
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
+          >
+            Report a problem
+          </Link>
+        </Typography>
+        <Typography
           fontSize="0.75rem"
           color="text.secondary"
-          sx={{ px: 2.5, py: 2, mt: "auto" }}
+          sx={{ px: 2.5, py: 2 }}
         >
           Free and open source (AGPL-3.0). Built on{" "}
           <Link
