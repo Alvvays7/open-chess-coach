@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { fastEngine } from "./helpers";
 
 // Links that lead nowhere explain themselves instead of showing an empty page.
 for (const [query, text] of [
@@ -16,14 +17,26 @@ for (const [query, text] of [
 test("unknown pages get the coach's not-found page", async ({ page }) => {
   const res = await page.goto("/no-such-page");
   expect(res?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "That page isn't here." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "That page isn't here." })
+  ).toBeVisible();
   await page.getByRole("link", { name: "Review a game" }).click();
-  await expect(page.getByPlaceholder(/Paste your PGN/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Understand every move you play." })
+  ).toBeVisible();
 });
 
 test("every page in the menu opens", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["Saved", "Coach", "Practice", "Play", "Openings", "Roadmap", "Review"]) {
+  for (const name of [
+    "Saved",
+    "Coach",
+    "Practice",
+    "Play",
+    "Openings",
+    "Roadmap",
+    "Review",
+  ]) {
     await page.getByRole("navigation").getByRole("link", { name }).click();
     await expect(page.locator("main")).not.toBeEmpty();
   }
@@ -35,12 +48,16 @@ test("the privacy page opens from the footer and can delete everything", async (
   await page.goto("/");
   await page.evaluate(() => localStorage.setItem("roadmap-rating", "1500"));
   await page.locator("footer").getByRole("link", { name: "Privacy" }).click();
-  await expect(page.getByRole("heading", { name: "Privacy", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Privacy", level: 1 })
+  ).toBeVisible();
 
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete all my data" }).click();
   await expect(page.getByText("Done. Everything the app kept")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("roadmap-rating"))).toBeNull();
+  expect(
+    await page.evaluate(() => localStorage.getItem("roadmap-rating"))
+  ).toBeNull();
 });
 
 test("Report a problem opens a GitHub issue without the game", async ({
@@ -54,7 +71,10 @@ test("Report a problem opens a GitHub issue without the game", async ({
   await page.goto("/?pgn=zBROKEN");
   const [issue] = await Promise.all([
     context.waitForEvent("page"),
-    page.locator("footer").getByRole("link", { name: "Report a problem" }).click(),
+    page
+      .locator("footer")
+      .getByRole("link", { name: "Report a problem" })
+      .click(),
   ]);
   const url = issue.url();
   await issue.close();
@@ -75,14 +95,18 @@ test("a backup brings everything back after the data is deleted", async ({
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download my backup" }).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/^open-chess-coach-backup-.*\.json$/);
+  expect(download.suggestedFilename()).toMatch(
+    /^open-chess-coach-backup-.*\.json$/
+  );
   const file = await download.path();
 
   await page.goto("/privacy");
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete all my data" }).click();
   await expect(page.getByText("Done. Everything the app kept")).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("roadmap-rating"))).toBeNull();
+  expect(
+    await page.evaluate(() => localStorage.getItem("roadmap-rating"))
+  ).toBeNull();
 
   await page.getByTestId("backup-file").setInputFiles(file);
   await expect(page.getByRole("dialog")).toContainText("Restore this backup?");
@@ -120,7 +144,9 @@ test("clearing your typed rating really forgets it", async ({ page }) => {
   await expect(page.getByLabel("Your rating")).toHaveValue("");
 });
 
-test("a shared game opens without being sent to the server", async ({ page }) => {
+test("a shared game opens without being sent to the server", async ({
+  page,
+}) => {
   const pgn =
     '[White "Gus"]\n[Black "Hal"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
   const code = "r" + Buffer.from(pgn).toString("base64url");
@@ -129,7 +155,9 @@ test("a shared game opens without being sent to the server", async ({ page }) =>
   await page.goto(`/#pgn=${code}&side=b`);
   await expect(page).toHaveURL(/\?game=/);
   await expect(page.getByText("Gus").first()).toBeVisible();
-  expect(requests.filter((u) => u.includes(code) || u.includes("pgn="))).toEqual([]);
+  expect(
+    requests.filter((u) => u.includes(code) || u.includes("pgn="))
+  ).toEqual([]);
 });
 
 test("Delete all my data also works with the app open in another tab", async ({
@@ -142,7 +170,10 @@ test("Delete all my data also works with the app open in another tab", async ({
       new Promise<void>((done) => {
         const r = indexedDB.open("games", 1);
         r.onupgradeneeded = () =>
-          r.result.createObjectStore("games", { keyPath: "id", autoIncrement: true });
+          r.result.createObjectStore("games", {
+            keyPath: "id",
+            autoIncrement: true,
+          });
         r.onsuccess = () => {
           const tx = r.result.transaction("games", "readwrite");
           tx.objectStore("games").put({
@@ -161,7 +192,9 @@ test("Delete all my data also works with the app open in another tab", async ({
   await privacy.goto("/privacy");
   privacy.once("dialog", (d) => d.accept());
   await privacy.getByRole("button", { name: "Delete all my data" }).click();
-  await expect(privacy.getByText("Done. Everything the app kept")).toBeVisible();
+  await expect(
+    privacy.getByText("Done. Everything the app kept")
+  ).toBeVisible();
   // The other tab started over and no longer shows the game.
   await expect(page.getByText("OtherTab")).toHaveCount(0);
   const left = await privacy.evaluate(
@@ -169,7 +202,10 @@ test("Delete all my data also works with the app open in another tab", async ({
       new Promise<number>((done) => {
         const r = indexedDB.open("games", 1);
         r.onupgradeneeded = () =>
-          r.result.createObjectStore("games", { keyPath: "id", autoIncrement: true });
+          r.result.createObjectStore("games", {
+            keyPath: "id",
+            autoIncrement: true,
+          });
         r.onsuccess = () => {
           const q = r.result.transaction("games").objectStore("games").count();
           q.onsuccess = () => (r.result.close(), done(q.result));
@@ -179,11 +215,47 @@ test("Delete all my data also works with the app open in another tab", async ({
   expect(left).toBe(0);
 });
 
-test("the Roadmap follows a rating typed in another tab", async ({ page, context }) => {
+test("the Roadmap follows a rating typed in another tab", async ({
+  page,
+  context,
+}) => {
   await page.goto("/roadmap");
   await expect(page.getByText("Let's find where you are.")).toBeVisible();
   const other = await context.newPage();
   await other.goto("/roadmap");
   await other.getByLabel("Your rating").fill("800");
   await expect(page.getByText("You're in stage 2")).toBeVisible();
+});
+
+test("the home page shows both ways in and what comes after a review", async ({
+  page,
+}) => {
+  await fastEngine(page);
+  await page.goto("/");
+  // Usernames first; pasting is one click away.
+  await expect(page.getByLabel("Chess.com username")).toBeVisible();
+  await expect(page.getByPlaceholder(/Paste your PGN/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Paste a game" }).click();
+  await expect(page.getByPlaceholder(/Paste your PGN/)).toBeVisible();
+
+  for (const [name, path] of [
+    ["Coach", "/coach"],
+    ["Practice", "/practice"],
+    ["Openings", "/openings"],
+    ["Roadmap", "/roadmap"],
+  ]) {
+    await expect(
+      page.getByRole("main").getByRole("link", { name: new RegExp(`^${name}`) })
+    ).toHaveAttribute("href", new RegExp(`${path}$`));
+  }
+  await expect(
+    page.getByRole("link", { name: "Set up the AI coach" })
+  ).toHaveAttribute("href", /\/ai-settings$/);
+
+  // A review started from lower down the page opens at the top.
+  await page.evaluate(() => window.scrollTo(0, 400));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Try a famous game" }).click();
+  await expect(page.getByText("Paul Morphy").first()).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

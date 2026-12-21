@@ -88,14 +88,15 @@ function ConnectForm({
         Add your username and your recent games show up here. They also count on
         your coach and roadmap automatically.
       </Typography>
-      <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+      {/* Wraps instead of squeezing: the button drops to its own line. */}
+      <Stack direction="row" flexWrap="wrap" gap={1}>
         <TextField
           size="small"
           label="Chess.com username"
           value={chesscom}
           onChange={(e) => setChesscom(e.target.value)}
           autoComplete="off"
-          sx={{ flex: 1 }}
+          sx={{ flex: "1 1 180px" }}
         />
         <TextField
           size="small"
@@ -103,9 +104,14 @@ function ConnectForm({
           value={lichess}
           onChange={(e) => setLichess(e.target.value)}
           autoComplete="off"
-          sx={{ flex: 1 }}
+          sx={{ flex: "1 1 180px" }}
         />
-        <Button type="submit" variant="contained" disabled={!canSave}>
+        <Button
+          type="submit"
+          variant="contained"
+          disabled={!canSave}
+          sx={{ flex: "1 0 auto" }}
+        >
           Show my games
         </Button>
       </Stack>

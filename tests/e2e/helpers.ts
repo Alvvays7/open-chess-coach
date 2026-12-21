@@ -13,6 +13,7 @@ export const coach = (page: Page) => page.locator("[aria-live=polite]");
 // Paste a game on the home page and wait for the coach's summary.
 export const review = async (page: Page, pgn: string) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Paste a game" }).click();
   await page.getByPlaceholder(/Paste your PGN/).fill(pgn);
   await page.getByRole("button", { name: "Review my game" }).click();
   await expect(coach(page)).toContainText(/accuracy/i, { timeout: 60_000 });

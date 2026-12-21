@@ -9,7 +9,7 @@ export const NAV_ITEMS = [
 ];
 
 export const SETTINGS_ITEM = {
-  text: "AI settings",
-  icon: "mdi:tune-variant",
+  text: "AI coach settings",
+  icon: "mdi:creation-outline",
   href: "/ai-settings",
 };
