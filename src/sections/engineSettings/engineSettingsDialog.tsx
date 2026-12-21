@@ -177,7 +177,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
                 <MenuItem value="auto">
                   Automatic
                   {rating
-                    ? ` (rated ${rating}: ${autoLevel === "advanced" ? "advanced" : "plain words"})`
+                    ? ` (about ${rating} Chess.com rapid: ${autoLevel === "advanced" ? "advanced" : "plain words"})`
                     : " (from your rating)"}
                 </MenuItem>
                 <MenuItem value="club">

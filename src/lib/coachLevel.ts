@@ -2,12 +2,20 @@
 // 2000 it talks to a strong player: shorter comments, the evaluation swing
 // and the engine's line in notation, no jokes.
 import { computeStats, loadHistory } from "@/lib/coachHistory";
+import {
+  convertRating,
+  POOL_LABELS,
+  RatingPool,
+  ROADMAP_POOL,
+} from "@/lib/ratingScale";
 
 export type CoachLevel = "club" | "advanced";
 export type CoachLevelSetting = "auto" | CoachLevel;
 
 export const ADVANCED_FROM = 2000;
 export const ROADMAP_RATING_KEY = "roadmap-rating";
+// Which site and speed the typed rating is from.
+export const ROADMAP_POOL_KEY = "roadmap-rating-pool";
 const LEVEL_KEY = "coach-level";
 export const COACH_LEVEL_EVENT = "coach-level-changed";
 
@@ -32,12 +40,18 @@ export const saveLevelSetting = (v: CoachLevelSetting) => {
   window.dispatchEvent(new Event(COACH_LEVEL_EVENT));
 };
 
-// Your rating as far as the app knows: the one you typed on the Roadmap,
-// else the rating in your most recent counted game.
+export const loadTypedPool = (): RatingPool => {
+  const p = readJson<string>(ROADMAP_POOL_KEY);
+  return p && p in POOL_LABELS ? (p as RatingPool) : ROADMAP_POOL;
+};
+
+// Your rating on the Roadmap's scale (Chess.com rapid) as far as the app
+// knows: the one you typed on the Roadmap, else your most recent game's.
 export const knownRating = (): number | undefined => {
   const typed = readJson<number>(ROADMAP_RATING_KEY);
-  if (typeof typed === "number" && typed >= 100 && typed <= 3500) return typed;
-  return computeStats(loadHistory())?.rating;
+  if (typeof typed === "number" && typed >= 100 && typed <= 3500)
+    return convertRating(typed, loadTypedPool());
+  return computeStats(loadHistory())?.roadmapRating;
 };
 
 export const levelForRating = (rating?: number): CoachLevel =>

@@ -4,6 +4,7 @@ import { GameEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel, Phase } from "@/lib/gameReport";
 import { getMistakeTags, isGoodRetry } from "@/lib/commentary";
+import { convertRating, poolForGame, RatingPool } from "@/lib/ratingScale";
 
 export interface CoachMoment {
   label: string; // e.g. "12. bxc3"
@@ -315,9 +316,30 @@ export interface CoachStats {
   missedChancesPerGame: number;
   phaseShare: Record<Phase, number>; // share (0..1) of all win-% given away
   weakestPhase: Phase;
-  rating?: number; // most recent known rating
+  rating?: number; // most recent known rating, as the site shows it
+  ratingPool?: RatingPool; // where that rating is from (site and speed)
+  roadmapRating?: number; // the same rating on the Roadmap's scale
   openings: { name: string; games: number; score: number; accuracy: number }[];
 }
+
+const header = (pgn: string | undefined, name: string) =>
+  pgn?.match(new RegExp(`\\[${name} "([^"]*)"\\]`))?.[1];
+
+// Your most recent rating, where it's from, and where that puts you on the
+// Roadmap (a Lichess 1500 is about a Chess.com rapid 1100).
+const latestRating = (sorted: CoachGameRecord[]) => {
+  const r = [...sorted].reverse().find((x) => x.studentRating);
+  if (!r?.studentRating) return {};
+  const ratingPool = poolForGame(
+    header(r.pgn, "Site"),
+    r.timeControl ?? header(r.pgn, "TimeControl")
+  );
+  return {
+    rating: r.studentRating,
+    ratingPool,
+    roadmapRating: convertRating(r.studentRating, ratingPool),
+  };
+};
 
 const avg = (xs: number[]) =>
   xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
@@ -381,7 +403,7 @@ export const computeStats = (records: CoachGameRecord[]): CoachStats | null => {
     missedChancesPerGame: avg(records.map((r) => r.missedChances)),
     phaseShare,
     weakestPhase,
-    rating: [...sorted].reverse().find((r) => r.studentRating)?.studentRating,
+    ...latestRating(sorted),
     openings,
   };
 };

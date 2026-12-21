@@ -91,3 +91,15 @@ test("a backup brings everything back after the data is deleted", async ({
     .poll(() => page.evaluate(() => localStorage.getItem("roadmap-rating")))
     .toBe("1640");
 });
+
+test("a Lichess rating is placed on the Roadmap's Chess.com scale", async ({
+  page,
+}) => {
+  await page.goto("/roadmap");
+  await page.getByLabel("Your rating").fill("1500");
+  await expect(page.getByText("You're in stage 4")).toBeVisible();
+  await page.getByLabel("Rated on", { exact: true }).click();
+  await page.getByRole("option", { name: "Lichess rapid" }).click();
+  await expect(page.getByText("You're in stage 2")).toBeVisible();
+  await expect(page.getByText(/≈ 1\d{3} on Chess.com rapid/)).toBeVisible();
+});

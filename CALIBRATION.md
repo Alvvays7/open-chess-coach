@@ -22,6 +22,12 @@ on average**, measured with the same rules the app uses on your own games.
   Lichess formula, and a "missed chance" is an opponent's mistake or blunder
   that your reply gave back (10+ points).
 
+The same table (`src/data/ratingScale.json`) also places you on the Roadmap:
+a rating from Lichess, or from Chess.com blitz or bullet, is converted to
+Chess.com rapid first. A Lichess rapid 1500 is placed at about 1100, in
+stage 2, not stage 4. On the Roadmap you can say which site and speed a typed
+rating is from.
+
 ## Results: average per game (middle half of players in brackets)
 
 | Chess.com rapid | Games | Accuracy | Blunders | Mistakes | Missed chances |
