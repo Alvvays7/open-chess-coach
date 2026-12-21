@@ -1,5 +1,10 @@
 import { APP_NAME } from "@/branding";
-import { Grid2 as Grid, Typography } from "@mui/material";
+import {
+  Grid2 as Grid,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
 import { Icon } from "@iconify/react";
 import {
   DataGrid,
@@ -32,6 +37,9 @@ const gridLocaleText: GridLocaleText = {
 export default function GameDatabase() {
   const { games, deleteGame } = useGameDatabase(true);
   const router = useRouter();
+  // On a phone, keep the players, result and buttons; drop date and status.
+  const theme = useTheme();
+  const narrow = useMediaQuery(theme.breakpoints.down("sm"));
 
   const handleDeleteGameRow = useCallback(
     (id: GridRowId) => async () => {
@@ -60,7 +68,7 @@ export default function GameDatabase() {
         field: "players",
         headerName: "Players",
         flex: 2,
-        minWidth: 180,
+        minWidth: 120,
         valueGetter: (_, row) =>
           `${playerLabel(row.white, "White")} vs ${playerLabel(row.black, "Black")}`,
       },
@@ -69,7 +77,8 @@ export default function GameDatabase() {
         headerName: "Result",
         headerAlign: "center",
         align: "center",
-        width: 80,
+        width: 84,
+        sortable: false,
         valueGetter: (_, row) =>
           row.result && row.result !== "*" ? row.result : "",
       },
@@ -93,7 +102,7 @@ export default function GameDatabase() {
         field: "actions",
         type: "actions",
         headerName: "",
-        width: 130,
+        width: 120,
         getActions: ({ id }) => [
           <GridActionsCellItem
             icon={<Icon icon="mdi:magnify" width="20px" />}
@@ -156,6 +165,7 @@ export default function GameDatabase() {
           rows={games}
           columns={columns}
           disableColumnMenu
+          columnVisibilityModel={{ date: !narrow, eval: !narrow }}
           hideFooter={true}
           localeText={gridLocaleText}
           initialState={{

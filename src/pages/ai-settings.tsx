@@ -63,12 +63,25 @@ export default function AiSettingsPage() {
     });
   };
 
+  // A provider that needs a key can't work without one: say so before
+  // sending anything.
+  const missingKey = provider.needsKey && !settings.apiKey.trim();
+  const keyFirst = () =>
+    setStatus({
+      kind: "error",
+      message: `Paste your ${provider.name.split(" (")[0]} key first${
+        provider.keyUrl ? ": the button above shows how to get one" : ""
+      }.`,
+    });
+
   const handleSave = () => {
+    if (missingKey) return keyFirst();
     saveAiSettings(settings);
     setStatus({ kind: "saved" });
   };
 
   const handleTest = async () => {
+    if (missingKey) return keyFirst();
     setStatus({ kind: "testing" });
     try {
       const reply = await askAi(settings, {
@@ -82,6 +95,14 @@ export default function AiSettingsPage() {
       setStatus({ kind: "ok", reply: reply.trim() });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      // A refused key: say so in plain words, keeping the provider's reason.
+      if (/^(400|401|403)\b/.test(msg) && provider.needsKey) {
+        setStatus({
+          kind: "error",
+          message: `${provider.name.split(" (")[0]} didn't accept this key (${msg}). Check you copied the whole key, or make a new one.`,
+        });
+        return;
+      }
       const hint =
         msg === "Failed to fetch" || msg.includes("NetworkError")
           ? provider.id === "ollama"

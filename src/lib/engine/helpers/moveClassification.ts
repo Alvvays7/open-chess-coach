@@ -183,9 +183,11 @@ const isLosingOrAlternateCompletelyWinning = (
   const isLosing = isWhiteMove
     ? positionWinPercentage < 50
     : positionWinPercentage > 50;
+  // Not the "only good move" when another move also wins easily (about +4.5
+  // or better): a mate in one beside two other winning moves isn't a find.
   const isAlternateCompletelyWinning = isWhiteMove
-    ? lastPositionAlternativeLineWinPercentage > 97
-    : lastPositionAlternativeLineWinPercentage < 3;
+    ? lastPositionAlternativeLineWinPercentage >= 85
+    : lastPositionAlternativeLineWinPercentage <= 15;
 
   return isLosing || isAlternateCompletelyWinning;
 };
