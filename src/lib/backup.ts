@@ -63,6 +63,31 @@ export const readLocalData = (): Record<string, string> => {
   return out;
 };
 
+// Anything worth backing up: reviewed games, Roadmap progress, goals or a
+// plan, or saved games. Settings alone don't count.
+const PROGRESS_KEYS = [
+  "coach-history",
+  "roadmap-rating",
+  "roadmap-done",
+  "coach-goal",
+  "coach-plan",
+];
+export const hasProgress = async (): Promise<boolean> => {
+  const filled = (v: string | null) => v !== null && v !== "" && v !== "[]";
+  if (PROGRESS_KEYS.some((k) => filled(localStorage.getItem(k)))) return true;
+  try {
+    // Look before opening, so this never creates an empty database.
+    const dbs = await indexedDB.databases?.();
+    if (dbs && !dbs.some((d) => d.name === "games")) return false;
+    const db = await gamesDb();
+    const n = await db.count("games");
+    db.close();
+    return n > 0;
+  } catch {
+    return false;
+  }
+};
+
 export const buildBackup = async (now = new Date()): Promise<Backup> => {
   let savedGames: unknown[] = [];
   try {

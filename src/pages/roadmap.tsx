@@ -1,4 +1,5 @@
 import { useGetStarted } from "@/hooks/useGetStarted";
+import StartHere from "@/sections/loadGame/startHere";
 import { APP_NAME } from "@/branding";
 import { PageTitle } from "@/components/pageTitle";
 import CoachAvatar from "@/components/coachAvatar";
@@ -155,6 +156,9 @@ const coachSays = (
 
 export default function RoadmapPage() {
   const getStarted = useGetStarted();
+  // The username / recent games box, opened from the coach's bubble. It stays
+  // open so a review that began there keeps going.
+  const [showStart, setShowStart] = useState(false);
   const [done, setDone] = useState<string[]>([]);
   const [rating, setRating] = useState("");
   const [pool, setPool] = useState<RatingPool>(ROADMAP_POOL);
@@ -355,15 +359,16 @@ export default function RoadmapPage() {
                   : "All practiced for today"}
               </Button>
             )}
-            {!knowsStage && (
+            {!knowsStage && !showStart && (
               <Button
-                component={NextLink}
-                href={getStarted.href}
                 variant="outlined"
                 color="inherit"
                 size="small"
+                onClick={() => setShowStart(true)}
               >
-                {getStarted.cta}
+                {getStarted.connected
+                  ? "Review my recent games"
+                  : "Add my username"}
               </Button>
             )}
             <TextField
@@ -408,6 +413,11 @@ export default function RoadmapPage() {
               />
             )}
           </Stack>
+          {showStart && (
+            <Box sx={{ mt: 1.5 }}>
+              <StartHere />
+            </Box>
+          )}
         </Box>
       </Stack>
 

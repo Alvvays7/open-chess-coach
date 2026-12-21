@@ -1,6 +1,8 @@
 import { APP_NAME } from "@/branding";
 import {
+  Button,
   Grid2 as Grid,
+  Stack,
   Typography,
   useMediaQuery,
   useTheme,
@@ -19,6 +21,7 @@ import { blue, red } from "@mui/material/colors";
 import LoadGameButton from "@/sections/loadGame/loadGameButton";
 import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { useRouter } from "next/router";
+import NextLink from "next/link";
 import { PageTitle } from "@/components/pageTitle";
 import { friendlyDateOf, gameDayOf } from "@/lib/gameDate";
 
@@ -36,7 +39,7 @@ const gridLocaleText: GridLocaleText = {
 };
 
 export default function GameDatabase() {
-  const { games, deleteGame } = useGameDatabase(true);
+  const { games, deleteGame, gamesLoaded } = useGameDatabase(true);
   const router = useRouter();
   // On a phone, keep the players, result and buttons; drop date and status.
   const theme = useTheme();
@@ -157,19 +160,67 @@ export default function GameDatabase() {
     >
       <PageTitle title={`${APP_NAME} · Saved games`} />
 
-      <Grid container justifyContent="center" alignItems="center" size={12}>
-        <LoadGameButton />
-      </Grid>
+      {gamesLoaded && !games.length && (
+        <Stack
+          alignItems="center"
+          textAlign="center"
+          spacing={1}
+          sx={{
+            mx: 2,
+            p: 3,
+            maxWidth: 520,
+            width: "100%",
+            border: 1,
+            borderColor: "divider",
+            borderRadius: "14px",
+            bgcolor: "background.paper",
+          }}
+        >
+          <Icon icon="mdi:folder-outline" height={28} />
+          <Typography fontWeight={600}>No saved games yet</Typography>
+          <Typography variant="body2" color="text.secondary">
+            When you review a game, press the save button under the board to
+            keep it here. Saved games stay in this browser only.
+          </Typography>
+          <Stack
+            direction="row"
+            gap={1}
+            pt={1}
+            flexWrap="wrap"
+            justifyContent="center"
+          >
+            <Button
+              component={NextLink}
+              href="/"
+              variant="contained"
+              size="small"
+            >
+              Review a game
+            </Button>
+            <LoadGameButton label="Add a game" size="small" />
+          </Stack>
+        </Stack>
+      )}
 
-      <Grid container justifyContent="center" alignItems="center" size={12}>
-        <Typography variant="subtitle2" textAlign="center" px={2}>
-          {games.length
-            ? `You have ${games.length} saved game${games.length !== 1 ? "s" : ""}. They're kept in this browser only.`
-            : "No saved games yet. Press the save button under a game's review to keep it here."}
-        </Typography>
-      </Grid>
+      {!!games.length && (
+        <>
+          <Grid container justifyContent="center" alignItems="center" size={12}>
+            <LoadGameButton />
+          </Grid>
+          <Grid container justifyContent="center" alignItems="center" size={12}>
+            <Typography variant="subtitle2" textAlign="center" px={2}>
+              {`You have ${games.length} saved game${games.length !== 1 ? "s" : ""}. They're kept in this browser only.`}
+            </Typography>
+          </Grid>
+        </>
+      )}
 
-      <Grid size={12} maxWidth={760} px={2}>
+      <Grid
+        size={12}
+        maxWidth={760}
+        px={2}
+        sx={{ display: games.length ? undefined : "none" }}
+      >
         <DataGrid
           aria-label="Games list"
           rows={games}

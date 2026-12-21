@@ -1,28 +1,22 @@
-// What an empty page tells a new user to do: add their username, or, once
-// it's added, review their recent games in one go from the Review page.
+// What an empty page tells a new user to do. The box to do it (StartHere)
+// sits right under the coach's words, so the text points down, not away.
 import { ACCOUNTS_EVENT, hasAccounts, loadAccounts } from "@/lib/myAccounts";
 import { useEffect, useState } from "react";
 
 export interface GetStarted {
   connected: boolean;
   hint: string; // one sentence, ends with a full stop
-  cta: string; // button label
-  href: string; // the Review page's username / recent games section
 }
 
 const build = (connected: boolean): GetStarted =>
   connected
     ? {
         connected,
-        hint: 'Press "Review 10 games" on the Review page and I\'ll go through your recent games for you.',
-        cta: "Review my recent games",
-        href: "/#my-games",
+        hint: "Review your recent games below and I'll fill this in.",
       }
     : {
         connected,
-        hint: "Add your Chess.com or Lichess username on the Review page, then I can review your recent games in one go.",
-        cta: "Add my username",
-        href: "/#my-games",
+        hint: "Add your Chess.com or Lichess username below and I'll review your recent games in one go.",
       };
 
 export const useGetStarted = (): GetStarted => {

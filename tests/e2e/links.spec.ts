@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { fastEngine } from "./helpers";
+import { expect, Page, test } from "@playwright/test";
+import { fastEngine, TRAP } from "./helpers";
 
 // Links that lead nowhere explain themselves instead of showing an empty page.
 for (const [query, text] of [
@@ -258,4 +258,78 @@ test("the home page shows both ways in and what comes after a review", async ({
   await page.getByRole("button", { name: "Try a famous game" }).click();
   await expect(page.getByText("Paul Morphy").first()).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+// A fake Chess.com with one game for "gus", so no test depends on the network.
+const fakeChessCom = async (page: Page) => {
+  const api = "https://api.chess.com/pub/player/gus/games";
+  await page.route(`${api}/archives`, (r) =>
+    r.fulfill({ json: { archives: [`${api}/2026/12`] } })
+  );
+  await page.route(`${api}/2026/12`, (r) =>
+    r.fulfill({
+      json: {
+        games: [
+          {
+            uuid: "g1",
+            url: "https://www.chess.com/game/live/1",
+            pgn: TRAP,
+            end_time: 1_797_000_000,
+            rules: "chess",
+            time_control: "600",
+            white: { username: "Gus", rating: 900 },
+            black: { username: "Hal", rating: 950 },
+          },
+        ],
+      },
+    })
+  );
+};
+
+test("empty pages ask for your username right there", async ({ page }) => {
+  for (const path of ["/coach", "/practice", "/openings"]) {
+    await page.goto(path);
+    await expect(page.getByLabel("Chess.com username")).toBeVisible();
+    await expect(page.locator('a[href$="#my-games"]')).toHaveCount(0);
+  }
+  // Nothing to back up yet: only the way to bring a backup back.
+  await page.goto("/coach");
+  await expect(
+    page.getByRole("button", { name: "Restore from backup" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download my backup" })
+  ).toHaveCount(0);
+
+  await page.goto("/roadmap");
+  await page.getByRole("button", { name: "Add my username" }).click();
+  await expect(page.getByLabel("Chess.com username")).toBeVisible();
+});
+
+test("a review started on the empty Coach page keeps going as the page fills in", async ({
+  page,
+}) => {
+  await fastEngine(page);
+  await fakeChessCom(page);
+  await page.goto("/coach");
+  await page.getByLabel("Chess.com username").fill("gus");
+  await page.getByRole("button", { name: "Find my games" }).click();
+  await page.getByRole("button", { name: "Review 1 game" }).click();
+  // The coach fills in, and the box stays to say it's done.
+  await expect(page.getByText("Done! 1 game reviewed.")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(
+    page.getByRole("heading", { name: "Reviewed games" })
+  ).toBeVisible();
+});
+
+test("the Saved page explains itself when empty", async ({ page }) => {
+  await page.goto("/database");
+  await expect(page.getByText("No saved games yet")).toBeVisible();
+  await expect(page.getByRole("grid")).toBeHidden();
+  await page.getByRole("link", { name: "Review a game" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Understand every move you play." })
+  ).toBeVisible();
 });

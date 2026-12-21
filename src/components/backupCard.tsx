@@ -7,6 +7,7 @@ import {
   parseBackup,
   restoreBackup,
   RestoreError,
+  hasProgress,
   summarize,
   Backup,
 } from "@/lib/backup";
@@ -28,7 +29,28 @@ import { useEffect, useRef, useState } from "react";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export default function BackupCard() {
+// restoreOnlyIfEmpty: with nothing here yet worth backing up, offer only to
+// bring a backup back (someone moving from another device). `refresh` is
+// anything that changes when the data might have, such as a game count.
+export default function BackupCard({
+  restoreOnlyIfEmpty,
+  refresh,
+}: {
+  restoreOnlyIfEmpty?: boolean;
+  refresh?: unknown;
+}) {
+  // undefined while checking, so the card doesn't change shape on load
+  const [restoreOnly, setRestoreOnly] = useState<boolean | undefined>(
+    restoreOnlyIfEmpty ? undefined : false
+  );
+  useEffect(() => {
+    if (!restoreOnlyIfEmpty) return;
+    let live = true;
+    hasProgress().then((p) => live && setRestoreOnly(!p));
+    return () => {
+      live = false;
+    };
+  }, [restoreOnlyIfEmpty, refresh]);
   const [last, setLast] = useState<number | null>(null);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState<{
@@ -67,30 +89,36 @@ export default function BackupCard() {
     }
   };
 
+  if (restoreOnly === undefined) return null;
+
   return (
     <Paper variant="outlined" sx={{ p: 2 }}>
       <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
         <Icon icon="mdi:content-save-outline" height={20} />
         <Typography variant="subtitle1" component="h2">
-          Back up your progress
+          {restoreOnly
+            ? "Used the app on another device?"
+            : "Back up your progress"}
         </Typography>
       </Stack>
       <Typography color="text.secondary" fontSize="0.9rem" mb={1.5}>
-        Your games, stats, Roadmap progress and settings live only in this
-        browser. Download a backup file to keep them safe, or to move them to
-        another device or browser. Your AI key is never put in the file.
+        {restoreOnly
+          ? "Bring your games, stats and Roadmap progress here from a backup file."
+          : "Your games, stats, Roadmap progress and settings live only in this browser. Download a backup file to keep them safe, or to move them to another device or browser. Your AI key is never put in the file."}
       </Typography>
       <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
-        <Button
-          variant="contained"
-          size="small"
-          onClick={async () => {
-            await downloadBackup();
-            setLast(lastBackupAt());
-          }}
-        >
-          Download my backup
-        </Button>
+        {!restoreOnly && (
+          <Button
+            variant="contained"
+            size="small"
+            onClick={async () => {
+              await downloadBackup();
+              setLast(lastBackupAt());
+            }}
+          >
+            Download my backup
+          </Button>
+        )}
         <Button
           variant="outlined"
           size="small"
@@ -109,9 +137,11 @@ export default function BackupCard() {
             e.target.value = ""; // the same file can be picked again
           }}
         />
-        <Typography color="text.secondary" fontSize="0.8rem">
-          {last ? `Last backup: ${friendlyDay(last)}` : "No backup yet"}
-        </Typography>
+        {!restoreOnly && (
+          <Typography color="text.secondary" fontSize="0.8rem">
+            {last ? `Last backup: ${friendlyDay(last)}` : "No backup yet"}
+          </Typography>
+        )}
       </Stack>
       {error && (
         <Alert

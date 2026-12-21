@@ -7,6 +7,7 @@ import ProgressCharts from "@/components/progressCharts";
 import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
 import BackupCard from "@/components/backupCard";
+import StartHere from "@/sections/loadGame/startHere";
 import { CurrentRating, currentRating } from "@/lib/coachLevel";
 import {
   convertRating,
@@ -116,6 +117,8 @@ const coachSays = (
 
 export default function CoachPage() {
   const getStarted = useGetStarted();
+  // Keeps the start box while a review that began there is still going.
+  const [started, setStarted] = useState(false);
   const router = useRouter();
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
   // The plan is written by an AI: say so before the button, not after.
@@ -258,16 +261,10 @@ export default function CoachPage() {
           <Typography color="text.secondary" fontSize="0.95rem">
             {says.text}
           </Typography>
-          {!stats && (
-            <Button
-              component={NextLink}
-              href={getStarted.href}
-              variant="contained"
-              size="small"
-              sx={{ mt: 1.5 }}
-            >
-              {getStarted.cta}
-            </Button>
+          {(!stats || started) && (
+            <Box sx={{ mt: 1.5 }}>
+              <StartHere onStart={() => setStarted(true)} />
+            </Box>
           )}
           <Typography color="text.secondary" fontSize="0.8rem" mt={1.25}>
             Only your own games count: ones played under your usernames, or ones
@@ -670,7 +667,7 @@ export default function CoachPage() {
       )}
 
       <Box sx={{ mt: 3 }}>
-        <BackupCard />
+        <BackupCard restoreOnlyIfEmpty refresh={records.length} />
       </Box>
     </Box>
   );

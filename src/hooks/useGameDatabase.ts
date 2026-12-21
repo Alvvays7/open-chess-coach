@@ -22,6 +22,8 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
   const [games, setGames] = useAtom(gamesAtom);
   const [fetchGames, setFetchGames] = useAtom(fetchGamesAtom);
   const [gameFromUrl, setGameFromUrl] = useState<Game | undefined>(undefined);
+  // The games list has been read at least once (so "no games" is real).
+  const [gamesLoaded, setGamesLoaded] = useState(false);
 
   useEffect(() => {
     if (shouldFetchGames !== undefined) {
@@ -61,6 +63,7 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
     if (db && fetchGames) {
       const games = await db.getAll("games");
       setGames(games);
+      setGamesLoaded(true);
     }
   }, [db, fetchGames, setGames]);
 
@@ -147,6 +150,7 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
     deleteGame,
     games,
     isReady,
+    gamesLoaded,
     gameFromUrl,
     gameFromUrlMissing,
   };
