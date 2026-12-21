@@ -1,13 +1,14 @@
 services:
-  chesskit:
+  open-chess-coach:
     build:
       context: ..
       dockerfile: ./docker/Dockerfile
-    image: chesskit:0.1.0
-    container_name: chesskit
+    image: open-chess-coach:latest
+    container_name: open-chess-coach
     ports:
-      - "10080:80"
       - "10443:443"
     volumes:
-      - ./certs/chesskit.org.pem.autosigned:/etc/letsencrypt/live/chesskit.org/fullchain.pem
-      - ./certs/chesskit.org.key.autosigned:/etc/letsencrypt/live/chesskit.org/privkey.pem
+      # A self-signed certificate for trying it on your own computer only
+      # (your browser will warn). On a real server, mount your own instead.
+      - ./certs/localhost.pem.selfsigned:/etc/nginx/certs/fullchain.pem
+      - ./certs/localhost.key.selfsigned:/etc/nginx/certs/privkey.pem
