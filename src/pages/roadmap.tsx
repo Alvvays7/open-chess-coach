@@ -16,7 +16,9 @@ import {
   computeStats,
   HISTORY_EVENT,
   loadGoal,
+  loadGoalPool,
   loadHistory,
+  sortByPlayed,
 } from "@/lib/coachHistory";
 import { CoachMood, MistakeTag, TAG_NAMES } from "@/lib/commentary";
 import { duePuzzles, puzzlesFrom } from "@/lib/practice";
@@ -39,11 +41,7 @@ import {
 import Image from "next/image";
 import NextLink from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import {
-  loadTypedPool,
-  ROADMAP_POOL_KEY,
-  ROADMAP_RATING_KEY,
-} from "@/lib/coachLevel";
+import { currentRating, saveTypedRating, validRating } from "@/lib/coachLevel";
 import {
   convertRating,
   POOL_LABELS,
@@ -52,8 +50,11 @@ import {
 } from "@/lib/ratingScale";
 
 const DONE_KEY = "roadmap-done";
-const RATING_KEY = ROADMAP_RATING_KEY;
-const MIN_GAMES = 3;
+// The goals are checked on your recent form: your last GOAL_WINDOW games by
+// the date you played them, and only once there are MIN_GAMES (fewer is too
+// few to tell luck from level).
+const GOAL_WINDOW = 20;
+const MIN_GAMES = 10;
 
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
@@ -157,6 +158,8 @@ export default function RoadmapPage() {
   const [done, setDone] = useState<string[]>([]);
   const [rating, setRating] = useState("");
   const [pool, setPool] = useState<RatingPool>(ROADMAP_POOL);
+  // The box shows your latest game's rating (not one you typed).
+  const [fromGames, setFromGames] = useState(false);
   const [goal, setGoal] = useState<number | null>(null);
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
   const [expanded, setExpanded] = useState<string | false>(false);
@@ -171,24 +174,23 @@ export default function RoadmapPage() {
     refresh();
     setDone(readJson<string[]>(DONE_KEY, []));
     setGoal(loadGoal());
-    // Your typed rating, else your latest game's, each with where it's from.
-    const saved = readJson<number | null>(RATING_KEY, null);
-    const fromGames = computeStats(loadHistory());
-    const initial = saved ?? fromGames?.rating;
-    const initialPool =
-      saved !== null
-        ? loadTypedPool()
-        : (fromGames?.ratingPool ?? ROADMAP_POOL);
-    if (initial) setRating(String(initial));
-    setPool(initialPool);
-    setExpanded(
-      stageForRating(initial ? convertRating(initial, initialPool) : 400).id
-    );
+    // Your typed rating, or your latest game's once you've played since.
+    const now = currentRating();
+    if (now) {
+      setRating(String(now.rating));
+      setPool(now.pool);
+      setFromGames(now.source === "games");
+    }
+    setExpanded(stageForRating(now?.roadmap ?? 400).id);
     window.addEventListener(HISTORY_EVENT, refresh);
     return () => window.removeEventListener(HISTORY_EVENT, refresh);
   }, []);
 
   const stats = useMemo(() => computeStats(records), [records]);
+  const goalStats = useMemo(
+    () => computeStats(sortByPlayed(records).slice(-GOAL_WINDOW)),
+    [records]
+  );
   const puzzles = useMemo(() => puzzlesFrom(records), [records]);
 
   const myErrors: MyError[] = useMemo(
@@ -217,7 +219,7 @@ export default function RoadmapPage() {
 
   // Only a believable rating counts (the same range that gets saved).
   const typed = Number(rating);
-  const ratingNum = typed >= 100 && typed <= 3500 ? typed : undefined;
+  const ratingNum = validRating(typed) ? typed : undefined;
   // Where you are on the Roadmap's scale (Chess.com rapid).
   const scaled =
     ratingNum !== undefined ? convertRating(ratingNum, pool) : undefined;
@@ -229,26 +231,44 @@ export default function RoadmapPage() {
     knownRating && knownRating >= ROADMAP[ROADMAP.length - 1].to
       ? knownRating
       : undefined;
-  const goalStage = goal ? stageForRating(goal - 1) : undefined;
+  // Your goal may be on another site's scale (it sits next to your rating on
+  // the Coach page): convert it before placing it.
+  const goalPool = useMemo(
+    () => loadGoalPool() ?? currentRating()?.pool ?? ROADMAP_POOL,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [goal]
+  );
+  const goalStage = goal
+    ? stageForRating(convertRating(goal, goalPool) - 1)
+    : undefined;
   const skillsLeft = current.skills.filter((s) => !done.includes(s.id)).length;
   const says = coachSays(
     current,
     knowsStage,
-    stats,
+    goalStats,
     topTag,
     skillsLeft,
     beyondRating
   );
-  const showStats = !!stats && stats.games >= MIN_GAMES;
+  const showStats = !!goalStats && goalStats.games >= MIN_GAMES;
 
   const handleRating = (v: string, p: RatingPool = pool) => {
     setRating(v);
     setPool(p);
+    setFromGames(false);
     const n = Number(v);
-    if (n >= 100 && n <= 3500) {
-      window.localStorage.setItem(RATING_KEY, JSON.stringify(n));
-      window.localStorage.setItem(ROADMAP_POOL_KEY, JSON.stringify(p));
+    if (v.trim() && validRating(n)) {
+      saveTypedRating(n, p);
       setExpanded(stageForRating(convertRating(n, p)).id);
+    } else if (!v.trim()) {
+      // An empty box: forget the typed rating, so your games count again.
+      saveTypedRating(null, p);
+      const now = currentRating();
+      if (now) {
+        setRating(String(now.rating));
+        setPool(now.pool);
+        setFromGames(true);
+      }
     }
   };
 
@@ -362,15 +382,18 @@ export default function RoadmapPage() {
                 </MenuItem>
               ))}
             </TextField>
-            {scaled !== undefined && pool !== ROADMAP_POOL && (
+            {(fromGames || (scaled !== undefined && pool !== ROADMAP_POOL)) && (
               <Typography fontSize="0.8rem" color="text.secondary">
-                ≈ {scaled} on Chess.com rapid, the Roadmap&apos;s scale
+                {fromGames && "From your latest game. "}
+                {scaled !== undefined &&
+                  pool !== ROADMAP_POOL &&
+                  `≈ ${scaled} on Chess.com rapid, the Roadmap's scale.`}
               </Typography>
             )}
             {goal && (
               <Chip
                 icon={<Icon icon="mdi:flag-checkered" />}
-                label={`Goal ${goal}`}
+                label={`Goal ${goal}${goalPool !== ROADMAP_POOL ? ` (${POOL_LABELS[goalPool]})` : ""}`}
                 variant="outlined"
                 size="small"
               />
@@ -585,7 +608,7 @@ export default function RoadmapPage() {
                     : "Ready for the next stage when"}
               </Typography>
               {stage.targets.map((t) => {
-                const met = showStats ? targetMet(t, stats!) : undefined;
+                const met = showStats ? targetMet(t, goalStats!) : undefined;
                 return (
                   <Stack
                     key={t.label}
@@ -608,20 +631,32 @@ export default function RoadmapPage() {
                     />
                     <Typography fontSize="0.95rem">
                       {t.label}
-                      {showStats && (
+                      {goalStats && (
                         <Typography
                           component="span"
                           color="text.secondary"
                           fontSize="0.85rem"
                         >
                           {" "}
-                          (you: {formatMetric(t, stats!)})
+                          ({showStats ? "you" : "you so far"}:{" "}
+                          {formatMetric(t, goalStats)})
                         </Typography>
                       )}
                     </Typography>
                   </Stack>
                 );
               })}
+              {goalStats && (
+                <Typography
+                  fontSize="0.8rem"
+                  color="text.secondary"
+                  sx={{ mt: 0.5 }}
+                >
+                  {showStats
+                    ? `Checked on your last ${goalStats.games} games, by the date you played them.`
+                    : `Checked once you have ${MIN_GAMES} reviewed games (you have ${goalStats.games}).`}
+                </Typography>
+              )}
             </AccordionDetails>
           </Accordion>
         );

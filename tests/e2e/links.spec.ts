@@ -103,3 +103,14 @@ test("a Lichess rating is placed on the Roadmap's Chess.com scale", async ({
   await expect(page.getByText("You're in stage 2")).toBeVisible();
   await expect(page.getByText(/≈ 1\d{3} on Chess.com rapid/)).toBeVisible();
 });
+
+test("clearing your typed rating really forgets it", async ({ page }) => {
+  await page.goto("/roadmap");
+  const box = page.getByLabel("Your rating");
+  await box.fill("800");
+  await expect(page.getByText("You're in stage 2")).toBeVisible();
+  await box.fill("");
+  await page.reload();
+  await expect(page.getByText("Let's find where you are.")).toBeVisible();
+  await expect(page.getByLabel("Your rating")).toHaveValue("");
+});

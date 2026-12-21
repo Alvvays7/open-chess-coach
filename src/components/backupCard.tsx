@@ -6,6 +6,7 @@ import {
   lastBackupAt,
   parseBackup,
   restoreBackup,
+  RestoreError,
   summarize,
   Backup,
 } from "@/lib/backup";
@@ -55,11 +56,13 @@ export default function BackupCard() {
       await restoreBackup(pending.backup);
       // Start fresh so every page reads the restored data.
       window.location.reload();
-    } catch {
+    } catch (e) {
       setBusy(false);
       setPending(undefined);
       setError(
-        "This browser wouldn't save the backup, so nothing was changed."
+        e instanceof RestoreError
+          ? e.message
+          : "Something went wrong during the restore. Your backup file is fine: reload the page and check your data before trying again."
       );
     }
   };

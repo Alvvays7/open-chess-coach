@@ -50,6 +50,13 @@ Worth knowing from the data: blunders fall only slowly between 1100 and 1700
 (1.7 → 1.6 per game); what improves steadily is accuracy. Strong players still
 blunder about once a game in rapid.
 
+## How your games are checked
+
+Your numbers are averages over your **last 20 reviewed games**, by the date
+you played them, the same kind of per-game average as the table. The Roadmap
+gives a verdict only from 10 games: with fewer, a couple of lucky or unlucky
+games would decide it (on 3 games, the blunder average can be off by about 1).
+
 ## Limits
 
 - Lichess's server searches deeper than the app's in-browser engine, which is a

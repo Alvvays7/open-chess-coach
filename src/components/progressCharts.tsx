@@ -1,6 +1,6 @@
 // Your progress over your last 20 counted games: accuracy, and mistakes per
 // game. One series per chart, so no legend; hover any game for details.
-import { CoachGameRecord } from "@/lib/coachHistory";
+import { CoachGameRecord, sortByPlayed } from "@/lib/coachHistory";
 import { Box, Stack, Typography, useTheme } from "@mui/material";
 import {
   Bar,
@@ -105,8 +105,8 @@ export default function ProgressCharts({
   const muted = theme.palette.text.secondary;
   const grid = theme.palette.divider;
 
-  const data: Point[] = [...records]
-    .sort((a, b) => a.savedAt - b.savedAt)
+  // In the order you played them, not the order you reviewed them.
+  const data: Point[] = sortByPlayed(records)
     .slice(-20)
     .map((r, i) => ({
       n: i + 1,

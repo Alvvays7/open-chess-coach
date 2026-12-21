@@ -5,6 +5,9 @@ import {
   parseBackup,
   readLocalData,
   REMIND_FROM_GAMES,
+  replaceLocalData,
+  RestoreError,
+  restoreBackup,
   shouldRemindBackup,
   snoozeBackupReminder,
   summarize,
@@ -73,5 +76,51 @@ describe("the backup reminder", () => {
     expect(shouldRemindBackup(20, now)).toBe(true);
     snoozeBackupReminder(now - 5 * DAY);
     expect(shouldRemindBackup(20, now)).toBe(false);
+  });
+});
+
+describe("restoring", () => {
+  const backup = (savedGames: unknown[]) => ({
+    app: "open-chess-coach" as const,
+    format: 1,
+    exportedAt: "2026-12-01T10:00:00Z",
+    localStorage: { "roadmap-rating": "1700" },
+    savedGames,
+  });
+
+  it("puts everything back as it was if the browser refuses partway", () => {
+    localStorage.setItem("roadmap-rating", "900");
+    localStorage.setItem("coach-history", "[1,2,3]");
+    const setItem = localStorage.setItem;
+    let writes = 0;
+    localStorage.setItem = (k: string, v: string) => {
+      // The 2nd write is "storage full"; the put-back after it works.
+      if (++writes === 2) throw new Error("QuotaExceededError");
+      setItem(k, v);
+    };
+    try {
+      expect(() =>
+        replaceLocalData({ "roadmap-rating": "1700", "coach-history": "[9]", x: "1" })
+      ).toThrow(RestoreError);
+    } finally {
+      localStorage.setItem = setItem;
+    }
+    expect(localStorage.getItem("roadmap-rating")).toBe("900");
+    expect(localStorage.getItem("coach-history")).toBe("[1,2,3]");
+  });
+
+  it("changes nothing when saved games can't be stored", async () => {
+    // No IndexedDB here, like a browser that blocks it.
+    localStorage.setItem("roadmap-rating", "900");
+    await expect(restoreBackup(backup([{ pgn: "1. e4 *" }]))).rejects.toMatchObject({
+      changed: false,
+    });
+    expect(localStorage.getItem("roadmap-rating")).toBe("900");
+  });
+
+  it("still restores progress when the backup has no saved games", async () => {
+    localStorage.setItem("roadmap-rating", "900");
+    await restoreBackup(backup([]));
+    expect(localStorage.getItem("roadmap-rating")).toBe("1700");
   });
 });

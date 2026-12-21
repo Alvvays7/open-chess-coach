@@ -14,8 +14,9 @@ export type CoachLevelSetting = "auto" | CoachLevel;
 
 export const ADVANCED_FROM = 2000;
 export const ROADMAP_RATING_KEY = "roadmap-rating";
-// Which site and speed the typed rating is from.
+// Which site and speed the typed rating is from, and when it was typed.
 export const ROADMAP_POOL_KEY = "roadmap-rating-pool";
+export const ROADMAP_RATING_AT_KEY = "roadmap-rating-at";
 const LEVEL_KEY = "coach-level";
 export const COACH_LEVEL_EVENT = "coach-level-changed";
 
@@ -45,14 +46,71 @@ export const loadTypedPool = (): RatingPool => {
   return p && p in POOL_LABELS ? (p as RatingPool) : ROADMAP_POOL;
 };
 
-// Your rating on the Roadmap's scale (Chess.com rapid) as far as the app
-// knows: the one you typed on the Roadmap, else your most recent game's.
-export const knownRating = (): number | undefined => {
+export const validRating = (n: number) => n >= 100 && n <= 3500;
+
+export interface CurrentRating {
+  rating: number; // as the site shows it
+  pool: RatingPool;
+  source: "typed" | "games";
+  roadmap: number; // on the Roadmap's scale (Chess.com rapid)
+}
+
+// The rating the app goes by: the one you typed on the Roadmap, until you
+// review a game played after you typed it; then your latest game's.
+export const currentRating = (): CurrentRating | undefined => {
+  if (typeof window === "undefined") return undefined;
+  const stats = computeStats(loadHistory());
   const typed = readJson<number>(ROADMAP_RATING_KEY);
-  if (typeof typed === "number" && typed >= 100 && typed <= 3500)
-    return convertRating(typed, loadTypedPool());
-  return computeStats(loadHistory())?.roadmapRating;
+  if (typeof typed === "number" && validRating(typed)) {
+    let at = readJson<number>(ROADMAP_RATING_AT_KEY);
+    if (typeof at !== "number") {
+      // Typed before dates were kept: count it as typed now.
+      at = Date.now();
+      window.localStorage.setItem(ROADMAP_RATING_AT_KEY, JSON.stringify(at));
+    }
+    const newerGame = (stats?.ratingPlayedAt ?? -Infinity) > at;
+    if (!newerGame) {
+      const pool = loadTypedPool();
+      return {
+        rating: typed,
+        pool,
+        source: "typed",
+        roadmap: convertRating(typed, pool),
+      };
+    }
+  }
+  if (stats?.rating && stats.ratingPool && stats.roadmapRating)
+    return {
+      rating: stats.rating,
+      pool: stats.ratingPool,
+      source: "games",
+      roadmap: stats.roadmapRating,
+    };
+  return undefined;
 };
+
+// Saves a rating you typed (now), or forgets it so your games count again.
+export const saveTypedRating = (rating: number | null, pool: RatingPool) => {
+  if (rating === null || !validRating(rating)) {
+    for (const k of [
+      ROADMAP_RATING_KEY,
+      ROADMAP_POOL_KEY,
+      ROADMAP_RATING_AT_KEY,
+    ])
+      window.localStorage.removeItem(k);
+  } else {
+    window.localStorage.setItem(ROADMAP_RATING_KEY, JSON.stringify(rating));
+    window.localStorage.setItem(ROADMAP_POOL_KEY, JSON.stringify(pool));
+    window.localStorage.setItem(
+      ROADMAP_RATING_AT_KEY,
+      JSON.stringify(Date.now())
+    );
+  }
+  window.dispatchEvent(new Event(COACH_LEVEL_EVENT));
+};
+
+// Your rating on the Roadmap's scale (Chess.com rapid), if the app knows it.
+export const knownRating = (): number | undefined => currentRating()?.roadmap;
 
 export const levelForRating = (rating?: number): CoachLevel =>
   rating !== undefined && rating >= ADVANCED_FROM ? "advanced" : "club";
