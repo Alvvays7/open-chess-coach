@@ -31,6 +31,7 @@ import {
   Chip,
   LinearProgress,
   Link,
+  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -38,7 +39,17 @@ import {
 import Image from "next/image";
 import NextLink from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ROADMAP_RATING_KEY } from "@/lib/coachLevel";
+import {
+  loadTypedPool,
+  ROADMAP_POOL_KEY,
+  ROADMAP_RATING_KEY,
+} from "@/lib/coachLevel";
+import {
+  convertRating,
+  POOL_LABELS,
+  RatingPool,
+  ROADMAP_POOL,
+} from "@/lib/ratingScale";
 
 const DONE_KEY = "roadmap-done";
 const RATING_KEY = ROADMAP_RATING_KEY;
@@ -82,7 +93,7 @@ const coachSays = (
     const top = ROADMAP[ROADMAP.length - 1].to;
     return {
       mood: "excited",
-      title: `You're past this roadmap: it ends at ${top}, and you're rated ${beyondRating}.`,
+      title: `You're past this roadmap: it ends at ${top}, and you're at about ${beyondRating} (Chess.com rapid).`,
       lines: [
         "Every stage is behind you, and their skills are still here to review. Your coach and practice puzzles keep working on your own games.",
         ...(topTag
@@ -145,6 +156,7 @@ export default function RoadmapPage() {
   const getStarted = useGetStarted();
   const [done, setDone] = useState<string[]>([]);
   const [rating, setRating] = useState("");
+  const [pool, setPool] = useState<RatingPool>(ROADMAP_POOL);
   const [goal, setGoal] = useState<number | null>(null);
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
   const [expanded, setExpanded] = useState<string | false>(false);
@@ -159,11 +171,19 @@ export default function RoadmapPage() {
     refresh();
     setDone(readJson<string[]>(DONE_KEY, []));
     setGoal(loadGoal());
+    // Your typed rating, else your latest game's, each with where it's from.
     const saved = readJson<number | null>(RATING_KEY, null);
-    const fromGames = computeStats(loadHistory())?.rating;
-    const initial = saved ?? fromGames;
+    const fromGames = computeStats(loadHistory());
+    const initial = saved ?? fromGames?.rating;
+    const initialPool =
+      saved !== null
+        ? loadTypedPool()
+        : (fromGames?.ratingPool ?? ROADMAP_POOL);
     if (initial) setRating(String(initial));
-    setExpanded(stageForRating(initial ?? 400).id);
+    setPool(initialPool);
+    setExpanded(
+      stageForRating(initial ? convertRating(initial, initialPool) : 400).id
+    );
     window.addEventListener(HISTORY_EVENT, refresh);
     return () => window.removeEventListener(HISTORY_EVENT, refresh);
   }, []);
@@ -198,10 +218,13 @@ export default function RoadmapPage() {
   // Only a believable rating counts (the same range that gets saved).
   const typed = Number(rating);
   const ratingNum = typed >= 100 && typed <= 3500 ? typed : undefined;
+  // Where you are on the Roadmap's scale (Chess.com rapid).
+  const scaled =
+    ratingNum !== undefined ? convertRating(ratingNum, pool) : undefined;
   const knowsStage = !!ratingNum || (stats?.games ?? 0) > 0;
-  const current = stageForRating(ratingNum ?? stats?.rating ?? 400);
+  const current = stageForRating(scaled ?? stats?.roadmapRating ?? 400);
   // Rated above the last stage: every stage is passed, none is "here".
-  const knownRating = ratingNum ?? stats?.rating;
+  const knownRating = scaled ?? stats?.roadmapRating;
   const beyondRating =
     knownRating && knownRating >= ROADMAP[ROADMAP.length - 1].to
       ? knownRating
@@ -218,12 +241,14 @@ export default function RoadmapPage() {
   );
   const showStats = !!stats && stats.games >= MIN_GAMES;
 
-  const handleRating = (v: string) => {
+  const handleRating = (v: string, p: RatingPool = pool) => {
     setRating(v);
+    setPool(p);
     const n = Number(v);
     if (n >= 100 && n <= 3500) {
       window.localStorage.setItem(RATING_KEY, JSON.stringify(n));
-      setExpanded(stageForRating(n).id);
+      window.localStorage.setItem(ROADMAP_POOL_KEY, JSON.stringify(p));
+      setExpanded(stageForRating(convertRating(n, p)).id);
     }
   };
 
@@ -321,6 +346,27 @@ export default function RoadmapPage() {
               placeholder="e.g. 800"
               sx={{ width: 130 }}
             />
+            <TextField
+              select
+              label="Rated on"
+              size="small"
+              value={pool}
+              onChange={(e) =>
+                handleRating(rating, e.target.value as RatingPool)
+              }
+              sx={{ width: 175 }}
+            >
+              {(Object.keys(POOL_LABELS) as RatingPool[]).map((p) => (
+                <MenuItem key={p} value={p}>
+                  {POOL_LABELS[p]}
+                </MenuItem>
+              ))}
+            </TextField>
+            {scaled !== undefined && pool !== ROADMAP_POOL && (
+              <Typography fontSize="0.8rem" color="text.secondary">
+                ≈ {scaled} on Chess.com rapid, the Roadmap&apos;s scale
+              </Typography>
+            )}
             {goal && (
               <Chip
                 icon={<Icon icon="mdi:flag-checkered" />}

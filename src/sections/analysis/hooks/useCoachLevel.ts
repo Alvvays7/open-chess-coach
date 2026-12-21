@@ -1,5 +1,6 @@
 import { HISTORY_EVENT } from "@/lib/coachHistory";
 import { COACH_LEVEL_EVENT, CoachLevel, coachLevel } from "@/lib/coachLevel";
+import { roadmapRating } from "@/lib/ratingScale";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { gameAtom } from "../states";
@@ -24,10 +25,11 @@ export const useCoachLevel = (): CoachLevel => {
 
   return useMemo(() => {
     const h = game.getHeaders();
-    const elo = watching
+    const raw = watching
       ? undefined
       : Number(side === "w" ? h.WhiteElo : h.BlackElo) || undefined;
-    return coachLevel(elo);
+    // On the Roadmap's scale: a Lichess 2000 is not a Chess.com 2000.
+    return coachLevel(raw && roadmapRating(raw, h.Site, h.TimeControl));
     // tick: re-read after a settings or stats change
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, side, watching, tick]);
