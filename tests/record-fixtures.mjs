@@ -22,6 +22,7 @@ await page.evaluate(() => {
 
 for (const [name, pgn] of Object.entries(GAMES)) {
   await page.goto(BASE);
+  await page.getByRole("button", { name: "Paste a game" }).click();
   await page.getByPlaceholder(/Paste your PGN/).fill(pgn);
   await page.getByRole("button", { name: "Review my game" }).click();
   await page.waitForFunction(

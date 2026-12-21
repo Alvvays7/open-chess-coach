@@ -1,15 +1,22 @@
 // A small, self-playing preview of the coach for the home page, so new
 // visitors see what a review feels like before they load a game.
-import { Box, Button, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import { Icon } from "@iconify/react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import CoachAvatar from "@/components/coachAvatar";
 import { asset } from "@/lib/asset";
 import { CoachMeme, CoachMood } from "@/lib/commentary";
+import { MoveClassification } from "@/types/enums";
+import MiniBoard from "./miniBoard";
 
 interface Slide {
-  icon: string;
+  icon: MoveClassification;
+  // The position right after the move, and where the move went.
+  fen: string;
+  from: string;
+  to: string;
+  caption: string;
   title: string;
   text: string;
   mood: CoachMood;
@@ -20,9 +27,13 @@ interface Slide {
 // Written the way the coach really talks during a review.
 const SLIDES: Slide[] = [
   {
-    icon: "blunder",
-    title: "Nf6 is a blunder",
-    text: "Ouch, that's a blunder. This lets White force checkmate.",
+    icon: MoveClassification.Mistake,
+    fen: "r1bqkbnr/pppp1ppp/8/4N3/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 4",
+    from: "f3",
+    to: "e5",
+    caption: "Falling for the Blackburne Shilling trap",
+    title: "Nxe5 is a mistake",
+    text: "That's a mistake. This loses a pawn after Qg5 Bxf7+ Kd8 O-O. Nxd4 was safer.",
     mood: "worried",
     meme: "facepalm",
     chips: [
@@ -31,9 +42,13 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    icon: "mistake",
-    title: "Bxf2+ is a mistake",
-    text: "A mistake by Black. Now you are clearly better. Your chance: can you punish it?",
+    icon: MoveClassification.Blunder,
+    fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+    from: "g8",
+    to: "f6",
+    caption: "Walking into Scholar's Mate",
+    title: "Nf6 is a blunder",
+    text: "A blunder by Black! This lets you force checkmate. Your chance: can you punish it?",
     mood: "happy",
     chips: [
       { label: "Punish it", icon: "mdi:sword", primary: true },
@@ -41,13 +56,17 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    icon: "splendid",
+    icon: MoveClassification.Splendid,
+    fen: "1Q2kb1r/p2n1ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 b k - 1 16",
+    from: "b3",
+    to: "b8",
+    caption: "Morphy's Opera Game, 1858",
     title: "Qb8+ is brilliant !!",
-    text: "Brilliant! You give up your queen, and checkmate is coming next move.",
+    text: "Brilliant! You give up material, and it pays off. Checkmate is coming next move.",
     mood: "excited",
     meme: "mindblown",
     chips: [
-      { label: "Why?", icon: "mdi:creation-outline" },
+      { label: "Show the idea", icon: "mdi:creation-outline" },
       { label: "Next key moment", icon: "mdi:skip-next-outline" },
     ],
   },
@@ -55,7 +74,7 @@ const SLIDES: Slide[] = [
 
 const INTERVAL = 4500;
 
-export default function CoachPreview({ onTry }: { onTry: () => void }) {
+export default function CoachPreview() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -98,7 +117,25 @@ export default function CoachPreview({ onTry }: { onTry: () => void }) {
         Your coach, during a review
       </Typography>
 
-      <Stack direction="row" spacing={1.25} alignItems="flex-start">
+      <Box sx={{ width: "100%", maxWidth: 300, mx: "auto", mt: 2.5 }}>
+        <MiniBoard
+          fen={s.fen}
+          from={s.from}
+          to={s.to}
+          classification={s.icon}
+          label={`Chess board after ${s.title}`}
+        />
+        <Typography
+          fontSize="0.75rem"
+          color="text.secondary"
+          textAlign="center"
+          mt={0.75}
+        >
+          {s.caption}
+        </Typography>
+      </Box>
+
+      <Stack direction="row" spacing={1.25} alignItems="flex-start" mt={2}>
         <CoachAvatar
           mood={s.mood}
           meme={s.meme}
@@ -195,12 +232,7 @@ export default function CoachPreview({ onTry }: { onTry: () => void }) {
         </Box>
       </Stack>
 
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        mt={1.5}
-      >
+      <Stack direction="row" justifyContent="center" mt={1.5}>
         <Stack direction="row" spacing={0.5} role="tablist">
           {SLIDES.map((sl, n) => (
             <Box
@@ -223,14 +255,6 @@ export default function CoachPreview({ onTry }: { onTry: () => void }) {
             />
           ))}
         </Stack>
-        <Button
-          size="small"
-          endIcon={<Icon icon="mdi:arrow-right" />}
-          onClick={onTry}
-          sx={{ color: "text.primary" }}
-        >
-          Try it on a famous game
-        </Button>
       </Stack>
     </Box>
   );
