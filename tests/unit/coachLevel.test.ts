@@ -70,3 +70,30 @@ describe("advanced comments", () => {
     expect(formatLine(black, ["e7e5", "g1f3"])).toBe("1... e5 2. Nf3");
   });
 });
+
+describe("the roadmap goals", () => {
+  const value = (stage: (typeof ROADMAP)[number], metric: string) =>
+    stage.targets.find((t) => t.metric === metric)?.value;
+
+  it("only get stricter from one stage to the next", () => {
+    let blunders = Infinity;
+    let accuracy = 0;
+    for (const stage of ROADMAP) {
+      const b = value(stage, "blundersPerGame");
+      const a = value(stage, "accuracy");
+      if (b !== undefined) {
+        expect(b).toBeLessThanOrEqual(blunders);
+        blunders = b;
+      }
+      if (a !== undefined) {
+        expect(a).toBeGreaterThanOrEqual(accuracy);
+        accuracy = a;
+      }
+    }
+  });
+
+  it("are within reach: no stage asks for fewer blunders than real 2200 players make", () => {
+    for (const stage of ROADMAP)
+      expect(value(stage, "blundersPerGame") ?? 1).toBeGreaterThanOrEqual(1);
+  });
+});

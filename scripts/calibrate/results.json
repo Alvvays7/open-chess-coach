@@ -1,0 +1,199 @@
+{
+ "measured": "2026-12-21",
+ "games": 601,
+ "created": "2026-12-21",
+ "stages": [
+  {
+   "stageTop": 800,
+   "lichess": [
+    1201,
+    1356
+   ],
+   "playerGames": 161,
+   "accuracy": {
+    "mean": 74.9,
+    "p25": 65.9,
+    "median": 74.9,
+    "p75": 83.5
+   },
+   "blunders": {
+    "mean": 2,
+    "p25": 1,
+    "median": 2,
+    "p75": 3
+   },
+   "mistakes": {
+    "mean": 1.8,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   },
+   "missedChances": {
+    "mean": 1.2,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   }
+  },
+  {
+   "stageTop": 1100,
+   "lichess": [
+    1429,
+    1576
+   ],
+   "playerGames": 161,
+   "accuracy": {
+    "mean": 77.5,
+    "p25": 72.2,
+    "median": 78.1,
+    "p75": 84.6
+   },
+   "blunders": {
+    "mean": 1.7,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   },
+   "mistakes": {
+    "mean": 1.9,
+    "p25": 1,
+    "median": 2,
+    "p75": 3
+   },
+   "missedChances": {
+    "mean": 1,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   }
+  },
+  {
+   "stageTop": 1400,
+   "lichess": [
+    1649,
+    1795
+   ],
+   "playerGames": 159,
+   "accuracy": {
+    "mean": 79,
+    "p25": 73.8,
+    "median": 79,
+    "p75": 84.8
+   },
+   "blunders": {
+    "mean": 1.7,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   },
+   "mistakes": {
+    "mean": 1.9,
+    "p25": 1,
+    "median": 2,
+    "p75": 3
+   },
+   "missedChances": {
+    "mean": 1,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   }
+  },
+  {
+   "stageTop": 1700,
+   "lichess": [
+    1865,
+    2015
+   ],
+   "playerGames": 167,
+   "accuracy": {
+    "mean": 80.1,
+    "p25": 74.8,
+    "median": 81.1,
+    "p75": 86.9
+   },
+   "blunders": {
+    "mean": 1.6,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   },
+   "mistakes": {
+    "mean": 2,
+    "p25": 1,
+    "median": 2,
+    "p75": 3
+   },
+   "missedChances": {
+    "mean": 1,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   }
+  },
+  {
+   "stageTop": 2000,
+   "lichess": [
+    2088,
+    2252
+   ],
+   "playerGames": 163,
+   "accuracy": {
+    "mean": 83.4,
+    "p25": 76.7,
+    "median": 83.6,
+    "p75": 90.9
+   },
+   "blunders": {
+    "mean": 1.2,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   },
+   "mistakes": {
+    "mean": 1.6,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   },
+   "missedChances": {
+    "mean": 0.7,
+    "p25": 0,
+    "median": 0,
+    "p75": 1
+   }
+  },
+  {
+   "stageTop": 2200,
+   "lichess": [
+    2252,
+    2445
+   ],
+   "playerGames": 160,
+   "accuracy": {
+    "mean": 86.2,
+    "p25": 80.8,
+    "median": 87,
+    "p75": 92.9
+   },
+   "blunders": {
+    "mean": 1,
+    "p25": 0,
+    "median": 1,
+    "p75": 1
+   },
+   "mistakes": {
+    "mean": 1.3,
+    "p25": 0,
+    "median": 1,
+    "p75": 2
+   },
+   "missedChances": {
+    "mean": 0.5,
+    "p25": 0,
+    "median": 0,
+    "p75": 1
+   }
+  }
+ ]
+}

@@ -582,8 +582,10 @@ export default function RoadmapPage() {
       })}
 
       <Typography fontSize="0.8rem" color="text.secondary" sx={{ mt: 3 }}>
-        Ratings are typical online blitz/rapid ratings. Goals are rough guides
-        measured on your own reviewed games.
+        Ratings are Chess.com rapid ratings (Lichess ratings run higher). Each
+        stage&apos;s goals are how real players rated at the top of that stage
+        play on average, measured on 601 rated rapid games with the same rules
+        as your reviews. Your numbers come from your own reviewed games.
       </Typography>
     </Box>
   );
