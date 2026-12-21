@@ -220,39 +220,54 @@ export const buildGameStory = (
 
 // The summary for a game you're watching (a famous game, a link someone
 // shared): about White and Black, not "you", until you say which side you were.
+// A player's name from the headers, or "White" / "Black".
+export const playerName = (game: Chess, c: "w" | "b") => {
+  const h = game.getHeaders();
+  const n = c === "w" ? h.White : h.Black;
+  return n && n.trim() && n !== "?" ? n : c === "w" ? "White" : "Black";
+};
+
+// How the game ended, about neither side in particular: "Hal won by
+// checkmate.", "Gus won on time.", "A draw by repetition." ("" if unknown)
+export const neutralOutcome = (game: Chess): string => {
+  const white = playerName(game, "w");
+  const black = playerName(game, "b");
+  const res = game.getHeaders().Result;
+  const last = game.history({ verbose: true }).at(-1);
+  const end = last ? new Chess(last.after) : undefined;
+  const term = (game.getHeaders().Termination ?? "").toLowerCase();
+
+  if (end?.isCheckmate()) {
+    return `${end.turn() === "w" ? black : white} won by checkmate.`;
+  }
+  if (end?.isStalemate()) return "It ended in stalemate.";
+  if (end?.isInsufficientMaterial())
+    return "A draw: neither side had enough pieces left to checkmate.";
+  if (game.isThreefoldRepetition()) return "A draw by repetition.";
+  if (game.isDrawByFiftyMoves()) return "A draw by the 50-move rule.";
+  if (res === "1-0" || res === "0-1") {
+    const [winner, loser] = res === "1-0" ? [white, black] : [black, white];
+    if (/resign/.test(term)) return `${winner} won: ${loser} resigned.`;
+    if (/on time|time forfeit|timeout/.test(term))
+      return `${winner} won on time.`;
+    return `${winner} won.`;
+  }
+  return res === "1/2-1/2" ? "A draw." : "";
+};
+
 export const buildWatchedStory = (
   game: Chess,
   gameEval: GameEval
 ): GameStory => {
   const h = game.getHeaders();
-  const nameOf = (c: "w" | "b") => {
-    const n = c === "w" ? h.White : h.Black;
-    return n && n.trim() && n !== "?" ? n : c === "w" ? "White" : "Black";
-  };
-  const white = nameOf("w");
-  const black = nameOf("b");
+  const white = playerName(game, "w");
+  const black = playerName(game, "b");
   const accW = Math.round(gameEval.accuracy.white);
   const accB = Math.round(gameEval.accuracy.black);
-  const last = game.history({ verbose: true }).at(-1);
-  const end = last ? new Chess(last.after) : undefined;
   const res = h.Result;
 
   const lines: string[] = [];
-  const outcome = end?.isStalemate()
-    ? "It ended in stalemate."
-    : end?.isInsufficientMaterial()
-      ? "A draw: neither side had enough pieces left to checkmate."
-      : game.isThreefoldRepetition()
-        ? "A draw by repetition."
-        : game.isDrawByFiftyMoves()
-          ? "A draw by the 50-move rule."
-          : res === "1-0"
-            ? `${white} won.`
-            : res === "0-1"
-              ? `${black} won.`
-              : res === "1/2-1/2"
-                ? "A draw."
-                : "";
+  const outcome = neutralOutcome(game);
   lines.push(
     `${outcome ? `${outcome} ` : ""}Accuracy: ${white} ${accW}%, ${black} ${accB}%.`
   );

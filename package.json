@@ -8,7 +8,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --ext .ts,.tsx src/ && tsc --noEmit",
-    "bench:data": "node scripts/bench/fetch-dataset.mjs"
+    "bench:data": "node scripts/bench/fetch-dataset.mjs",
+    "test": "vitest run",
+    "test:record": "node tests/record-fixtures.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -30,6 +33,7 @@
     "tinycolor2": "^1.6.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tanstack/eslint-plugin-query": "^5.74.7",
     "@types/node": "^22.10.2",
     "@types/react": "19.2.14",
@@ -44,6 +48,7 @@
     "eslint-plugin-deprecation": "^3.0.0",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-prettier": "^5.2.1",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
   }
 }

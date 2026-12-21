@@ -19,9 +19,11 @@ export default function ArrowOptions() {
     <Grid
       container
       justifyContent="space-evenly"
-      alignItems="center"
+      // Stacked and left-aligned on phones, so the boxes line up.
+      direction={{ xs: "column", sm: "row" }}
+      alignItems={{ xs: "flex-start", sm: "center" }}
       size={12}
-      gap={3}
+      gap={{ xs: 0.5, sm: 3 }}
     >
       <FormControlLabel
         control={

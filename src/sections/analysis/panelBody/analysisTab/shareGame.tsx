@@ -1,7 +1,7 @@
 // "Share this game": makes a picture of the review to post, save or copy.
 import { pieceSetAtom } from "@/components/board/states";
 import { usePlayersData } from "@/hooks/usePlayersData";
-import { buildGameStory } from "@/lib/gameStory";
+import { buildGameStory, neutralOutcome, playerName } from "@/lib/gameStory";
 import { CardCount, drawShareCard, ShareCardData } from "@/lib/shareCard";
 import { MoveClassification } from "@/types/enums";
 import { Icon } from "@iconify/react";
@@ -19,7 +19,7 @@ import {
 import { atom, useAtom, useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { gameAtom, gameEvalAtom } from "../../states";
-import { useStudentSide } from "../../hooks/useStudentSide";
+import { useStudentInfo } from "../../hooks/useStudentSide";
 import { buildShareLink } from "@/lib/shareLink";
 
 export const shareOpenAtom = atom(false);
@@ -30,7 +30,8 @@ const label = (ply: number, san: string) =>
 const useShareData = (): ShareCardData | undefined => {
   const game = useAtomValue(gameAtom);
   const gameEval = useAtomValue(gameEvalAtom);
-  const student = useStudentSide();
+  // Until you say which side you played, the card is about both players.
+  const { side: student, watching } = useStudentInfo();
   const pieceSet = useAtomValue(pieceSetAtom);
   const { white, black } = usePlayersData(gameAtom);
 
@@ -42,6 +43,49 @@ const useShareData = (): ShareCardData | undefined => {
       gameEval.positions.length !== moves.length + 1
     )
       return undefined;
+    const site = `${window.location.host}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`;
+    const all = moves.map((m, i) => ({
+      m,
+      ply: i + 1,
+      cls: gameEval.positions[i + 1]?.moveClassification,
+    }));
+    const last = moves[moves.length - 1];
+    const finalHighlight = {
+      fen: last.after,
+      from: last.from,
+      to: last.to,
+      caption: `Final position after ${label(moves.length, last.san)}`,
+    };
+
+    if (watching) {
+      const w = playerName(game, "w");
+      const b = playerName(game, "b");
+      const pick =
+        all.find((x) => x.cls === MoveClassification.Splendid) ??
+        all.find((x) => x.cls === MoveClassification.Perfect);
+      const by = (c: string) => (c === "w" ? w : b);
+      return {
+        title: `${w} vs ${b}`,
+        versus: neutralOutcome(game) || "Game review",
+        student,
+        accuracy: gameEval.accuracy.white,
+        opponentAccuracy: gameEval.accuracy.black,
+        players: { white: w, black: b },
+        mood: "neutral",
+        highlight: pick
+          ? {
+              fen: pick.m.after,
+              from: pick.m.from,
+              to: pick.m.to,
+              icon: pick.cls as string,
+              caption: `${pick.cls === MoveClassification.Splendid ? "Brilliant" : "Great"} move by ${by(pick.m.color)}: ${label(pick.ply, pick.m.san)}`,
+            }
+          : finalHighlight,
+        site,
+        pieceSet,
+      };
+    }
+
     let story;
     try {
       story = buildGameStory(game, gameEval, student);
@@ -56,13 +100,7 @@ const useShareData = (): ShareCardData | undefined => {
       mistake: 0,
       blunder: 0,
     };
-    const mine = moves
-      .map((m, i) => ({
-        m,
-        ply: i + 1,
-        cls: gameEval.positions[i + 1]?.moveClassification,
-      }))
-      .filter((x) => x.m.color === student);
+    const mine = all.filter((x) => x.m.color === student);
     for (const { cls } of mine) {
       if (cls && cls in counts) counts[cls as CardCount]++;
     }
@@ -70,7 +108,6 @@ const useShareData = (): ShareCardData | undefined => {
     const brilliant = mine.find((x) => x.cls === MoveClassification.Splendid);
     const great = mine.find((x) => x.cls === MoveClassification.Perfect);
     const pick = brilliant ?? great;
-    const last = moves[moves.length - 1];
     const highlight = pick
       ? {
           fen: pick.m.after,
@@ -79,12 +116,7 @@ const useShareData = (): ShareCardData | undefined => {
           icon: pick.cls as string,
           caption: `${brilliant ? "Brilliant move" : "Great move"}: ${label(pick.ply, pick.m.san)}`,
         }
-      : {
-          fen: last.after,
-          from: last.from,
-          to: last.to,
-          caption: `Final position after ${label(moves.length, last.san)}`,
-        };
+      : finalHighlight;
 
     const me = student === "w" ? white : black;
     const opp = student === "w" ? black : white;
@@ -113,16 +145,16 @@ const useShareData = (): ShareCardData | undefined => {
       counts,
       mood: story.mood,
       highlight,
-      site: `${window.location.host}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`,
+      site,
       pieceSet,
     };
-  }, [game, gameEval, student, pieceSet, white, black]);
+  }, [game, gameEval, student, watching, pieceSet, white, black]);
 };
 
 export default function ShareGame() {
   const data = useShareData();
   const game = useAtomValue(gameAtom);
-  const student = useStudentSide();
+  const { side: student } = useStudentInfo();
   const [open, setOpen] = useAtom(shareOpenAtom);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState<string | null>(null);

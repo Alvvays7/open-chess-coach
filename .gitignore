@@ -27,3 +27,7 @@ graphify-out/
 
 # local Claude Code settings
 .claude/
+
+# test output
+test-results/
+playwright-report/

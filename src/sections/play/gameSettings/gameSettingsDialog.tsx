@@ -120,8 +120,8 @@ export default function GameSettingsDialog({ open, onClose }: Props) {
           {ENGINE_LABELS[DEFAULT_ENGINE].small} is the default engine if your
           device supports its requirements. It offers the best balance between
           speed and strength. {ENGINE_LABELS[STRONGEST_ENGINE].small} is the
-          strongest engine available, note that it requires a one time download
-          of 108MB.
+          strongest engine available. Note that it needs a one-time download of{" "}
+          {ENGINE_LABELS[STRONGEST_ENGINE].sizeMb}MB.
         </Typography>
         <Grid
           marginTop={4}
