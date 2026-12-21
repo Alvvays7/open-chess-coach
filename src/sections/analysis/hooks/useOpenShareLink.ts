@@ -6,11 +6,24 @@ import { useRouter } from "next/router";
 import { useEffect, useRef } from "react";
 import { useLoadPgn } from "./useLoadPgn";
 
-// Opens a game someone shared with "Copy link": /?pgn=<game>&side=b.
+// Opens a game someone shared with "Copy link": /#pgn=<game>&side=b (older
+// links: /?pgn=…).
 export const useOpenShareLink = () => {
   const router = useRouter();
   const loadPgn = useLoadPgn();
   const handled = useRef<string | null>(null);
+
+  // A "#" link: move the game to where the rest of the app looks for it.
+  // This only rewrites the address bar; nothing is sent anywhere.
+  useEffect(() => {
+    if (!router.isReady) return;
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const code = hash.get("pgn");
+    if (!code) return;
+    const query: Record<string, string> = { pgn: code };
+    if (hash.get("side") === "b") query.side = "b";
+    router.replace({ pathname: "/", query }, undefined, { shallow: true });
+  }, [router]);
 
   useEffect(() => {
     const code = router.query.pgn;

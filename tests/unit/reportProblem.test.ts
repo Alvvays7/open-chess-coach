@@ -16,6 +16,11 @@ describe("Report a problem", () => {
     expect(new URL(url).searchParams.get("body")).toMatch(/Page: \/$/);
   });
 
+  it("leaves out a game after # too", () => {
+    const url = reportProblemUrl("/#pgn=SECRETGAME&side=b");
+    expect(url).not.toContain("SECRETGAME");
+  });
+
   it("names the browser without the full user-agent", () => {
     expect(
       describeBrowser(

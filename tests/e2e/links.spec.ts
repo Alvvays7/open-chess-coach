@@ -114,3 +114,71 @@ test("clearing your typed rating really forgets it", async ({ page }) => {
   await expect(page.getByText("Let's find where you are.")).toBeVisible();
   await expect(page.getByLabel("Your rating")).toHaveValue("");
 });
+
+test("a shared game opens without being sent to the server", async ({ page }) => {
+  const pgn =
+    '[White "Gus"]\n[Black "Hal"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1';
+  const code = "r" + Buffer.from(pgn).toString("base64url");
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await page.goto(`/#pgn=${code}&side=b`);
+  await expect(page).toHaveURL(/\?game=/);
+  await expect(page.getByText("Gus").first()).toBeVisible();
+  expect(requests.filter((u) => u.includes(code) || u.includes("pgn="))).toEqual([]);
+});
+
+test("Delete all my data also works with the app open in another tab", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/database");
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const r = indexedDB.open("games", 1);
+        r.onupgradeneeded = () =>
+          r.result.createObjectStore("games", { keyPath: "id", autoIncrement: true });
+        r.onsuccess = () => {
+          const tx = r.result.transaction("games", "readwrite");
+          tx.objectStore("games").put({
+            pgn: '[White "OtherTab"]\n[Black "Hal"]\n\n1. e4 *',
+            white: { name: "OtherTab" },
+            black: { name: "Hal" },
+          });
+          tx.oncomplete = () => (r.result.close(), done());
+        };
+      })
+  );
+  await page.reload();
+  await expect(page.getByText("OtherTab").first()).toBeVisible();
+
+  const privacy = await context.newPage();
+  await privacy.goto("/privacy");
+  privacy.once("dialog", (d) => d.accept());
+  await privacy.getByRole("button", { name: "Delete all my data" }).click();
+  await expect(privacy.getByText("Done. Everything the app kept")).toBeVisible();
+  // The other tab started over and no longer shows the game.
+  await expect(page.getByText("OtherTab")).toHaveCount(0);
+  const left = await privacy.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        const r = indexedDB.open("games", 1);
+        r.onupgradeneeded = () =>
+          r.result.createObjectStore("games", { keyPath: "id", autoIncrement: true });
+        r.onsuccess = () => {
+          const q = r.result.transaction("games").objectStore("games").count();
+          q.onsuccess = () => (r.result.close(), done(q.result));
+        };
+      })
+  );
+  expect(left).toBe(0);
+});
+
+test("the Roadmap follows a rating typed in another tab", async ({ page, context }) => {
+  await page.goto("/roadmap");
+  await expect(page.getByText("Let's find where you are.")).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/roadmap");
+  await other.getByLabel("Your rating").fill("800");
+  await expect(page.getByText("You're in stage 2")).toBeVisible();
+});
