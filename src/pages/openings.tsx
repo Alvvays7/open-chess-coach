@@ -1,4 +1,5 @@
 import { useGetStarted } from "@/hooks/useGetStarted";
+import StartHere from "@/sections/loadGame/startHere";
 import { APP_NAME } from "@/branding";
 import CoachAvatar from "@/components/coachAvatar";
 import { PageTitle } from "@/components/pageTitle";
@@ -143,6 +144,8 @@ function OpeningCard({ g }: { g: OpeningGroup }) {
 
 export default function OpeningsPage() {
   const getStarted = useGetStarted();
+  // Keeps the start box while a review that began there is still going.
+  const [started, setStarted] = useState(false);
   const [groups, setGroups] = useState<OpeningGroup[] | null>(null);
 
   useEffect(() => {
@@ -259,17 +262,14 @@ export default function OpeningsPage() {
               ? `I'll show which openings win you games and where you go wrong in them. ${getStarted.hint}`
               : says.lines.join(" ")}
           </Typography>
-          <Stack direction="row" gap={1} mt={1.5} flexWrap="wrap">
-            {groups.length === 0 ? (
-              <Button
-                component={NextLink}
-                href={getStarted.href}
-                variant="contained"
-                size="small"
-              >
-                {getStarted.cta}
-              </Button>
-            ) : errorCount > 0 ? (
+          <Stack
+            direction="row"
+            gap={1}
+            mt={1.5}
+            mb={groups.length === 0 || started ? 0 : undefined}
+            flexWrap="wrap"
+          >
+            {groups.length === 0 ? null : errorCount > 0 ? (
               <Button
                 component={NextLink}
                 href="/practice?focus=opening"
@@ -281,6 +281,9 @@ export default function OpeningsPage() {
               </Button>
             ) : null}
           </Stack>
+          {(groups.length === 0 || started) && (
+            <StartHere onStart={() => setStarted(true)} />
+          )}
         </Box>
       </Stack>
 

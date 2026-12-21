@@ -58,14 +58,18 @@ const timeAgo = (ts?: number) => {
   return new Date(ts).toLocaleDateString();
 };
 
-function ConnectForm({
+export function ConnectForm({
   initial,
   onDone,
   onCancel,
+  bare,
+  submitLabel = "Show my games",
 }: {
   initial: MyAccounts;
   onDone: () => void;
   onCancel?: () => void;
+  bare?: boolean; // no heading: the page around it already explains
+  submitLabel?: string;
 }) {
   const [chesscom, setChesscom] = useState(initial.chesscom ?? "");
   const [lichess, setLichess] = useState(initial.lichess ?? "");
@@ -81,13 +85,17 @@ function ConnectForm({
         onDone();
       }}
     >
-      <Typography fontWeight={600} fontSize="0.95rem">
-        Review your own games in one click
-      </Typography>
-      <Typography fontSize="0.85rem" color="text.secondary" mb={1.5}>
-        Add your username and your recent games show up here. They also count on
-        your coach and roadmap automatically.
-      </Typography>
+      {!bare && (
+        <>
+          <Typography fontWeight={600} fontSize="0.95rem">
+            Review your own games in one click
+          </Typography>
+          <Typography fontSize="0.85rem" color="text.secondary" mb={1.5}>
+            Add your username and your recent games show up here. They also
+            count on your coach and roadmap automatically.
+          </Typography>
+        </>
+      )}
       {/* Wraps instead of squeezing: the button drops to its own line. */}
       <Stack direction="row" flexWrap="wrap" gap={1}>
         <TextField
@@ -112,7 +120,7 @@ function ConnectForm({
           disabled={!canSave}
           sx={{ flex: "1 0 auto" }}
         >
-          Show my games
+          {submitLabel}
         </Button>
       </Stack>
       {onCancel && (

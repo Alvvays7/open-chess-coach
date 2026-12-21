@@ -47,12 +47,31 @@ const minutes = (ms: number) => {
   return m <= 1 ? "about a minute" : `about ${m} minutes`;
 };
 
+// Your last 10 games that aren't on the coach yet, oldest first.
+export const pendingGames = (games: MyGame[]): MyGame[] => {
+  const out: MyGame[] = [];
+  for (const g of games.slice(0, BATCH)) {
+    try {
+      const game = getGameFromPgn(g.pgn);
+      if (game.history().length < 2) continue;
+      const id = getGameId(game);
+      // Not yet counted, and not one you said not to count
+      if (!findRecord(id) && !isExcluded(id)) out.push(g);
+    } catch {
+      /* unreadable PGN */
+    }
+  }
+  return out.reverse();
+};
+
 export default function BatchReview({
   games,
   historyTick,
+  onStart,
 }: {
   games: MyGame[];
   historyTick: number;
+  onStart?: () => void; // a run begins
 }) {
   const engineName = useAtomValue(engineNameAtom);
   const depth = useAtomValue(engineDepthAtom);
@@ -65,23 +84,11 @@ export default function BatchReview({
   const countsRef = useRef({ reviewed: 0, failed: 0 });
   const runRef = useRef(0);
 
-  // Your last 10 games that aren't on the coach yet, oldest first.
-  const todo = useMemo(() => {
-    const out: MyGame[] = [];
-    for (const g of games.slice(0, BATCH)) {
-      try {
-        const game = getGameFromPgn(g.pgn);
-        if (game.history().length < 2) continue;
-        const id = getGameId(game);
-        // Not yet counted, and not one you said not to count
-        if (!findRecord(id) && !isExcluded(id)) out.push(g);
-      } catch {
-        /* unreadable PGN */
-      }
-    }
-    return out.reverse();
+  const todo = useMemo(
+    () => pendingGames(games),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [games, historyTick]);
+    [games, historyTick]
+  );
 
   // Leaving the page (or opening a game) stops the batch and frees the CPU.
   useEffect(
@@ -95,6 +102,7 @@ export default function BatchReview({
   const run = async () => {
     const list = todo;
     if (!list.length) return;
+    onStart?.();
     stopRef.current = false;
     const myRun = ++runRef.current;
     // A stopped run must never carry on, even if a pending analysis wakes up.

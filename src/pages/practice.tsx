@@ -1,4 +1,5 @@
 import { useGetStarted } from "@/hooks/useGetStarted";
+import StartHere from "@/sections/loadGame/startHere";
 // Practice your own mistakes as puzzles, with the coach next to the board.
 import { APP_NAME } from "@/branding";
 import Board from "@/components/board";
@@ -52,6 +53,8 @@ const CLASS_WORD: Partial<Record<MoveClassification, string>> = {
 
 export default function PracticePage() {
   const getStarted = useGetStarted();
+  // Keeps the start box while a review that began there is still going.
+  const [started, setStarted] = useState(false);
   const gameAtom = useMemo(() => atom(new Chess()), []);
   // The board needs a stable position atom, or it re-renders forever.
   const positionAtom = useMemo(() => atom<CurrentPosition>({}), []);
@@ -429,21 +432,22 @@ export default function PracticePage() {
                     </Button>
                   </>
                 )}
-                {queue && !puzzle && (
+                {queue && !puzzle && (queue.length > 0 || !!nextDue) && (
                   <Button
                     size="small"
                     variant="contained"
                     component={NextLink}
-                    href={
-                      queue.length || nextDue ? "/roadmap" : getStarted.href
-                    }
+                    href="/roadmap"
                   >
-                    {queue.length || nextDue
-                      ? "Back to roadmap"
-                      : getStarted.cta}
+                    Back to roadmap
                   </Button>
                 )}
               </Stack>
+              {((queue && queue.length === 0 && !nextDue) || started) && (
+                <Box sx={{ mt: 1.5 }}>
+                  <StartHere onStart={() => setStarted(true)} />
+                </Box>
+              )}
             </Box>
           </Stack>
         </Box>
