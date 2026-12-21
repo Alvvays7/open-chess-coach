@@ -197,6 +197,20 @@ export const getEvaluationBarValue = (
   return { whiteBarPercentage, label };
 };
 
+// The game is a draw by rule at fens[i]: the position came up for the third
+// time, the 50-move rule ran out, or no one can checkmate. The engine sees one
+// position at a time, not the moves before it, so it can't tell by itself.
+export type DrawRule = "repetition" | "fifty" | "material";
+export const isDrawByRuleAt = (fens: string[], i: number): DrawRule | null => {
+  const key = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
+  const here = key(fens[i]);
+  let seen = 0;
+  for (let j = 0; j <= i; j++) if (key(fens[j]) === here) seen++;
+  if (seen >= 3) return "repetition";
+  if (Number(fens[i].split(" ")[4]) >= 100) return "fifty";
+  return new Chess(fens[i]).isInsufficientMaterial() ? "material" : null;
+};
+
 export const getIsStalemate = (fen: string): boolean => {
   const game = new Chess(fen);
   return game.isStalemate();

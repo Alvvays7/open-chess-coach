@@ -83,26 +83,6 @@ const write = (key: string, value: unknown) =>
 export const HISTORY_EVENT = "coach-history-changed";
 const notify = () => window.dispatchEvent(new Event(HISTORY_EVENT));
 
-// Games you opened to watch rather than games you played: the famous example
-// game and links others shared. Until you say which side you were, the coach
-// talks about White and Black instead of "you".
-const WATCHED_KEY = "watched-games";
-export const markWatched = (id: string) => {
-  try {
-    write(
-      WATCHED_KEY,
-      [id, ...read<string[]>(WATCHED_KEY, []).filter((x) => x !== id)].slice(
-        0,
-        30
-      )
-    );
-  } catch {
-    // storage full: the coach just says "you"
-  }
-};
-export const isWatched = (id: string) =>
-  read<string[]>(WATCHED_KEY, []).includes(id);
-
 // Only games the student marked as their own. Older versions saved every
 // analyzed game automatically; those records are ignored.
 export const loadHistory = (): CoachGameRecord[] =>

@@ -5,7 +5,6 @@ import PgnDropBox from "@/sections/loadGame/pgnDropBox";
 import MyGames from "@/sections/loadGame/myGames";
 import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
 import { getGameFromPgn } from "@/lib/chess";
-import { getGameId, markWatched } from "@/lib/coachHistory";
 import CoachPreview from "./coachPreview";
 
 const EXAMPLE_PGN = `[Event "Paris Opera"]
@@ -47,12 +46,7 @@ const MISSING: Record<string, string> = {
 
 export default function Hero() {
   const loadPgn = useLoadPgn();
-  // A famous game: you're watching it, not playing it.
-  const openExample = () => {
-    const g = getGameFromPgn(EXAMPLE_PGN);
-    markWatched(getGameId(g));
-    loadPgn(g);
-  };
+  const openExample = () => loadPgn(getGameFromPgn(EXAMPLE_PGN));
   const router = useRouter();
   const missing =
     typeof router.query.missing === "string"

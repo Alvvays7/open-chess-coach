@@ -31,6 +31,9 @@ export interface CommentaryInput {
   lineAfter?: LineEval; // engine's main line after the move
   opening?: string;
   isStudent: boolean; // speak as "you" or by color
+  // The game ended with this move in a draw by rule (third repetition or the
+  // 50-move rule). The position alone doesn't show it.
+  drawRule?: "repetition" | "fifty";
 }
 
 const PIECE_NAME: Record<PieceSymbol, string> = {
@@ -408,6 +411,27 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
     }
     return { mood: "neutral", text: noMoves };
   }
+  if (m.drawRule) {
+    const why =
+      m.drawRule === "repetition"
+        ? "That's the same position for the third time, so the game is a draw by repetition."
+        : "Fifty moves in a row without a capture or a pawn move, so the game is a draw.";
+    if (winBefore >= 65) {
+      return {
+        mood: you ? "worried" : "happy",
+        text: `${why} ${you ? "You were" : `${S} was`} better here${
+          bestSan ? `: ${bestSan} would have kept playing for the win` : ""
+        }.`,
+      };
+    }
+    if (winBefore <= 35) {
+      return {
+        mood: you ? "excited" : "worried",
+        text: `${why} ${you ? "A good escape from a worse position." : `${S} escapes with a draw.`}`,
+      };
+    }
+    return { mood: "neutral", text: why };
+  }
   if (after.isInsufficientMaterial()) {
     return {
       mood: "neutral",
@@ -599,7 +623,9 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
   const bigError =
     cls === MoveClassification.Mistake || cls === MoveClassification.Blunder;
   if (!you) {
-    const text = [lead, why, bigError ? "Your chance: can you punish it?" : ""]
+    // Nothing to punish once the game is over (no reply line).
+    const canPunish = bigError && !!m.lineAfter?.pv.length;
+    const text = [lead, why, canPunish ? "Your chance: can you punish it?" : ""]
       .filter(Boolean)
       .join(" ");
     return { mood, text };
