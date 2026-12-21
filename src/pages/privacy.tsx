@@ -3,6 +3,7 @@
 // of saved data needs a line here.
 import { APP_NAME, REPO_URL } from "@/branding";
 import { PageTitle } from "@/components/pageTitle";
+import BackupCard from "@/components/backupCard";
 import { reportProblemUrl } from "@/lib/reportProblem";
 import { Box, Button, Link, Stack, Typography } from "@mui/material";
 import NextLink from "next/link";
@@ -71,8 +72,9 @@ export default function Privacy() {
         <Typography>
           We can&apos;t see any of it, and it isn&apos;t backed up anywhere. If
           you clear this site&apos;s data in your browser, or use another
-          browser or device, it&apos;s not there.
+          browser or device, it&apos;s not there, unless you keep a backup:
         </Typography>
+        <BackupCard />
       </Section>
 
       <Section title="What is sent, and to whom">
@@ -120,7 +122,8 @@ export default function Privacy() {
       <Section title="Delete everything">
         <Typography>
           This removes all of the app&apos;s data from this browser: games,
-          reviews, progress, settings and your AI key. It can&apos;t be undone.
+          reviews, progress, settings and your AI key. It can&apos;t be undone,
+          except from a backup you downloaded.
         </Typography>
         <Box>
           {deleted ? (
