@@ -87,8 +87,13 @@ test("a backup brings everything back after the data is deleted", async ({
   await page.getByTestId("backup-file").setInputFiles(file);
   await expect(page.getByRole("dialog")).toContainText("Restore this backup?");
   await page.getByRole("button", { name: "Restore" }).click();
+  // A restore reloads the page; a read that lands mid-reload just tries again.
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("roadmap-rating")))
+    .poll(() =>
+      page
+        .evaluate(() => localStorage.getItem("roadmap-rating"))
+        .catch(() => null)
+    )
     .toBe("1640");
 });
 
