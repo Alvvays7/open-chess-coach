@@ -19,12 +19,24 @@ export const useOpenReviewLink = () => {
     const id = router.query.review;
     if (typeof id !== "string" || handled.current === id) return;
     handled.current = id;
+    // Gone from your stats (or never there): say so on the home page
+    // instead of opening an empty review.
+    const missing = () =>
+      router.replace(
+        { pathname: "/", query: { missing: "review" } },
+        undefined,
+        { shallow: true }
+      );
     const record = findRecord(id);
-    if (!record?.pgn) return;
+    if (!record?.pgn) {
+      missing();
+      return;
+    }
     const game = new Chess();
     try {
       game.loadPgn(record.pgn);
     } catch {
+      missing();
       return;
     }
     loadPgn(game, record.student === "w");

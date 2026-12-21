@@ -104,17 +104,24 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
   const router = useRouter();
   const { gameId } = router.query;
 
+  // A saved-game link whose game was deleted: known once the database is
+  // open and has nothing under that id.
+  const [gameFromUrlMissing, setGameFromUrlMissing] = useState(false);
+
   useEffect(() => {
     switch (typeof gameId) {
       case "string":
+        if (!db) return;
         getGame(parseInt(gameId)).then((game) => {
           setGameFromUrl(game);
+          setGameFromUrlMissing(!game);
         });
         break;
       default:
         setGameFromUrl(undefined);
+        setGameFromUrlMissing(false);
     }
-  }, [gameId, setGameFromUrl, getGame]);
+  }, [gameId, setGameFromUrl, getGame, db]);
 
   const isReady = db !== null;
 
@@ -126,5 +133,6 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
     games,
     isReady,
     gameFromUrl,
+    gameFromUrlMissing,
   };
 };

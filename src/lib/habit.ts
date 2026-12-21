@@ -32,7 +32,7 @@ const save = (s: HabitState) => {
 
 export const setDailyGoal = (goal: number) => save({ ...load(), goal });
 
-// Call when a practice puzzle is finished (solved or answer shown).
+// Call when a practice puzzle is solved (showing the answer doesn't count).
 export const countPracticeDone = () => {
   const s = load();
   const today = dayKey(new Date());

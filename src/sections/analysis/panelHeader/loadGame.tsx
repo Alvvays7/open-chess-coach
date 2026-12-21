@@ -22,7 +22,7 @@ export default function LoadGame() {
   const game = useAtomValue(gameAtom);
   const { setPgn: setGamePgn } = useChessActions(gameAtom);
   const { resetToStartingPosition: resetBoard } = useChessActions(boardAtom);
-  const { gameFromUrl } = useGameDatabase();
+  const { gameFromUrl, gameFromUrlMissing } = useGameDatabase();
   const setEval = useSetAtom(gameEvalAtom);
   const setBoardOrientation = useSetAtom(boardOrientationAtom);
   const evaluationProgress = useAtomValue(evaluationProgressAtom);
@@ -46,12 +46,29 @@ export default function LoadGame() {
   const { lichessGameId, orientation: orientationParam } = router.query;
 
   useEffect(() => {
+    // A link that leads nowhere goes back home with a message, instead of
+    // leaving an empty review.
+    const missing = (kind: string) =>
+      router.replace({ pathname: "/", query: { missing: kind } }, undefined, {
+        shallow: true,
+      });
     const handleLichess = async (id: string) => {
       const res = await fetchLichessGame(id);
       if (typeof res === "string") {
-        resetAndSetGamePgn(res, orientationParam !== "black");
+        try {
+          resetAndSetGamePgn(res, orientationParam !== "black");
+          return;
+        } catch {
+          // unreadable game: fall through
+        }
       }
+      missing("lichess");
     };
+
+    if (gameFromUrlMissing) {
+      missing("saved");
+      return;
+    }
 
     if (gameFromUrl) {
       const orientation = !(
@@ -63,7 +80,15 @@ export default function LoadGame() {
     } else if (typeof lichessGameId === "string" && !!lichessGameId) {
       handleLichess(lichessGameId);
     }
-  }, [gameFromUrl, lichessGameId, orientationParam, resetAndSetGamePgn]);
+    // router is stable enough here; its changes come through the query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    gameFromUrl,
+    gameFromUrlMissing,
+    lichessGameId,
+    orientationParam,
+    resetAndSetGamePgn,
+  ]);
 
   useEffect(() => {
     const eventHandler = (event: MessageEvent) => {

@@ -19,7 +19,7 @@ export default function GameRecap() {
     if (game.isCheckmate()) {
       const winnerColor = game.turn() === "w" ? Color.Black : Color.White;
       const winnerLabel = winnerColor === playerColor ? "You" : "Stockfish";
-      return `${winnerLabel} won by checkmate !`;
+      return `${winnerLabel} won by checkmate!`;
     }
     if (game.isInsufficientMaterial()) return "Draw by insufficient material";
     if (game.isStalemate()) return "Draw by stalemate";

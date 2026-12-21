@@ -2,6 +2,7 @@ import {
   buildRecord,
   findRecord,
   getGameId,
+  isExcluded,
   mySideIn,
   upsertRecord,
 } from "@/lib/coachHistory";
@@ -19,7 +20,10 @@ export const useRecordCoachStats = () => {
   useEffect(() => {
     if (!gameEval || game.history().length < 2) return;
     if (gameEval.positions.length !== game.history().length + 1) return;
-    const side = findRecord(getGameId(game))?.student ?? mySideIn(game);
+    const id = getGameId(game);
+    // A game you said not to count stays out.
+    if (isExcluded(id) && !findRecord(id)) return;
+    const side = findRecord(id)?.student ?? mySideIn(game);
     if (!side) return;
     try {
       upsertRecord(buildRecord(game, gameEval, side));

@@ -123,7 +123,6 @@ export const addMyName = (name?: string) => {
 };
 export const forgetMyNames = () => window.localStorage.removeItem(MY_NAMES_KEY);
 
-// The side the student played, if one player's name is one of theirs.
 // A game played here against the engine names you "You". It's yours, but it
 // only counts in your stats if you add it.
 export const youSideIn = (game: Chess): "w" | "b" | undefined => {
@@ -134,6 +133,7 @@ export const youSideIn = (game: Chess): "w" | "b" | undefined => {
   return youW ? "w" : "b";
 };
 
+// The side the student played, if one player's name is one of theirs.
 export const mySideIn = (game: Chess): "w" | "b" | undefined => {
   const h = game.getHeaders();
   const names = loadMyNames().map((n) => n.toLowerCase());
@@ -152,16 +152,39 @@ export const loadGoal = (): number | null =>
   read<number | null>(GOAL_KEY, null);
 export const saveGoal = (goal: number) => write(GOAL_KEY, goal);
 
+// Games you said not to count ("Don't count it"). They stay out even when
+// a player uses one of your names, until you add them back yourself.
+const EXCLUDED_KEY = "coach-excluded";
+export const isExcluded = (id: string) =>
+  read<string[]>(EXCLUDED_KEY, []).includes(id);
+
 export const removeRecord = (id: string) => {
   write(
     HISTORY_KEY,
     loadHistory().filter((r) => r.id !== id)
   );
+  write(
+    EXCLUDED_KEY,
+    [id, ...read<string[]>(EXCLUDED_KEY, []).filter((x) => x !== id)].slice(
+      0,
+      500
+    )
+  );
   notify();
+};
+
+// You marked the game as yours: it counts again.
+export const includeRecord = (record: CoachGameRecord) => {
+  write(
+    EXCLUDED_KEY,
+    read<string[]>(EXCLUDED_KEY, []).filter((x) => x !== record.id)
+  );
+  upsertRecord(record);
 };
 
 export const clearHistory = () => {
   window.localStorage.removeItem(HISTORY_KEY);
+  window.localStorage.removeItem(EXCLUDED_KEY);
   window.localStorage.removeItem(PLAN_KEY);
   notify();
 };
