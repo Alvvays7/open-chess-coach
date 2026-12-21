@@ -2,7 +2,6 @@ import {
   findRecord,
   getGameId,
   HISTORY_EVENT,
-  isWatched,
   mySideIn,
   youSideIn,
 } from "@/lib/coachHistory";
@@ -16,8 +15,9 @@ import { boardOrientationAtom, gameAtom } from "../states";
 // Flipping the board afterwards, just to look, doesn't change who "you" are.
 export const useStudentSide = (): "w" | "b" => useStudentInfo().side;
 
-// Also says whether you're just watching this game (a famous game, a link
-// someone shared) and haven't said which side you played.
+// Also says whether we don't know which side you played (a pasted game, a
+// famous game, a link someone shared): then the summary talks about White and
+// Black instead of "you", until you say which side was yours.
 export const useStudentInfo = (): { side: "w" | "b"; watching: boolean } => {
   const game = useAtomValue(gameAtom);
   const orientation = useAtomValue(boardOrientationAtom);
@@ -25,19 +25,15 @@ export const useStudentInfo = (): { side: "w" | "b"; watching: boolean } => {
 
   const [atLoad, setAtLoad] = useState<"w" | "b">(orientation ? "w" : "b");
   const [known, setKnown] = useState<"w" | "b" | undefined>();
-  const [watched, setWatched] = useState(false);
 
   useEffect(() => {
     setAtLoad(orientation ? "w" : "b");
     if (!id) {
       setKnown(undefined);
-      setWatched(false);
       return;
     }
-    const refresh = () => {
+    const refresh = () =>
       setKnown(findRecord(id)?.student ?? youSideIn(game) ?? mySideIn(game));
-      setWatched(isWatched(id));
-    };
     refresh();
     window.addEventListener(HISTORY_EVENT, refresh);
     return () => window.removeEventListener(HISTORY_EVENT, refresh);
@@ -45,5 +41,5 @@ export const useStudentInfo = (): { side: "w" | "b"; watching: boolean } => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  return { side: known ?? atLoad, watching: !known && watched };
+  return { side: known ?? atLoad, watching: !known };
 };

@@ -1,5 +1,5 @@
 import { useGetStarted } from "@/hooks/useGetStarted";
-import { friendlyDateOf } from "@/lib/gameDate";
+import { friendlyDateOf, friendlyDay } from "@/lib/gameDate";
 import { APP_NAME } from "@/branding";
 import CoachText from "@/components/coachText";
 import CoachAvatar from "@/components/coachAvatar";
@@ -483,7 +483,7 @@ export default function CoachPage() {
                         sx={{ display: { xs: "none", sm: "table-cell" } }}
                       >
                         {friendlyDateOf(r.pgn, r.date) ??
-                          new Date(r.savedAt).toLocaleDateString()}
+                          friendlyDay(r.savedAt)}
                       </TableCell>
                       <TableCell>
                         {r.pgn ? (
@@ -521,7 +521,7 @@ export default function CoachPage() {
                             ? ""
                             : `${r.result[0].toUpperCase()}${r.result.slice(1)} · `}
                           {friendlyDateOf(r.pgn, r.date) ??
-                            new Date(r.savedAt).toLocaleDateString()}
+                            friendlyDay(r.savedAt)}
                           {r.opening ? ` · ${r.opening}` : ""}
                         </Typography>
                       </TableCell>

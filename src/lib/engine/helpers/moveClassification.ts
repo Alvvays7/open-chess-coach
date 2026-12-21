@@ -18,12 +18,19 @@ export const getMovesClassification = (
 ): PositionEval[] => {
   const positionsWinPercentage = rawPositions.map(getPositionWinPercentage);
   let currentOpening: string | undefined = undefined;
+  // A known position counts as book only the first time it's reached:
+  // shuffling pieces back to it later is judged like any other move.
+  const seen = new Set<string>([fens[0]?.split(" ")[0]]);
 
   const positions = rawPositions.map((rawPosition, index) => {
     if (index === 0) return rawPosition;
 
     const currentFen = fens[index].split(" ")[0];
-    const opening = openings.find((opening) => opening.fen === currentFen);
+    const repeated = seen.has(currentFen);
+    seen.add(currentFen);
+    const opening = repeated
+      ? undefined
+      : openings.find((opening) => opening.fen === currentFen);
     if (opening) {
       currentOpening = opening.name;
       return {

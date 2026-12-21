@@ -13,7 +13,7 @@ import {
   isGoodRetry,
   keepsAlmostAll,
 } from "@/lib/commentary";
-import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
+import { isDrawByRuleAt, moveLineUciToSan, uciMoveParams } from "@/lib/chess";
 import { isTypingOrShortcut } from "@/lib/helpers";
 import { CLASSIFICATION_COLORS } from "@/constants";
 import { buildGameStory, buildWatchedStory } from "@/lib/gameStory";
@@ -393,6 +393,14 @@ export default function CoachBubble() {
     }
   }, [game, gameEval, gameMoves.length, student, watching]);
 
+  // The game's last move ended it in a draw by repetition or the 50-move rule.
+  const drawRule = useMemo(() => {
+    if (!gameMoves.length || idx !== gameMoves.length) return undefined;
+    const fens = [gameMoves[0].before, ...gameMoves.map((m) => m.after)];
+    const rule = isDrawByRuleAt(fens, fens.length - 1);
+    return rule === "repetition" || rule === "fifty" ? rule : undefined;
+  }, [gameMoves, idx]);
+
   const commentary = useMemo(() => {
     if (!lastMove || !position.lastEval || !position.eval) return undefined;
     return getCommentary({
@@ -403,8 +411,9 @@ export default function CoachBubble() {
       lineAfter: position.eval.lines[0],
       opening: position.eval.opening,
       isStudent: lastMove.color === student,
+      drawRule,
     });
-  }, [lastMove, position.lastEval, position.eval, student]);
+  }, [lastMove, position.lastEval, position.eval, student, drawRule]);
 
   const goTo = (ply: number) => {
     exitMode();

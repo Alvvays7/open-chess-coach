@@ -31,6 +31,13 @@ export const friendlyDate = (
 ) => {
   const date = gameDay(d, utcDate, utcTime);
   if (!date) return d && /^\d{4}/.test(d) ? d.slice(0, 4) : undefined;
+  return friendlyDay(date);
+};
+
+// The same wording for a moment in time (e.g. when a game was added).
+export const friendlyDay = (when: Date | number) => {
+  const date = new Date(when);
+  date.setHours(0, 0, 0, 0);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const days = Math.round((today.getTime() - date.getTime()) / 86400000);

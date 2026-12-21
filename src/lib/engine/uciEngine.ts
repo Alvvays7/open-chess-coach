@@ -10,7 +10,7 @@ import {
   parseEvaluationResults,
 } from "./helpers/parseResults";
 import { computeAccuracy } from "./helpers/accuracy";
-import { getIsStalemate, getWhoIsCheckmated } from "../chess";
+import { getIsStalemate, getWhoIsCheckmated, isDrawByRuleAt } from "../chess";
 import { getLichessEval } from "../lichess";
 import { getMovesClassification } from "./helpers/moveClassification";
 import { computeEstimatedElo } from "./helpers/estimateElo";
@@ -324,7 +324,10 @@ export class UciEngine {
           return;
         }
 
-        const isStalemate = getIsStalemate(fen);
+        // Stalemate, or the game ends here in a draw by rule: it's 0.
+        const isStalemate =
+          getIsStalemate(fen) ||
+          (i === fens.length - 1 && !!isDrawByRuleAt(fens, i));
         if (isStalemate) {
           updateEval(i, {
             lines: [

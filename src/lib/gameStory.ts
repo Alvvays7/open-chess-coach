@@ -102,13 +102,17 @@ export const buildGameStory = (
           ? `A draw by stalemate, with ${acc}% accuracy.`
           : end?.isInsufficientMaterial()
             ? `A draw, with ${acc}% accuracy: neither side had enough pieces left to checkmate.`
-            : result === "win"
-              ? winText
-              : result === "loss"
-                ? lossText
-                : result === "draw"
-                  ? `A draw, with ${acc}% accuracy.`
-                  : `You played with ${acc}% accuracy.`
+            : game.isThreefoldRepetition()
+              ? `A draw by repetition, with ${acc}% accuracy.`
+              : game.isDrawByFiftyMoves()
+                ? `A draw by the 50-move rule, with ${acc}% accuracy.`
+                : result === "win"
+                  ? winText
+                  : result === "loss"
+                    ? lossText
+                    : result === "draw"
+                      ? `A draw, with ${acc}% accuracy.`
+                      : `You played with ${acc}% accuracy.`
   );
 
   // 2. Opening (not for a game started from a set-up position, such as an
@@ -238,13 +242,17 @@ export const buildWatchedStory = (
     ? "It ended in stalemate."
     : end?.isInsufficientMaterial()
       ? "A draw: neither side had enough pieces left to checkmate."
-      : res === "1-0"
-        ? `${white} won.`
-        : res === "0-1"
-          ? `${black} won.`
-          : res === "1/2-1/2"
-            ? "A draw."
-            : "";
+      : game.isThreefoldRepetition()
+        ? "A draw by repetition."
+        : game.isDrawByFiftyMoves()
+          ? "A draw by the 50-move rule."
+          : res === "1-0"
+            ? `${white} won.`
+            : res === "0-1"
+              ? `${black} won.`
+              : res === "1/2-1/2"
+                ? "A draw."
+                : "";
   lines.push(
     `${outcome ? `${outcome} ` : ""}Accuracy: ${white} ${accW}%, ${black} ${accB}%.`
   );
