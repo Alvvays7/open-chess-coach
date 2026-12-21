@@ -31,11 +31,25 @@ button". Check the open issues first so it isn't a duplicate.
    ```
 
 3. Make your change. Keep it focused: one fix or feature per pull request.
-4. Before opening the pull request, run:
+4. Before opening the pull request, run the checks. The site only deploys
+   when all of them pass:
 
    ```bash
    npm run lint
+   npm test
+   npm run build && npm run test:e2e
    ```
+
+   - `npm test` runs the unit tests in `tests/unit` in a few seconds. They
+     check the move ratings, coach comments and game summaries against
+     reviews recorded from the real engine (`tests/fixtures`).
+   - `npm run test:e2e` runs the browser tests in `tests/e2e` against the
+     built site: paste and review a game, pick your side, saved games,
+     practice, dead links.
+   - Fixed a bug? Add a test that fails without your fix. For a game the
+     coach got wrong, add it to `tests/fixtures/games.mjs`, run
+     `npm run dev` and then `npm run test:record` to record its review, and
+     test what the coach should say.
 
 5. If you changed the engine, depth or move labels, rerun the accuracy check
    at `http://localhost:3000/bench` and put the before and after numbers in

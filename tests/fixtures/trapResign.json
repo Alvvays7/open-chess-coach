@@ -1,0 +1,588 @@
+{
+ "pgn": "[White \"Gus\"]\n[Black \"Hal\"]\n[Result \"0-1\"]\n[Termination \"Hal won by resignation\"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 0-1",
+ "gameEval": {
+  "accuracy": {
+   "white": 50.57310788283502,
+   "black": 85.7780588936428
+  },
+  "settings": {
+   "engine": "stockfish_18_lite",
+   "date": "2026-12-21T10:26:55.195Z",
+   "depth": 16,
+   "multiPv": 3
+  },
+  "positions": [
+   {
+    "lines": [
+     {
+      "pv": [
+       "e2e4",
+       "e7e6",
+       "d2d4",
+       "d7d5",
+       "e4e5",
+       "c7c5"
+      ],
+      "cp": 42,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "g1f3",
+       "g8f6",
+       "e2e3",
+       "e7e6",
+       "c2c4",
+       "f8e7"
+      ],
+      "cp": 19,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "e2e3",
+       "g8f6",
+       "d2d4",
+       "e7e6",
+       "c2c4",
+       "d7d5"
+      ],
+      "cp": 17,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "e7e5",
+       "g1f3",
+       "b8c6",
+       "d2d4",
+       "e5d4",
+       "f3d4"
+      ],
+      "cp": 30,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "e7e6",
+       "d2d4",
+       "d7d5",
+       "b1c3",
+       "f8b4",
+       "e4e5"
+      ],
+      "cp": 36,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "d7d5",
+       "e4d5",
+       "d8d5",
+       "b1c3",
+       "d5d8",
+       "g1f3"
+      ],
+      "cp": 52,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "g1f3",
+       "d7d5",
+       "f3e5",
+       "f8d6",
+       "d2d4",
+       "d5e4"
+      ],
+      "cp": 43,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "b1c3",
+       "b8c6",
+       "g1f3",
+       "g8f6",
+       "d2d4",
+       "e5d4"
+      ],
+      "cp": 17,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "f1c4",
+       "g8f6",
+       "b1c3",
+       "b8c6",
+       "c4b3",
+       "f8c5"
+      ],
+      "cp": 2,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "g8f6",
+       "f3e5",
+       "d7d6",
+       "e5f3",
+       "f6e4",
+       "d2d4"
+      ],
+      "cp": 44,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "b8c6",
+       "d2d4",
+       "e5d4",
+       "f3d4",
+       "g8f6",
+       "d4c6"
+      ],
+      "cp": 44,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "d7d6",
+       "d2d4",
+       "e5d4",
+       "f3d4",
+       "g8f6",
+       "b1c3"
+      ],
+      "cp": 49,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "d2d4",
+       "e5d4",
+       "f3d4",
+       "g8f6",
+       "d4c6",
+       "d7c6"
+      ],
+      "cp": 35,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "f1b5",
+       "a7a6",
+       "b5a4",
+       "g8f6",
+       "e1g1",
+       "f6e4"
+      ],
+      "cp": 30,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "f1c4",
+       "g8f6",
+       "d2d3",
+       "f8e7",
+       "b1c3",
+       "d7d6"
+      ],
+      "cp": 28,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "g8f6",
+       "d2d3",
+       "f8c5",
+       "b1c3",
+       "h7h6",
+       "e1g1"
+      ],
+      "cp": 20,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "f8c5",
+       "d2d3",
+       "g8f6",
+       "b1c3",
+       "h7h6",
+       "e1g1"
+      ],
+      "cp": 22,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "d7d6",
+       "d2d4",
+       "e5d4",
+       "f3d4",
+       "f8e7",
+       "e1g1"
+      ],
+      "cp": 42,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "f3d4",
+       "e5d4",
+       "e1g1",
+       "d7d5",
+       "e4d5",
+       "f8d6"
+      ],
+      "cp": 100,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "e1g1",
+       "b7b5",
+       "c4b3",
+       "d4f3",
+       "d1f3",
+       "d8f6"
+      ],
+      "cp": 93,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "b1c3",
+       "d4f3",
+       "d1f3",
+       "g8f6",
+       "g2g4",
+       "h7h6"
+      ],
+      "cp": 70,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "d8g5",
+       "c4f7",
+       "e8d8",
+       "e1g1",
+       "g5e5",
+       "c2c3"
+      ],
+      "cp": -62,
+      "depth": 19,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "d7d5",
+       "c4d5"
+      ],
+      "cp": 16,
+      "depth": 19,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "d8e7",
+       "e5f7",
+       "e7e4",
+       "e1f1",
+       "d7d5",
+       "b1c3"
+      ],
+      "cp": 71,
+      "depth": 18,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "c4f7",
+       "e8d8",
+       "e1g1",
+       "g5e5",
+       "c2c3",
+       "d4e6"
+      ],
+      "cp": -13,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "e1g1",
+       "g5e5",
+       "c2c3",
+       "f8d6",
+       "g2g3",
+       "d4e6"
+      ],
+      "cp": -95,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "d2d3",
+       "g5e5",
+       "c2c3",
+       "d4e6",
+       "f2f4",
+       "e6f4"
+      ],
+      "cp": -121,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "g5g2",
+       "d2d3",
+       "g2h1",
+       "e1d2",
+       "h1d1",
+       "d2d1"
+      ],
+      "cp": -467,
+      "depth": 19,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "g5h4"
+      ],
+      "cp": 8,
+      "depth": 19,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "g5c5",
+       "f7h8",
+       "c5c4",
+       "c2c3",
+       "c4d3",
+       "c3d4"
+      ],
+      "cp": 337,
+      "depth": 18,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "d2d3",
+       "g2h1",
+       "e1d2",
+       "h1h2",
+       "d2c3",
+       "d7d5"
+      ],
+      "cp": -412,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "h1f1",
+       "g2e4",
+       "d1e2",
+       "e4e2",
+       "c4e2",
+       "e8f7"
+      ],
+      "cp": -492,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "b1c3",
+       "g2h1",
+       "c4f1",
+       "d4f3",
+       "d1f3",
+       "h1f3"
+      ],
+      "cp": -511,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "g2e4",
+       "d1e2",
+       "d4e2",
+       "d2d3",
+       "e4c4",
+       "d3c4"
+      ],
+      "cp": -498,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "d7d5",
+       "f7h8",
+       "g2e4",
+       "d1e2",
+       "d4e2",
+       "c4e2"
+      ],
+      "cp": -381,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "g8f6",
+       "f2f3",
+       "d7d5",
+       "f1f2",
+       "g2h1",
+       "c4f1"
+      ],
+      "cp": -327,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "d1e2",
+       "d4e2",
+       "d2d3",
+       "e4c4",
+       "d3c4",
+       "e8f7"
+      ],
+      "cp": -514,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "c4e2",
+       "d4f3"
+      ],
+      "mate": -1,
+      "depth": 16,
+      "multiPv": 2
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [
+       "d4f3"
+      ],
+      "mate": -1,
+      "depth": 20,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "d4c2",
+       "d1c2",
+       "e4c2",
+       "b1c3",
+       "e8f7",
+       "e2c4"
+      ],
+      "cp": -584,
+      "depth": 20,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "e8f7",
+       "f2f4",
+       "f8e7",
+       "d2d3",
+       "e7h4",
+       "e1d2"
+      ],
+      "cp": -512,
+      "depth": 20,
+      "multiPv": 3
+     }
+    ]
+   }
+  ]
+ }
+}

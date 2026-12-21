@@ -1,0 +1,55 @@
+{
+ "pgn": "[White \"Ann\"]\n[Black \"Bob\"]\n[Result \"1/2-1/2\"]\n[SetUp \"1\"]\n[FEN \"7k/5Q2/6K1/8/8/8/8/8 w - - 0 1\"]\n\n1. Kh6 1/2-1/2",
+ "gameEval": {
+  "accuracy": {
+   "white": 9.763909571465296,
+   "black": null
+  },
+  "settings": {
+   "engine": "stockfish_18_lite",
+   "date": "2026-12-21T10:27:03.201Z",
+   "depth": 16,
+   "multiPv": 3
+  },
+  "positions": [
+   {
+    "lines": [
+     {
+      "pv": [
+       "f7g7"
+      ],
+      "mate": 1,
+      "depth": 16,
+      "multiPv": 1
+     },
+     {
+      "pv": [
+       "f7h7"
+      ],
+      "mate": 1,
+      "depth": 16,
+      "multiPv": 2
+     },
+     {
+      "pv": [
+       "f7e8"
+      ],
+      "mate": 1,
+      "depth": 16,
+      "multiPv": 3
+     }
+    ]
+   },
+   {
+    "lines": [
+     {
+      "pv": [],
+      "cp": 0,
+      "depth": 0,
+      "multiPv": 1
+     }
+    ]
+   }
+  ]
+ }
+}

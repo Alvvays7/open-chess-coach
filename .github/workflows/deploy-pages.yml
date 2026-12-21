@@ -15,7 +15,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Nothing is deployed unless every check passes.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint and type check
+        run: npm run lint
+      - name: Unit tests (coach logic, against recorded engine results)
+        run: npm test
+      - name: Build the site for the browser tests
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests (main journeys)
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: test-results
+          retention-days: 7
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

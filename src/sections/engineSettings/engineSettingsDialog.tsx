@@ -99,7 +99,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
               your device supports its requirements. It offers the best balance
               between speed and strength.{" "}
               {ENGINE_LABELS[STRONGEST_ENGINE].small} is the strongest engine
-              available, note that it requires a one time download of{" "}
+              available. Note that it needs a one-time download of{" "}
               {ENGINE_LABELS[STRONGEST_ENGINE].sizeMb}MB and is much more
               compute intensive.
             </Typography>

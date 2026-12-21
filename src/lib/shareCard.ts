@@ -13,7 +13,10 @@ export interface ShareCardData {
   student: "w" | "b";
   accuracy: number;
   opponentAccuracy: number;
-  counts: Record<CardCount, number>;
+  // Your side isn't known: show both players' accuracy (accuracy = White's,
+  // opponentAccuracy = Black's) and no move counts.
+  players?: { white: string; black: string };
+  counts?: Record<CardCount, number>;
   mood: string; // coach face
   highlight: {
     fen: string; // position after the move
@@ -199,22 +202,49 @@ export async function drawShareCard(data: ShareCardData): Promise<Blob> {
 
   // Accuracy.
   y += 34;
-  ctx.fillStyle = MUTED;
-  ctx.font = font(500, 17);
-  ctx.fillText("YOUR ACCURACY", x, y);
-  ctx.fillStyle = INK;
-  ctx.font = font(750, 76);
-  const acc = `${data.accuracy.toFixed(1)}%`;
-  ctx.fillText(acc, x, y + 72);
-  const accW = ctx.measureText(acc).width;
-  ctx.fillStyle = MUTED;
-  ctx.font = font(450, 19);
-  ctx.fillText(
-    `Opponent ${data.opponentAccuracy.toFixed(1)}%`,
-    x + accW + 20,
-    y + 70
-  );
-  y += 124;
+  if (data.players) {
+    // Both players, side by side.
+    const half = colW / 2;
+    const cols = [
+      { name: data.players.white, side: "WHITE", acc: data.accuracy },
+      { name: data.players.black, side: "BLACK", acc: data.opponentAccuracy },
+    ];
+    cols.forEach((c, i) => {
+      const cx0 = x + i * half;
+      ctx.fillStyle = MUTED;
+      ctx.font = font(500, 17);
+      wrap(
+        ctx,
+        `${c.side} · ${c.name.toUpperCase()}`,
+        cx0,
+        y,
+        half - 16,
+        22,
+        1
+      );
+      ctx.fillStyle = INK;
+      ctx.font = font(750, 56);
+      ctx.fillText(`${c.acc.toFixed(1)}%`, cx0, y + 60);
+    });
+    y += 112;
+  } else {
+    ctx.fillStyle = MUTED;
+    ctx.font = font(500, 17);
+    ctx.fillText("YOUR ACCURACY", x, y);
+    ctx.fillStyle = INK;
+    ctx.font = font(750, 76);
+    const acc = `${data.accuracy.toFixed(1)}%`;
+    ctx.fillText(acc, x, y + 72);
+    const accW = ctx.measureText(acc).width;
+    ctx.fillStyle = MUTED;
+    ctx.font = font(450, 19);
+    ctx.fillText(
+      `Opponent ${data.opponentAccuracy.toFixed(1)}%`,
+      x + accW + 20,
+      y + 70
+    );
+    y += 124;
+  }
 
   // Highlight.
   const hlIcon = data.highlight.icon
@@ -243,14 +273,16 @@ export async function drawShareCard(data: ShareCardData): Promise<Blob> {
   );
   let cx = x;
   ctx.font = font(600, 20);
-  order.forEach((k, i) => {
-    const img = icons[i];
-    if (img) ctx.drawImage(img, cx, y - 20, 24, 24);
-    ctx.fillStyle = INK;
-    const n = String(data.counts[k]);
-    ctx.fillText(n, cx + 30, y);
-    cx += 30 + ctx.measureText(n).width + 22;
-  });
+  const counts = data.counts;
+  if (counts)
+    order.forEach((k, i) => {
+      const img = icons[i];
+      if (img) ctx.drawImage(img, cx, y - 20, 24, 24);
+      ctx.fillStyle = INK;
+      const n = String(counts[k]);
+      ctx.fillText(n, cx + 30, y);
+      cx += 30 + ctx.measureText(n).width + 22;
+    });
 
   // Footer.
   ctx.fillStyle = MUTED;

@@ -47,9 +47,17 @@ export default function GameDatabase() {
       if (typeof id !== "number") {
         throw new Error("Unable to remove game");
       }
+      const g = games.find((x) => x.id === id);
+      const name = g ? `${g.white.name} vs ${g.black.name}` : "this game";
+      if (
+        !window.confirm(
+          `Delete ${name} and its review from your saved games? This cannot be undone.`
+        )
+      )
+        return;
       await deleteGame(id);
     },
-    [deleteGame]
+    [deleteGame, games]
   );
 
   const handleCopyGameRow = useCallback(
