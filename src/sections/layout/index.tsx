@@ -1,6 +1,7 @@
 import { CssBaseline, ThemeProvider, useMediaQuery } from "@mui/material";
 import { PropsWithChildren, useMemo } from "react";
 import NavBar from "./NavBar";
+import SiteFooter from "@/components/siteFooter";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { buildTheme } from "@/theme";
 
@@ -36,6 +37,7 @@ export default function Layout({ children }: PropsWithChildren) {
       <main style={{ padding: "24px clamp(12px, 3vw, 40px) 48px" }}>
         {children}
       </main>
+      <SiteFooter />
     </ThemeProvider>
   );
 }
