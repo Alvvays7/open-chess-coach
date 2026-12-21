@@ -7,6 +7,8 @@ import ProgressCharts from "@/components/progressCharts";
 import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
 import BackupCard from "@/components/backupCard";
+import { currentRating } from "@/lib/coachLevel";
+import { POOL_LABELS, RatingPool, ROADMAP_POOL } from "@/lib/ratingScale";
 import {
   downloadBackup,
   shouldRemindBackup,
@@ -23,6 +25,7 @@ import {
   forgetMyNames,
   HISTORY_EVENT,
   loadGoal,
+  loadGoalPool,
   loadHistory,
   loadPlan,
   removeRecord,
@@ -40,6 +43,7 @@ import {
   IconButton,
   LinearProgress,
   Link,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -117,6 +121,8 @@ export default function CoachPage() {
   const [plan, setPlan] = useState<CoachPlan | null>(null);
   const [goal, setGoal] = useState<string>("");
   const [rating, setRating] = useState<string>("");
+  // The site and speed both ratings are on.
+  const [pool, setPool] = useState<RatingPool>(ROADMAP_POOL);
   const [status, setStatus] = useState<
     | { kind: "idle" }
     | { kind: "loading" }
@@ -130,6 +136,9 @@ export default function CoachPage() {
     setPlan(loadPlan());
     const g = loadGoal();
     if (g) setGoal(String(g));
+    const now = currentRating();
+    if (now) setRating(String(now.rating));
+    setPool(loadGoalPool() ?? now?.pool ?? ROADMAP_POOL);
     window.addEventListener(HISTORY_EVENT, refresh);
     window.addEventListener("storage", refresh);
     return () => {
@@ -140,19 +149,16 @@ export default function CoachPage() {
 
   const stats = useMemo(() => computeStats(records), [records]);
 
-  useEffect(() => {
-    if (stats?.rating && !rating) setRating(String(stats.rating));
-  }, [stats?.rating, rating]);
-
   const sortedRecords = useMemo(
     () => [...records].sort((a, b) => b.savedAt - a.savedAt),
     [records]
   );
 
-  const handleGoal = (v: string) => {
+  const handleGoal = (v: string, p: RatingPool = pool) => {
     setGoal(v);
+    setPool(p);
     const n = Number(v);
-    if (n >= 100 && n <= 3500) saveGoal(n);
+    if (n >= 100 && n <= 3500) saveGoal(n, p);
   };
 
   const handlePlan = async () => {
@@ -171,6 +177,7 @@ export default function CoachPage() {
           records,
           currentRating: Number(rating) || undefined,
           goalRating: Number(goal) || undefined,
+          ratingSite: POOL_LABELS[pool],
         }),
         maxTokens: 900,
       });
@@ -383,6 +390,20 @@ export default function CoachPage() {
                 placeholder="e.g. 1500"
                 sx={{ width: 160 }}
               />
+              <TextField
+                select
+                label="Rated on"
+                size="small"
+                value={pool}
+                onChange={(e) => handleGoal(goal, e.target.value as RatingPool)}
+                sx={{ width: 175 }}
+              >
+                {(Object.keys(POOL_LABELS) as RatingPool[]).map((p) => (
+                  <MenuItem key={p} value={p}>
+                    {POOL_LABELS[p]}
+                  </MenuItem>
+                ))}
+              </TextField>
               {aiReady ? (
                 <Button
                   variant="contained"

@@ -148,8 +148,68 @@ export const summarize = (b: Backup): BackupSummary => {
   };
 };
 
-// Replaces what this browser has with the backup. If this browser already
-// has an AI key, its AI settings stay as they are (backups never hold a key).
+// A restore that didn't go through. `changed` says whether this browser's
+// data was left different (only if putting the old data back failed too).
+export class RestoreError extends Error {
+  constructor(
+    message: string,
+    public changed: boolean
+  ) {
+    super(message);
+  }
+}
+
+const NOTHING_CHANGED =
+  "This browser wouldn't save the backup (its storage may be full, or this is a private window), so nothing was changed.";
+
+const snapshotLocal = (): Record<string, string> =>
+  Object.fromEntries(
+    storedKeys()
+      .filter((k) => !skipKey(k))
+      .map((k) => [k, localStorage.getItem(k) ?? ""])
+  );
+
+const writeLocal = (data: Record<string, string>) => {
+  for (const k of storedKeys()) if (!skipKey(k)) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(data))
+    if (!skipKey(k)) localStorage.setItem(k, v);
+};
+
+// Swaps this browser's settings and progress for `next`. If the browser
+// refuses partway (storage full), the old data is put back and this throws.
+export const replaceLocalData = (next: Record<string, string>) => {
+  const before = snapshotLocal();
+  try {
+    writeLocal(next);
+  } catch {
+    try {
+      writeLocal(before);
+    } catch {
+      throw new RestoreError(
+        "The restore stopped partway and some of this browser's data is missing. Your backup file is fine: restore it again in a normal (not private) window.",
+        true
+      );
+    }
+    throw new RestoreError(NOTHING_CHANGED, false);
+  }
+};
+
+const replaceSavedGames = async (games: unknown[]) => {
+  const db = await gamesDb();
+  try {
+    // One transaction: all the games go in, or none do.
+    const tx = db.transaction("games", "readwrite");
+    await tx.store.clear();
+    for (const g of games) await tx.store.put(g);
+    await tx.done;
+  } finally {
+    db.close();
+  }
+};
+
+// Replaces what this browser has with the backup, all or nothing. If this
+// browser already has an AI key, its AI settings stay as they are (backups
+// never hold a key).
 export const restoreBackup = async (b: Backup) => {
   const currentAi = localStorage.getItem(AI_KEY);
   let hasKey = false;
@@ -158,22 +218,45 @@ export const restoreBackup = async (b: Backup) => {
   } catch {
     // no key to keep
   }
-
-  for (const k of storedKeys()) if (!skipKey(k)) localStorage.removeItem(k);
-  for (const [k, v] of Object.entries(b.localStorage))
-    if (!skipKey(k)) localStorage.setItem(k, v);
-  if (hasKey) localStorage.setItem(AI_KEY, currentAi as string);
+  const next = { ...b.localStorage };
+  if (hasKey) next[AI_KEY] = currentAi as string;
   // You have a backup as of that day.
   const at = Date.parse(b.exportedAt);
-  if (!Number.isNaN(at))
-    localStorage.setItem(LAST_BACKUP_KEY, JSON.stringify(at));
+  if (!Number.isNaN(at)) next[LAST_BACKUP_KEY] = JSON.stringify(at);
 
-  const db = await gamesDb();
-  const tx = db.transaction("games", "readwrite");
-  await tx.store.clear();
-  for (const g of b.savedGames) await tx.store.put(g);
-  await tx.done;
-  db.close();
+  // 1. The saved games. If this fails, nothing has changed yet.
+  let previousGames: unknown[] | null = null;
+  try {
+    const db = await gamesDb();
+    previousGames = await db.getAll("games");
+    db.close();
+    await replaceSavedGames(b.savedGames);
+  } catch {
+    // A browser that can't keep saved games at all is fine if the backup
+    // has none.
+    if (previousGames !== null || b.savedGames.length)
+      throw new RestoreError(NOTHING_CHANGED, false);
+  }
+
+  // 2. Settings and progress; on failure, the saved games go back too.
+  try {
+    replaceLocalData(next);
+  } catch (e) {
+    let changed = e instanceof RestoreError && e.changed;
+    if (previousGames !== null) {
+      try {
+        await replaceSavedGames(previousGames);
+      } catch {
+        changed = true;
+      }
+    }
+    throw changed
+      ? new RestoreError(
+          "The restore stopped partway and some of this browser's data is missing. Your backup file is fine: restore it again in a normal (not private) window.",
+          true
+        )
+      : new RestoreError(NOTHING_CHANGED, false);
+  }
 };
 
 // When the last backup was made, or null for never.

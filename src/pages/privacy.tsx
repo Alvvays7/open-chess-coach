@@ -85,6 +85,13 @@ export default function Privacy() {
           to their site.
         </Typography>
         <Typography>
+          <strong>Chess.com profile pictures:</strong> when you open a game
+          played on Chess.com (including a pasted game or a shared link), the
+          app asks Chess.com for both players&apos; profile pictures, so
+          Chess.com receives both names and loads the pictures from its own
+          servers.
+        </Typography>
+        <Typography>
           <strong>Your AI provider, only if you add one:</strong> AI
           explanations are optional. If you add a key, the app sends the
           position, the moves, and the game&apos;s details (player names,

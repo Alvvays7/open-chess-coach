@@ -4,7 +4,12 @@ import { GameEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel, Phase } from "@/lib/gameReport";
 import { getMistakeTags, isGoodRetry } from "@/lib/commentary";
-import { convertRating, poolForGame, RatingPool } from "@/lib/ratingScale";
+import {
+  convertRating,
+  POOL_LABELS,
+  poolForGame,
+  RatingPool,
+} from "@/lib/ratingScale";
 
 export interface CoachMoment {
   label: string; // e.g. "12. bxc3"
@@ -66,6 +71,7 @@ export interface CoachPlan {
 const HISTORY_KEY = "coach-history";
 const PLAN_KEY = "coach-plan";
 const GOAL_KEY = "coach-goal";
+const GOAL_POOL_KEY = "coach-goal-pool"; // which site and speed the goal is on
 const MY_NAMES_KEY = "coach-my-names";
 const MAX_RECORDS = 300;
 
@@ -131,7 +137,16 @@ export const savePlan = (plan: CoachPlan) => write(PLAN_KEY, plan);
 
 export const loadGoal = (): number | null =>
   read<number | null>(GOAL_KEY, null);
-export const saveGoal = (goal: number) => write(GOAL_KEY, goal);
+export const saveGoal = (goal: number, pool?: RatingPool) => {
+  write(GOAL_KEY, goal);
+  if (pool) write(GOAL_POOL_KEY, pool);
+};
+// Older goals have no site saved: undefined, and callers assume your
+// current rating's site, since the goal box sat next to it.
+export const loadGoalPool = (): RatingPool | undefined => {
+  const p = read<string | null>(GOAL_POOL_KEY, null);
+  return p && p in POOL_LABELS ? (p as RatingPool) : undefined;
+};
 
 // Games you said not to count ("Don't count it"). They stay out even when
 // a player uses one of your names, until you add them back yourself.
@@ -319,11 +334,38 @@ export interface CoachStats {
   rating?: number; // most recent known rating, as the site shows it
   ratingPool?: RatingPool; // where that rating is from (site and speed)
   roadmapRating?: number; // the same rating on the Roadmap's scale
+  ratingPlayedAt?: number; // when that game was played
   openings: { name: string; games: number; score: number; accuracy: number }[];
 }
 
 const header = (pgn: string | undefined, name: string) =>
   pgn?.match(new RegExp(`\\[${name} "([^"]*)"\\]`))?.[1];
+
+// When a game was played (ms), from its PGN: Lichess and Chess.com both give
+// UTCDate and UTCTime. Falls back to the game's date, then to when it was
+// reviewed, so a pasted game without a date counts as recent.
+export const playedAt = (r: CoachGameRecord): number => {
+  const date = header(r.pgn, "UTCDate") ?? header(r.pgn, "Date") ?? r.date;
+  const d = date?.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+  if (!d) return r.savedAt;
+  const t = (header(r.pgn, "UTCTime") ?? "").match(/^(\d{2}):(\d{2}):(\d{2})/);
+  return Date.UTC(
+    +d[1],
+    +d[2] - 1,
+    +d[3],
+    t ? +t[1] : 12,
+    t ? +t[2] : 0,
+    t ? +t[3] : 0
+  );
+};
+
+// Oldest played first; games played at the same moment by review order.
+export const sortByPlayed = (records: CoachGameRecord[]) => {
+  const at = new Map(records.map((r) => [r, playedAt(r)]));
+  return [...records].sort(
+    (a, b) => at.get(a)! - at.get(b)! || a.savedAt - b.savedAt
+  );
+};
 
 // Your most recent rating, where it's from, and where that puts you on the
 // Roadmap (a Lichess 1500 is about a Chess.com rapid 1100).
@@ -338,6 +380,7 @@ const latestRating = (sorted: CoachGameRecord[]) => {
     rating: r.studentRating,
     ratingPool,
     roadmapRating: convertRating(r.studentRating, ratingPool),
+    ratingPlayedAt: playedAt(r),
   };
 };
 
@@ -346,7 +389,7 @@ const avg = (xs: number[]) =>
 
 export const computeStats = (records: CoachGameRecord[]): CoachStats | null => {
   if (!records.length) return null;
-  const sorted = [...records].sort((a, b) => a.savedAt - b.savedAt);
+  const sorted = sortByPlayed(records);
   const recent = sorted.slice(-5);
   const earlier = sorted.slice(0, -5);
 

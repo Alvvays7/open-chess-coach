@@ -146,6 +146,7 @@ export interface WeeklyPlanInput {
   records: CoachGameRecord[];
   currentRating?: number;
   goalRating?: number;
+  ratingSite?: string; // e.g. "Lichess rapid": both ratings are on it
 }
 
 export const buildWeeklyPlanPrompt = (p: WeeklyPlanInput): string => {
@@ -170,7 +171,7 @@ export const buildWeeklyPlanPrompt = (p: WeeklyPlanInput): string => {
     .join("; ");
 
   return `Make a one-week training plan for a chess student.
-Current rating: ${p.currentRating ?? "unknown"}. Goal rating: ${p.goalRating ?? "not set"}.
+Current rating: ${p.currentRating ?? "unknown"}. Goal rating: ${p.goalRating ?? "not set"}.${p.ratingSite && (p.currentRating || p.goalRating) ? ` (Both are ${p.ratingSite} ratings.)` : ""}
 Stats from ${s.games} engine-reviewed games: ${s.wins} wins, ${s.losses} losses, ${s.draws} draws.
 Average accuracy ${s.accuracy.toFixed(1)}% (last 5 games ${s.recentAccuracy.toFixed(1)}%${s.earlierAccuracy !== undefined ? `, earlier games ${s.earlierAccuracy.toFixed(1)}%` : ""}).
 Per game: ${s.blundersPerGame.toFixed(1)} blunders, ${s.mistakesPerGame.toFixed(1)} mistakes, ${s.inaccuraciesPerGame.toFixed(1)} inaccuracies, ${s.missedChancesPerGame.toFixed(1)} missed chances to punish the opponent.
