@@ -29,7 +29,8 @@ export const load = (name: FixtureName) => {
   const commentAt = (
     ply: number,
     student: "w" | "b",
-    drawRule?: "repetition" | "fifty"
+    drawRule?: "repetition" | "fifty",
+    level?: "club" | "advanced"
   ) =>
     getCommentary({
       fenBefore: fens[ply - 1],
@@ -40,6 +41,7 @@ export const load = (name: FixtureName) => {
       opening: positions[ply].opening,
       isStudent: moves[ply - 1].color === student,
       drawRule,
+      level,
     });
 
   // The rating of each move, in order.

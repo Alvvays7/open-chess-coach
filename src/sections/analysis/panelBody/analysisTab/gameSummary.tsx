@@ -1,3 +1,4 @@
+import { knownRating } from "@/lib/coachLevel";
 import { asset } from "@/lib/asset";
 import CoachText from "@/components/coachText";
 import { useChessActions } from "@/hooks/useChessActions";
@@ -92,7 +93,8 @@ export default function GameSummary() {
           headers: game.getHeaders(),
           accuracy: gameEval.accuracy,
           gameRating: gameEval.estimatedElo,
-          studentRating: student === "w" ? white.rating : black.rating,
+          studentRating:
+            (student === "w" ? white.rating : black.rating) ?? knownRating(),
           opening,
         }),
         maxTokens: 700,

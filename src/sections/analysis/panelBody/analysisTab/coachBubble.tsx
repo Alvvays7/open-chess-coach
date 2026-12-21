@@ -36,7 +36,9 @@ import {
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import Image from "next/image";
 import NextLink from "next/link";
-import { ReactNode, useEffect, useMemo } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
+import { useAtomLocalStorage } from "@/hooks/useAtomLocalStorage";
+import { closeDeepTip, DEEP_DEPTH, deepTipClosed } from "@/lib/coachLevel";
 import { Arrow } from "react-chessboard/dist/chessboard/types";
 import {
   boardAtom,
@@ -52,6 +54,7 @@ import {
 import { useMoveExplanation } from "./explainMove";
 import { moveClassificationLabels } from "./moveInfo";
 import { useStudentInfo } from "../../hooks/useStudentSide";
+import { useCoachLevel } from "../../hooks/useCoachLevel";
 import {
   buildLine,
   describeMove,
@@ -118,7 +121,10 @@ export default function CoachBubble() {
   // The review was made with other engine settings than the ones set now:
   // moves you try are then judged differently from the game's own moves.
   const engineName = useAtomValue(engineNameAtom);
-  const engineDepth = useAtomValue(engineDepthAtom);
+  const [engineDepth, setEngineDepth] = useAtomLocalStorage(
+    "engine-depth-v2",
+    engineDepthAtom
+  );
   const reviewSettings = gameEval?.settings;
   const outdated =
     !!reviewSettings &&
@@ -135,6 +141,9 @@ export default function CoachBubble() {
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
   const { side: student, watching } = useStudentInfo();
+  const level = useCoachLevel();
+  // A strong player gets one suggestion to review deeper.
+  const [deepTipOff, setDeepTipOff] = useState(deepTipClosed);
   const gameMoves = useMemo(() => game.history({ verbose: true }), [game]);
   const boardMoves = board.history({ verbose: true });
   const idx = position.currentMoveIdx; // undefined when off the game's moves
@@ -412,8 +421,9 @@ export default function CoachBubble() {
       opening: position.eval.opening,
       isStudent: lastMove.color === student,
       drawRule,
+      level,
     });
-  }, [lastMove, position.lastEval, position.eval, student, drawRule]);
+  }, [lastMove, position.lastEval, position.eval, student, drawRule, level]);
 
   const goTo = (ply: number) => {
     exitMode();
@@ -836,6 +846,45 @@ export default function CoachBubble() {
           moves you try are judged the same way.
         </Alert>
       )}
+      {level === "advanced" &&
+        !outdated &&
+        !deepTipOff &&
+        !!gameEval &&
+        engineDepth < DEEP_DEPTH &&
+        mode.kind === "normal" && (
+          <Alert
+            severity="info"
+            sx={{ mb: 1 }}
+            action={
+              <Stack direction="row" spacing={0.5}>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => {
+                    setEngineDepth(DEEP_DEPTH);
+                    setGameEvalAtom(undefined);
+                  }}
+                >
+                  Analyze deeper
+                </Button>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => {
+                    closeDeepTip();
+                    setDeepTipOff(true);
+                  }}
+                >
+                  Not now
+                </Button>
+              </Stack>
+            }
+          >
+            At your level, a deeper check catches subtler mistakes: depth{" "}
+            {DEEP_DEPTH} is slower but more thorough. For the strongest check,
+            pick Stockfish 18 in Settings.
+          </Alert>
+        )}
       <Stack direction="row" spacing={1.25} alignItems="flex-start">
         <CoachAvatar
           mood={mood}

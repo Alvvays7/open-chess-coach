@@ -238,7 +238,7 @@ export default function CoachPage() {
             you add from a review. Everything stays on this device. See the big
             picture on the{" "}
             <Link component={NextLink} href="/roadmap" color="inherit">
-              500 → 2000 roadmap
+              500 → 2200 roadmap
             </Link>
             .
           </Typography>

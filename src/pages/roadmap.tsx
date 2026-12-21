@@ -38,9 +38,10 @@ import {
 import Image from "next/image";
 import NextLink from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { ROADMAP_RATING_KEY } from "@/lib/coachLevel";
 
 const DONE_KEY = "roadmap-done";
-const RATING_KEY = "roadmap-rating";
+const RATING_KEY = ROADMAP_RATING_KEY;
 const MIN_GAMES = 3;
 
 const readJson = <T,>(key: string, fallback: T): T => {
@@ -120,7 +121,7 @@ const coachSays = (
         mood: "excited",
         cleared: !last,
         title: last
-          ? "Your games hit every goal, all the way to 2000!"
+          ? `Your games hit every goal, all the way to ${ROADMAP[ROADMAP.length - 1].to}!`
           : `You cleared stage ${n}: ${stage.title}!`,
         lines: [
           last
@@ -238,7 +239,9 @@ export default function RoadmapPage() {
 
   return (
     <Box sx={{ maxWidth: 860, mx: "auto", px: 2, pb: 8 }}>
-      <PageTitle title={`${APP_NAME} · Roadmap 500 to 2000`} />
+      <PageTitle
+        title={`${APP_NAME} · Roadmap 500 to ${ROADMAP[ROADMAP.length - 1].to}`}
+      />
 
       <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 3 }}>
         <CoachAvatar

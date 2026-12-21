@@ -1,4 +1,4 @@
-// The 500 → 2000 improvement path. Ratings are typical online (Chess.com / Lichess blitz-rapid)
+// The 500 → 2200 improvement path. Ratings are typical online (Chess.com / Lichess blitz-rapid)
 // ratings; the "graduate" targets are rough guides measured on games reviewed in this app.
 
 export interface RoadmapResource {
@@ -304,6 +304,73 @@ export const ROADMAP: RoadmapStage[] = [
         op: ">=",
         value: 85,
         label: "Average accuracy of 85% or more",
+      },
+    ],
+  },
+  {
+    id: "expert",
+    from: 2000,
+    to: 2200,
+    title: "Expert level",
+    focus: "Deep calculation, endgame technique and real preparation",
+    why: "Past 2000, opponents rarely give anything away. Games are decided by who calculates further, converts small edges in the endgame and knows their openings deeper.",
+    skills: [
+      {
+        id: "e-calc",
+        tags: ["missed-quiet", "missed-material"],
+        text: "Calculate long, branching lines to the end before you move, then check them against the engine here.",
+        resources: [
+          puzzle("veryLong", "Very long puzzles"),
+          puzzle("quietMove", "Quiet move"),
+        ],
+      },
+      {
+        id: "e-defence",
+        tags: ["allowed-mate", "allowed-fork"],
+        text: "Defend worse positions stubbornly: find the moves that make your opponent's win as hard as possible.",
+        resources: [puzzle("defensiveMove", "Defensive move")],
+      },
+      {
+        id: "e-endgames",
+        tags: ["threw-advantage"],
+        text: "Theoretical endgames: Lucena and Philidor, opposite-colored bishops, and converting an extra pawn.",
+        resources: [puzzle("rookEndgame", "Rook endgame"), PRACTICE],
+      },
+      {
+        id: "e-prep",
+        text: "Prepare your repertoire in depth: know the plans and typical middlegames, not just the first moves.",
+        resources: [
+          { label: "Lichess Studies", url: "https://lichess.org/study" },
+        ],
+      },
+      {
+        id: "e-convert",
+        tags: ["threw-advantage"],
+        text: "Turn small advantages into wins: improve your worst piece, trade when ahead, avoid giving counterplay.",
+      },
+      {
+        id: "e-classical",
+        text: "Play longer games (30 minutes or more), ideally over the board, and analyze each one yourself before the engine.",
+      },
+    ],
+    targets: [
+      {
+        metric: "blundersPerGame",
+        op: "<=",
+        value: 0.2,
+        label: "A blunder in one game out of five at most",
+      },
+      {
+        metric: "mistakesPerGame",
+        op: "<=",
+        value: 1,
+        label: "One mistake per game at most",
+      },
+      {
+        metric: "accuracy",
+        op: ">=",
+        value: 88,
+        label: "Average accuracy of 88% or more",
       },
     ],
   },

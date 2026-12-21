@@ -65,3 +65,22 @@ test("a saved game asks before it's deleted", async ({ page }) => {
   await row.getByRole("menuitem", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
 });
+
+test("a 2000+ player gets advanced comments and the deeper-check tip", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("roadmap-rating", "2150");
+    localStorage.setItem("coach-my-names", JSON.stringify(["Gus"]));
+  });
+  await review(page, TRAP);
+  await expect(page.getByRole("button", { name: "Analyze deeper" })).toBeVisible();
+  for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
+  await expect(coach(page)).toContainText("Best line: 5.");
+  await expect(coach(page)).toContainText(/Eval [+-]/);
+
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.reload();
+  await expect(coach(page)).toContainText("Best line", { timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Analyze deeper" })).toHaveCount(0);
+});
