@@ -529,7 +529,11 @@ export default function RoadmapPage() {
               })}
 
               <Typography variant="subtitle2" sx={{ mt: 2 }} gutterBottom>
-                Ready for the next stage when
+                {isPast
+                  ? "This stage's goals"
+                  : i === ROADMAP.length - 1
+                    ? "Roadmap done when"
+                    : "Ready for the next stage when"}
               </Typography>
               {stage.targets.map((t) => {
                 const met = showStats ? targetMet(t, stats!) : undefined;

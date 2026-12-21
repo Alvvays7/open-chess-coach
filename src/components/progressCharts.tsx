@@ -137,6 +137,17 @@ export default function ProgressCharts({
   const fmt = (v: number, unit = "") =>
     `${v >= 0 ? "up" : "down"} ${Math.abs(v).toFixed(1)}${unit}`;
 
+  // Even steps up to 100: every 10 points, or 20 when the range is wide.
+  const lowest = Math.min(...data.map((d) => d.accuracy));
+  const accFloor = Math.max(0, Math.floor((lowest - 5) / 10) * 10);
+  const accStep = 100 - accFloor > 50 ? 20 : 10;
+  const accMin = Math.max(
+    0,
+    100 - Math.ceil((100 - accFloor) / accStep) * accStep
+  );
+  const accTicks: number[] = [];
+  for (let v = accMin; v <= 100; v += accStep) accTicks.push(v);
+
   const axis = {
     tick: { fill: muted, fontSize: 11 },
     tickLine: false,
@@ -161,11 +172,9 @@ export default function ProgressCharts({
           <CartesianGrid stroke={grid} strokeDasharray="0" vertical={false} />
           <XAxis dataKey="n" {...axis} />
           <YAxis
-            domain={[
-              (min: number) => Math.max(0, Math.floor((min - 5) / 10) * 10),
-              100,
-            ]}
-            tickCount={5}
+            domain={[accMin, 100]}
+            ticks={accTicks}
+            interval={0}
             allowDecimals={false}
             {...axis}
           />
