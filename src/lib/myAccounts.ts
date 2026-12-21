@@ -74,9 +74,8 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
     labels.push(`"${u}" on Chess.com`);
     sites.push("Chess.com");
     jobs.push(
-      getChessComUserRecentGames(encodeURIComponent(u.toLowerCase())).then(
-        (gs) =>
-          gs.map((g) => ({ ...g, source: "chesscom", mySide: sideOf(g, u) }))
+      getChessComUserRecentGames(u).then((gs) =>
+        gs.map((g) => ({ ...g, source: "chesscom", mySide: sideOf(g, u) }))
       )
     );
   }

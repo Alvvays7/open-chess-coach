@@ -30,16 +30,31 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
   }, [shouldFetchGames, setFetchGames]);
 
   useEffect(() => {
+    let opened: IDBPDatabase<GameDatabaseSchema> | null = null;
+    let gone = false;
     const initDatabase = async () => {
       const db = await openDB<GameDatabaseSchema>("games", 1, {
         upgrade(db) {
           db.createObjectStore("games", { keyPath: "id", autoIncrement: true });
         },
+        // Another tab (or another page in this one) is deleting the
+        // database: let go of it, or the delete would wait for this page.
+        blocking() {
+          opened?.close();
+          setDb(null);
+        },
       });
+      if (gone) return db.close();
+      opened = db;
       setDb(db);
     };
 
     initDatabase();
+    // Leaving the page closes its connection.
+    return () => {
+      gone = true;
+      opened?.close();
+    };
   }, []);
 
   const loadGames = useCallback(async () => {

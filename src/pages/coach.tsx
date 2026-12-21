@@ -7,8 +7,13 @@ import ProgressCharts from "@/components/progressCharts";
 import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
 import BackupCard from "@/components/backupCard";
-import { currentRating } from "@/lib/coachLevel";
-import { POOL_LABELS, RatingPool, ROADMAP_POOL } from "@/lib/ratingScale";
+import { CurrentRating, currentRating } from "@/lib/coachLevel";
+import {
+  convertRating,
+  POOL_LABELS,
+  RatingPool,
+  ROADMAP_POOL,
+} from "@/lib/ratingScale";
 import {
   downloadBackup,
   shouldRemindBackup,
@@ -57,7 +62,7 @@ import {
 } from "@mui/material";
 import NextLink from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const PHASE_NAMES: Record<Phase, string> = {
   opening: "Opening",
@@ -120,9 +125,21 @@ export default function CoachPage() {
   }, []);
   const [plan, setPlan] = useState<CoachPlan | null>(null);
   const [goal, setGoal] = useState<string>("");
-  const [rating, setRating] = useState<string>("");
-  // The site and speed both ratings are on.
+  // The rating the app knows (your latest game's, or the one you typed on
+  // the Roadmap), until you type your own in the box.
+  const [known, setKnown] = useState<CurrentRating | null>(null);
+  const typedOwn = useRef(false);
+  const [typedRating, setTypedRating] = useState<string>("");
+  // The site and speed both ratings are on (the goal's).
   const [pool, setPool] = useState<RatingPool>(ROADMAP_POOL);
+  // Shown on the goal's site, so the two boxes compare like for like.
+  const rating = known
+    ? String(
+        known.pool === pool
+          ? known.rating
+          : convertRating(known.rating, known.pool, pool)
+      )
+    : typedRating;
   const [status, setStatus] = useState<
     | { kind: "idle" }
     | { kind: "loading" }
@@ -131,14 +148,15 @@ export default function CoachPage() {
   >({ kind: "idle" });
 
   useEffect(() => {
-    const refresh = () => setRecords(loadHistory());
+    const refresh = () => {
+      setRecords(loadHistory());
+      if (!typedOwn.current) setKnown(currentRating() ?? null);
+    };
     refresh();
     setPlan(loadPlan());
     const g = loadGoal();
     if (g) setGoal(String(g));
-    const now = currentRating();
-    if (now) setRating(String(now.rating));
-    setPool(loadGoalPool() ?? now?.pool ?? ROADMAP_POOL);
+    setPool(loadGoalPool() ?? currentRating()?.pool ?? ROADMAP_POOL);
     window.addEventListener(HISTORY_EVENT, refresh);
     window.addEventListener("storage", refresh);
     return () => {
@@ -378,7 +396,16 @@ export default function CoachPage() {
                 size="small"
                 type="number"
                 value={rating}
-                onChange={(e) => setRating(e.target.value)}
+                onChange={(e) => {
+                  typedOwn.current = true;
+                  setKnown(null);
+                  setTypedRating(e.target.value);
+                }}
+                helperText={
+                  known && known.pool !== pool
+                    ? `Your ${POOL_LABELS[known.pool]} ${known.rating}, converted`
+                    : undefined
+                }
                 sx={{ width: 160 }}
               />
               <TextField

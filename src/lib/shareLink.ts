@@ -1,5 +1,8 @@
 // A link that opens a game in anyone's browser: the game itself travels in
-// the address (/?pgn=…), compressed. Nothing is uploaded anywhere.
+// the address, compressed, after "#" (/#pgn=…). Browsers never send that
+// part to any server, so the game reaches only the people you send the link
+// to: not GitHub (which hosts the site), and not the apps that fetch a link
+// to show a preview of it. Older links used "?pgn=" and still open.
 import { Chess } from "chess.js";
 import { asset } from "./asset";
 
@@ -71,6 +74,6 @@ export const buildShareLink = async (
   side: "w" | "b"
 ): Promise<string> => {
   const code = await encodeGame(game);
-  const query = `?pgn=${code}${side === "b" ? "&side=b" : ""}`;
-  return `${window.location.origin}${asset("/")}${query}`;
+  const hash = `#pgn=${code}${side === "b" ? "&side=b" : ""}`;
+  return `${window.location.origin}${asset("/")}${hash}`;
 };

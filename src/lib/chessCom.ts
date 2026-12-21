@@ -2,58 +2,54 @@ import { ChessComGame } from "@/types/chessCom";
 import { getPaddedNumber, UserNotFoundError } from "./helpers";
 import { LoadedGame } from "@/types/game";
 
+const WANTED = 50;
+// At most this many months with games are read: enough for someone who plays
+// a few games a month, without a long wait.
+const MAX_MONTHS = 12;
+
+// Your most recent games, however long ago you played them. Chess.com keeps
+// one archive per month you played in; they're read newest first, one at a
+// time (Chess.com may refuse requests sent in parallel).
 export const getChessComUserRecentGames = async (
   username: string,
   signal?: AbortSignal
 ): Promise<LoadedGame[]> => {
-  const date = new Date();
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth() + 1;
-  const paddedMonth = getPaddedNumber(month);
-
+  const name = encodeURIComponent(username.trim().toLowerCase());
   const res = await fetch(
-    `https://api.chess.com/pub/player/${username}/games/${year}/${paddedMonth}`,
+    `https://api.chess.com/pub/player/${name}/games/archives`,
     { method: "GET", signal }
   );
+  if (res.status === 404)
+    throw new UserNotFoundError(`No Chess.com user "${username.trim()}"`);
+  if (res.status >= 400) throw new Error("Error fetching games from Chess.com");
+  const archives = ((await res.json())?.archives ?? []).filter(
+    (u: unknown): u is string =>
+      typeof u === "string" && u.startsWith("https://api.chess.com/pub/player/")
+  );
 
-  const data = await res.json();
-
-  if (res.status === 404 && data.message !== "Date cannot be set in the future")
-    throw new UserNotFoundError(`No Chess.com user "${username}"`);
-  if (
-    res.status >= 400 &&
-    data.message !== "Date cannot be set in the future"
-  ) {
-    throw new Error("Error fetching games from Chess.com");
-  }
-
-  const games: ChessComGame[] = data?.games ?? [];
-
-  if (games.length < 50) {
-    const previousMonth = month === 1 ? 12 : month - 1;
-    const previousPaddedMonth = getPaddedNumber(previousMonth);
-    const yearToFetch = previousMonth === 12 ? year - 1 : year;
-
-    const resPreviousMonth = await fetch(
-      `https://api.chess.com/pub/player/${username}/games/${yearToFetch}/${previousPaddedMonth}`
-    );
-
-    const dataPreviousMonth = await resPreviousMonth.json();
-
-    games.push(...(dataPreviousMonth?.games ?? []));
-  }
-
-  const gamesToReturn = games
+  const games: ChessComGame[] = [];
+  for (const url of archives.slice(-MAX_MONTHS).reverse()) {
+    const monthRes = await fetch(url, { method: "GET", signal });
+    if (monthRes.status >= 400) {
+      // Keep what we have; with nothing yet, say so.
+      if (games.length) break;
+      throw new Error("Error fetching games from Chess.com");
+    }
+    const month: ChessComGame[] = (await monthRes.json())?.games ?? [];
     // Variants (Chess960, Crazyhouse, …) have other rules: the engine and
     // the coach only know standard chess.
-    .filter(
-      (game) => game.pgn && game.end_time && (game.rules ?? "chess") === "chess"
-    )
-    .sort((a, b) => b.end_time - a.end_time)
-    .slice(0, 50)
-    .map(formatChessComGame);
+    games.push(
+      ...month.filter(
+        (g) => g.pgn && g.end_time && (g.rules ?? "chess") === "chess"
+      )
+    );
+    if (games.length >= WANTED) break;
+  }
 
-  return gamesToReturn;
+  return games
+    .sort((a, b) => b.end_time - a.end_time)
+    .slice(0, WANTED)
+    .map(formatChessComGame);
 };
 
 export const getChessComUserAvatar = async (

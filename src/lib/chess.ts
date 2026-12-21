@@ -22,8 +22,22 @@ export const getEvaluateGameParams = (game: Chess): EvaluateGameParams => {
 export const getGameFromPgn = (pgn: string): Chess => {
   const game = new Chess();
   game.loadPgn(normalizePgn(pgn));
+  fillInResult(game);
 
   return game;
+};
+
+// A game copied from an analysis board or typed by hand often says "*"
+// (unknown result) even when its moves end in checkmate. Only endings the
+// rules decide by themselves count; a repetition or 50 moves only gives a
+// right to claim a draw, so those games stay as they are.
+const fillInResult = (game: Chess) => {
+  const result = game.getHeaders().Result;
+  if (result && result !== "*") return;
+  if (game.isCheckmate())
+    game.setHeader("Result", game.turn() === "w" ? "0-1" : "1-0");
+  else if (game.isStalemate() || game.isInsufficientMaterial())
+    game.setHeader("Result", "1/2-1/2");
 };
 
 const FIGURINES: Record<string, string> = {

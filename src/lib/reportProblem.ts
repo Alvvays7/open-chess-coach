@@ -46,8 +46,8 @@ export const reportProblemUrl = (page: string): string => {
     `Version: ${APP_VERSION}`,
     `Browser: ${w?.navigator ? describeBrowser(w.navigator.userAgent) : "unknown"}`,
     `Screen: ${w ? `${w.innerWidth}×${w.innerHeight}` : "unknown"}`,
-    // The page only: the address after "?" can hold your game.
-    `Page: ${page.split("?")[0]}`,
+    // The page only: the address after "?" or "#" can hold your game.
+    `Page: ${page.split(/[?#]/)[0]}`,
   ].join("\n");
   const body = `**What happened?**
 

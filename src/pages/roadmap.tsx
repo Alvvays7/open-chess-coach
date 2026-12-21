@@ -158,6 +158,7 @@ export default function RoadmapPage() {
   const [done, setDone] = useState<string[]>([]);
   const [rating, setRating] = useState("");
   const [pool, setPool] = useState<RatingPool>(ROADMAP_POOL);
+  const [goalPool, setGoalPool] = useState<RatingPool>(ROADMAP_POOL);
   // The box shows your latest game's rating (not one you typed).
   const [fromGames, setFromGames] = useState(false);
   const [goal, setGoal] = useState<number | null>(null);
@@ -171,19 +172,33 @@ export default function RoadmapPage() {
       setRecords(recs);
       setDueCount(duePuzzles(puzzlesFrom(recs)).length);
     };
+    // Your typed rating, or your latest game's once you've played since;
+    // your goal, and the site it's on (it sits next to your rating on the
+    // Coach page).
+    const loadSaved = () => {
+      setDone(readJson<string[]>(DONE_KEY, []));
+      setGoal(loadGoal());
+      const now = currentRating();
+      setRating(now ? String(now.rating) : "");
+      if (now) setPool(now.pool);
+      setFromGames(now?.source === "games");
+      setGoalPool(loadGoalPool() ?? now?.pool ?? ROADMAP_POOL);
+      return now;
+    };
     refresh();
-    setDone(readJson<string[]>(DONE_KEY, []));
-    setGoal(loadGoal());
-    // Your typed rating, or your latest game's once you've played since.
-    const now = currentRating();
-    if (now) {
-      setRating(String(now.rating));
-      setPool(now.pool);
-      setFromGames(now.source === "games");
-    }
+    const now = loadSaved();
     setExpanded(stageForRating(now?.roadmap ?? 400).id);
+    // A game reviewed, a skill ticked or a rating typed in another tab.
+    const fromOtherTab = () => {
+      refresh();
+      loadSaved();
+    };
     window.addEventListener(HISTORY_EVENT, refresh);
-    return () => window.removeEventListener(HISTORY_EVENT, refresh);
+    window.addEventListener("storage", fromOtherTab);
+    return () => {
+      window.removeEventListener(HISTORY_EVENT, refresh);
+      window.removeEventListener("storage", fromOtherTab);
+    };
   }, []);
 
   const stats = useMemo(() => computeStats(records), [records]);
@@ -231,13 +246,7 @@ export default function RoadmapPage() {
     knownRating && knownRating >= ROADMAP[ROADMAP.length - 1].to
       ? knownRating
       : undefined;
-  // Your goal may be on another site's scale (it sits next to your rating on
-  // the Coach page): convert it before placing it.
-  const goalPool = useMemo(
-    () => loadGoalPool() ?? currentRating()?.pool ?? ROADMAP_POOL,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [goal]
-  );
+  // Your goal may be on another site's scale: convert it before placing it.
   const goalStage = goal
     ? stageForRating(convertRating(goal, goalPool) - 1)
     : undefined;

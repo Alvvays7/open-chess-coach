@@ -23,6 +23,13 @@ const db = () => {
         const store = d.createObjectStore("evals", { keyPath: "id" });
         store.createIndex("savedAt", "savedAt");
       },
+      // Someone is deleting the cache ("Delete all my data"): let go of it.
+      // The next use opens a new, empty one.
+      blocking() {
+        const closing = dbPromise;
+        dbPromise = null;
+        void closing?.then((d) => d.close());
+      },
     });
   return dbPromise;
 };

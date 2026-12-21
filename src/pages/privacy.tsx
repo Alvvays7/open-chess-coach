@@ -27,22 +27,29 @@ const Section = ({
 );
 
 // Everything this app keeps in the browser for this site.
-const deleteEverything = async () => {
+// Resolves only once each database is really gone. While a page in another
+// tab still has one open, the browser waits: `onWaiting` says so.
+const deleteDatabase = (name: string, onWaiting: () => void) =>
+  new Promise<void>((done, fail) => {
+    const req = window.indexedDB.deleteDatabase(name);
+    req.onsuccess = () => done();
+    req.onerror = () => fail(req.error);
+    req.onblocked = onWaiting;
+  });
+
+const deleteEverything = async (onWaiting: () => void) => {
+  // Also tells the app's other tabs to reload (see _app.tsx).
   window.localStorage.clear();
   window.sessionStorage.clear();
   await Promise.all(
-    ["eval-cache", "games"].map(
-      (name) =>
-        new Promise<void>((done) => {
-          const req = window.indexedDB.deleteDatabase(name);
-          req.onsuccess = req.onerror = req.onblocked = () => done();
-        })
-    )
+    ["eval-cache", "games"].map((name) => deleteDatabase(name, onWaiting))
   );
 };
 
 export default function Privacy() {
-  const [deleted, setDeleted] = useState(false);
+  const [deleting, setDeleting] = useState<
+    "idle" | "working" | "waiting" | "done" | "failed"
+  >("idle");
 
   return (
     <Box sx={{ maxWidth: 680, mx: "auto", px: { xs: 0.5, sm: 2 }, pb: 4 }}>
@@ -113,7 +120,9 @@ export default function Privacy() {
         <Typography>
           <strong>Links you share:</strong> a share link holds the game itself
           in the address, so anyone you send it to can see the moves and the
-          player names.
+          player names. The game sits after the &ldquo;#&rdquo;, a part of the
+          address browsers never send to any server, so GitHub (and any app that
+          shows a preview of the link) doesn&apos;t receive it.
         </Typography>
       </Section>
 
@@ -133,14 +142,25 @@ export default function Privacy() {
           except from a backup you downloaded.
         </Typography>
         <Box>
-          {deleted ? (
+          {deleting === "done" ? (
             <Typography color="success.main" fontWeight={600}>
               Done. Everything the app kept in this browser is deleted.
+            </Typography>
+          ) : deleting === "waiting" ? (
+            <Typography color="warning.main" fontWeight={600}>
+              Almost done: your saved games will be deleted as soon as the
+              app&apos;s other tabs are closed. Close them now.
+            </Typography>
+          ) : deleting === "failed" ? (
+            <Typography color="error.main" fontWeight={600}>
+              This browser wouldn&apos;t delete your saved games. Your other
+              data is deleted. Close the app&apos;s other tabs and try again.
             </Typography>
           ) : (
             <Button
               variant="outlined"
               color="error"
+              disabled={deleting === "working"}
               onClick={async () => {
                 if (
                   !window.confirm(
@@ -148,8 +168,20 @@ export default function Privacy() {
                   )
                 )
                   return;
-                await deleteEverything();
-                setDeleted(true);
+                setDeleting("working");
+                // Other tabs reload and let go within a moment; only say
+                // "close them" if they don't.
+                let wait: ReturnType<typeof setTimeout> | undefined;
+                try {
+                  await deleteEverything(() => {
+                    wait ??= setTimeout(() => setDeleting("waiting"), 1500);
+                  });
+                  setDeleting("done");
+                } catch {
+                  setDeleting("failed");
+                } finally {
+                  clearTimeout(wait);
+                }
               }}
             >
               Delete all my data
