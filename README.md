@@ -58,9 +58,11 @@ the moment in your game. One click practices just your opening mistakes.
 <p align="center"><img src="docs/screenshots/openings.png" alt="Openings page: score per opening and your usual slip" width="820"></p>
 
 ### 🗺️ Roadmap from 500 to 2200
-Six stages with clear goals checked against your own games, for example
-"about 1 blunder per game or fewer". Each skill links to the examples from your
-games, and the coach celebrates when you clear a stage.
+Six stages with clear goals checked against your own games. The goals come
+from real players: each one is how players rated at the top of that stage play
+on average, measured on 601 rated games ([how →](CALIBRATION.md)). Each skill
+links to the examples from your games, and the coach celebrates when you clear
+a stage.
 
 ### 📤 Share your best moves
 Turn any review into a clean picture to post or send to friends.

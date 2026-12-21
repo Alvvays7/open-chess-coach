@@ -1,5 +1,8 @@
-// The 500 → 2200 improvement path. Ratings are typical online (Chess.com / Lichess blitz-rapid)
-// ratings; the "graduate" targets are rough guides measured on games reviewed in this app.
+// The 500 → 2200 improvement path. Ratings are Chess.com rapid ratings.
+// Each stage's goals are how real players at the top of that stage play on
+// average: measured on 601 rated rapid games (about 160 player-games per
+// stage), with the app's own blunder, mistake and accuracy rules. See
+// CALIBRATION.md and scripts/calibrate/ to check or redo it.
 
 export interface RoadmapResource {
   label: string;
@@ -87,6 +90,12 @@ export const ROADMAP: RoadmapStage[] = [
         value: 2,
         label: "2 or fewer blunders per game",
       },
+      {
+        metric: "accuracy",
+        op: ">=",
+        value: 75,
+        label: "Average accuracy of 75% or more",
+      },
     ],
   },
   {
@@ -134,14 +143,21 @@ export const ROADMAP: RoadmapStage[] = [
       {
         metric: "blundersPerGame",
         op: "<=",
-        value: 1.2,
-        label: "About 1 blunder per game or fewer",
+        value: 1.7,
+        label: "1.7 or fewer blunders per game",
       },
       {
         metric: "missedChancesPerGame",
         op: "<=",
         value: 1,
-        label: "Punish most of your opponent's mistakes",
+        label:
+          "Punish your opponent's mistakes: 1 missed chance per game at most",
+      },
+      {
+        metric: "accuracy",
+        op: ">=",
+        value: 77,
+        label: "Average accuracy of 77% or more",
       },
     ],
   },
@@ -188,14 +204,20 @@ export const ROADMAP: RoadmapStage[] = [
       {
         metric: "blundersPerGame",
         op: "<=",
-        value: 0.8,
-        label: "Less than 1 blunder per game",
+        value: 1.7,
+        label: "1.7 or fewer blunders per game",
       },
       {
         metric: "mistakesPerGame",
         op: "<=",
-        value: 1.5,
-        label: "1.5 or fewer mistakes per game",
+        value: 1.9,
+        label: "Fewer than 2 mistakes per game",
+      },
+      {
+        metric: "accuracy",
+        op: ">=",
+        value: 79,
+        label: "Average accuracy of 79% or more",
       },
     ],
   },
@@ -246,8 +268,8 @@ export const ROADMAP: RoadmapStage[] = [
       {
         metric: "blundersPerGame",
         op: "<=",
-        value: 0.5,
-        label: "A blunder every other game at most",
+        value: 1.6,
+        label: "1.6 or fewer blunders per game",
       },
       {
         metric: "accuracy",
@@ -296,14 +318,20 @@ export const ROADMAP: RoadmapStage[] = [
       {
         metric: "blundersPerGame",
         op: "<=",
-        value: 0.3,
-        label: "Blunders are rare",
+        value: 1.2,
+        label: "1.2 or fewer blunders per game",
+      },
+      {
+        metric: "mistakesPerGame",
+        op: "<=",
+        value: 1.6,
+        label: "1.6 or fewer mistakes per game",
       },
       {
         metric: "accuracy",
         op: ">=",
-        value: 85,
-        label: "Average accuracy of 85% or more",
+        value: 83,
+        label: "Average accuracy of 83% or more",
       },
     ],
   },
@@ -357,20 +385,26 @@ export const ROADMAP: RoadmapStage[] = [
       {
         metric: "blundersPerGame",
         op: "<=",
-        value: 0.2,
-        label: "A blunder in one game out of five at most",
+        value: 1,
+        label: "1 blunder per game or fewer",
       },
       {
         metric: "mistakesPerGame",
         op: "<=",
-        value: 1,
-        label: "One mistake per game at most",
+        value: 1.3,
+        label: "1.3 or fewer mistakes per game",
+      },
+      {
+        metric: "missedChancesPerGame",
+        op: "<=",
+        value: 0.5,
+        label: "Miss at most one chance every other game",
       },
       {
         metric: "accuracy",
         op: ">=",
-        value: 88,
-        label: "Average accuracy of 88% or more",
+        value: 86,
+        label: "Average accuracy of 86% or more",
       },
     ],
   },

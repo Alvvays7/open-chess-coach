@@ -11,7 +11,9 @@
     "bench:data": "node scripts/bench/fetch-dataset.mjs",
     "test": "vitest run",
     "test:record": "node tests/record-fixtures.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "calibrate:data": "node scripts/calibrate/fetch-games.mjs",
+    "calibrate": "vitest run --config scripts/calibrate/vitest.config.mts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
