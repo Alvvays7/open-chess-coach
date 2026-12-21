@@ -69,6 +69,28 @@ export const buildTheme = (mode: PaletteMode) => {
           },
         },
       },
+      // A clear ring on whatever the keyboard is on (Tab), never on clicks.
+      MuiButtonBase: {
+        styleOverrides: {
+          root: {
+            "&.Mui-focusVisible": {
+              outline: `2px solid ${t.ink}`,
+              outlineOffset: 2,
+            },
+          },
+        },
+      },
+      MuiLink: {
+        styleOverrides: {
+          root: {
+            "&:focus-visible": {
+              outline: `2px solid ${t.ink}`,
+              outlineOffset: 2,
+              borderRadius: 2,
+            },
+          },
+        },
+      },
       MuiPaper: {
         defaultProps: { elevation: 0 },
         styleOverrides: { root: { backgroundImage: "none" } },

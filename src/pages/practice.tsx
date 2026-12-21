@@ -185,8 +185,8 @@ export default function PracticePage() {
       /* ignore */
     }
     setStatus("revealed");
+    // The puzzle comes back soon, but only solving counts toward the goal.
     recordAttempt(puzzle.id, false);
-    countPracticeDone();
     setGame(next);
   };
 

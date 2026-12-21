@@ -5,8 +5,8 @@ import {
   findRecord,
   getGameId,
   HISTORY_EVENT,
+  includeRecord,
   removeRecord,
-  upsertRecord,
 } from "@/lib/coachHistory";
 import { Icon } from "@iconify/react";
 import { Box, Button, Link, Stack, Typography } from "@mui/material";
@@ -49,7 +49,7 @@ export default function MyGameToggle() {
   const sides: ("w" | "b")[] = youSide ? [youSide] : ["w", "b"];
 
   const include = (s: "w" | "b") => {
-    upsertRecord(buildRecord(game, gameEval, s));
+    includeRecord(buildRecord(game, gameEval, s));
     const name = s === "w" ? h.White : h.Black;
     if (name !== "You") addMyName(name);
     // See the game from your side, like on Chess.com and Lichess.

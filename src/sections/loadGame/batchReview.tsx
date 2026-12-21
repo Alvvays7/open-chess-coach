@@ -4,6 +4,7 @@
 import {
   buildRecord,
   findRecord,
+  isExcluded,
   getGameId,
   upsertRecord,
 } from "@/lib/coachHistory";
@@ -71,7 +72,9 @@ export default function BatchReview({
       try {
         const game = getGameFromPgn(g.pgn);
         if (game.history().length < 2) continue;
-        if (!findRecord(getGameId(game))) out.push(g);
+        const id = getGameId(game);
+        // Not yet counted, and not one you said not to count
+        if (!findRecord(id) && !isExcluded(id)) out.push(g);
       } catch {
         /* unreadable PGN */
       }

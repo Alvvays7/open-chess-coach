@@ -37,6 +37,12 @@ const MISSING: Record<string, string> = {
   game: "That game was opened in another browser, so it isn't saved here. To send someone a game, open it and use Share → Copy link.",
   broken:
     "That game link seems to be cut off or damaged. Ask for the link again, or paste the game's PGN below.",
+  review:
+    "That game isn't in your coach stats any more, so I can't open it from there. Pick it from your recent games, or paste its PGN below.",
+  saved:
+    "That saved game isn't here any more: it may have been deleted. Your other games are on the Saved page.",
+  lichess:
+    "Couldn't load that game from Lichess. Check the link, or paste the game's PGN below.",
 };
 
 export default function Hero() {
