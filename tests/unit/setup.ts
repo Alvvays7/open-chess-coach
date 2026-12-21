@@ -8,6 +8,10 @@ const localStorage = {
   setItem: (k: string, v: string) => void store.set(k, String(v)),
   removeItem: (k: string) => void store.delete(k),
   clear: () => store.clear(),
+  get length() {
+    return store.size;
+  },
+  key: (i: number) => [...store.keys()][i] ?? null,
 };
 const target = new EventTarget();
 Object.assign(globalThis, {

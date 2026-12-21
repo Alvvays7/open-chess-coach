@@ -6,6 +6,12 @@ import CoachAvatar from "@/components/coachAvatar";
 import ProgressCharts from "@/components/progressCharts";
 import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
+import BackupCard from "@/components/backupCard";
+import {
+  downloadBackup,
+  shouldRemindBackup,
+  snoozeBackupReminder,
+} from "@/lib/backup";
 import { askAi, isAiConfigured, loadAiSettings } from "@/lib/ai";
 import { buildWeeklyPlanPrompt, COACH_SYSTEM } from "@/lib/coach";
 import {
@@ -197,6 +203,11 @@ export default function CoachPage() {
   };
 
   const says = coachSays(stats, getStarted.hint);
+  const [remindBackup, setRemindBackup] = useState(false);
+  useEffect(
+    () => setRemindBackup(shouldRemindBackup(records.length)),
+    [records.length]
+  );
 
   return (
     <Box sx={{ maxWidth: 960, mx: "auto", px: 2, pb: 8 }}>
@@ -244,6 +255,40 @@ export default function CoachPage() {
           </Typography>
         </Box>
       </Stack>
+
+      {remindBackup && (
+        <Alert
+          severity="info"
+          sx={{ mb: 3 }}
+          action={
+            <Stack direction="row" spacing={0.5}>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={async () => {
+                  await downloadBackup();
+                  setRemindBackup(false);
+                }}
+              >
+                Download backup
+              </Button>
+              <Button
+                color="inherit"
+                size="small"
+                onClick={() => {
+                  snoozeBackupReminder();
+                  setRemindBackup(false);
+                }}
+              >
+                Not now
+              </Button>
+            </Stack>
+          }
+        >
+          Your {records.length} reviewed games and your progress are saved only
+          in this browser. A backup keeps them safe.
+        </Alert>
+      )}
 
       {stats && (
         <>
@@ -575,6 +620,10 @@ export default function CoachPage() {
           </Paper>
         </>
       )}
+
+      <Box sx={{ mt: 3 }}>
+        <BackupCard />
+      </Box>
     </Box>
   );
 }

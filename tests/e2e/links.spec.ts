@@ -61,3 +61,33 @@ test("Report a problem opens a GitHub issue without the game", async ({
   expect(url).toContain("github.com/Alvvays7/open-chess-coach/issues/new");
   expect(url).not.toContain("zBROKEN");
 });
+
+test("a backup brings everything back after the data is deleted", async ({
+  page,
+}) => {
+  await page.goto("/coach");
+  await page.evaluate(() => {
+    localStorage.setItem("roadmap-rating", "1640");
+    localStorage.setItem("coach-my-names", JSON.stringify(["Gus"]));
+  });
+  await page.reload();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download my backup" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^open-chess-coach-backup-.*\.json$/);
+  const file = await download.path();
+
+  await page.goto("/privacy");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete all my data" }).click();
+  await expect(page.getByText("Done. Everything the app kept")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("roadmap-rating"))).toBeNull();
+
+  await page.getByTestId("backup-file").setInputFiles(file);
+  await expect(page.getByRole("dialog")).toContainText("Restore this backup?");
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("roadmap-rating")))
+    .toBe("1640");
+});
