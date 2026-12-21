@@ -16,12 +16,13 @@ import {
 import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
 import { isTypingOrShortcut } from "@/lib/helpers";
 import { CLASSIFICATION_COLORS } from "@/constants";
-import { buildGameStory } from "@/lib/gameStory";
+import { buildGameStory, buildWatchedStory } from "@/lib/gameStory";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
 import { Chess, Move } from "chess.js";
 import { Icon } from "@iconify/react";
 import {
+  Alert,
   Box,
   Button,
   CircularProgress,
@@ -41,6 +42,8 @@ import {
   boardAtom,
   coachArrowsAtom,
   currentPositionAtom,
+  engineDepthAtom,
+  engineNameAtom,
   evaluationProgressAtom,
   gameAtom,
   gameEvalAtom,
@@ -48,7 +51,7 @@ import {
 } from "../../states";
 import { useMoveExplanation } from "./explainMove";
 import { moveClassificationLabels } from "./moveInfo";
-import { useStudentSide } from "../../hooks/useStudentSide";
+import { useStudentInfo } from "../../hooks/useStudentSide";
 import {
   buildLine,
   describeMove,
@@ -111,7 +114,16 @@ const toUci = (m: { from: string; to: string; promotion?: string }) =>
 export default function CoachBubble() {
   const game = useAtomValue(gameAtom);
   const board = useAtomValue(boardAtom);
-  const gameEval = useAtomValue(gameEvalAtom);
+  const [gameEval, setGameEvalAtom] = useAtom(gameEvalAtom);
+  // The review was made with other engine settings than the ones set now:
+  // moves you try are then judged differently from the game's own moves.
+  const engineName = useAtomValue(engineNameAtom);
+  const engineDepth = useAtomValue(engineDepthAtom);
+  const reviewSettings = gameEval?.settings;
+  const outdated =
+    !!reviewSettings &&
+    (reviewSettings.engine !== engineName ||
+      reviewSettings.depth !== engineDepth);
   const position = useAtomValue(currentPositionAtom);
   const progress = useAtomValue(evaluationProgressAtom);
   const setShowArrow = useSetAtom(showBestMoveArrowAtom);
@@ -122,7 +134,7 @@ export default function CoachBubble() {
   const ai = useMoveExplanation();
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
-  const student = useStudentSide();
+  const { side: student, watching } = useStudentInfo();
   const gameMoves = useMemo(() => game.history({ verbose: true }), [game]);
   const boardMoves = board.history({ verbose: true });
   const idx = position.currentMoveIdx; // undefined when off the game's moves
@@ -373,11 +385,13 @@ export default function CoachBubble() {
     if (!gameEval || gameEval.positions.length !== gameMoves.length + 1)
       return undefined;
     try {
-      return buildGameStory(game, gameEval, student);
+      return watching
+        ? buildWatchedStory(game, gameEval)
+        : buildGameStory(game, gameEval, student);
     } catch {
       return undefined;
     }
-  }, [game, gameEval, gameMoves.length, student]);
+  }, [game, gameEval, gameMoves.length, student, watching]);
 
   const commentary = useMemo(() => {
     if (!lastMove || !position.lastEval || !position.eval) return undefined;
@@ -792,138 +806,165 @@ export default function CoachBubble() {
   const showAi = mode.kind === "normal" && !!lastMove && !!commentary;
 
   return (
-    <Stack direction="row" spacing={1.25} alignItems="flex-start">
-      <CoachAvatar
-        mood={mood}
-        meme={meme}
-        bounceKey={`${board.fen()}|${mood}`}
-        size={isPhone ? 52 : 72}
-      />
-      <Box
-        aria-live="polite"
-        sx={{
-          position: "relative",
-          flex: 1,
-          minWidth: 0,
-          p: 1.5,
-          borderRadius: "14px",
-          borderTopLeftRadius: "4px",
-          bgcolor: "action.hover",
-          border: 1,
-          borderColor: "divider",
-        }}
-      >
-        <Box
-          // A line keeps one bubble while it plays: re-animating every step
-          // would flicker the controls and drop the keyboard focus.
-          key={
-            mode.kind === "line"
-              ? `line|${mode.startPly}|${mode.purpose}|${mode.moves[0]}`
-              : `${board.fen()}|${mode.kind}`
+    <>
+      {outdated && mode.kind === "normal" && (
+        <Alert
+          severity="info"
+          sx={{ mb: 1 }}
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              // Clearing the review looks for one made with the new settings,
+              // or starts it.
+              onClick={() => setGameEvalAtom(undefined)}
+            >
+              Analyze again
+            </Button>
           }
+        >
+          This review was made with other engine settings. Analyze again so the
+          moves you try are judged the same way.
+        </Alert>
+      )}
+      <Stack direction="row" spacing={1.25} alignItems="flex-start">
+        <CoachAvatar
+          mood={mood}
+          meme={meme}
+          bounceKey={`${board.fen()}|${mood}`}
+          size={isPhone ? 52 : 72}
+        />
+        <Box
+          aria-live="polite"
           sx={{
-            animation: "coachIn 220ms ease-out",
-            "@keyframes coachIn": {
-              from: { opacity: 0, transform: "translateY(3px)" },
-              to: { opacity: 1, transform: "none" },
-            },
-            "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            position: "relative",
+            flex: 1,
+            minWidth: 0,
+            p: 1.5,
+            borderRadius: "14px",
+            borderTopLeftRadius: "4px",
+            bgcolor: "action.hover",
+            border: 1,
+            borderColor: "divider",
           }}
         >
-          {title && (
-            <Stack direction="row" alignItems="center" spacing={0.75} mb={0.4}>
-              {mode.kind === "normal" && cls && lastMove && (
-                <Image
-                  src={asset(`icons/${cls}.png`)}
-                  alt=""
-                  width={18}
-                  height={18}
-                />
-              )}
-              <Typography fontWeight={600} fontSize="0.93rem">
-                {title}
+          <Box
+            // A line keeps one bubble while it plays: re-animating every step
+            // would flicker the controls and drop the keyboard focus.
+            key={
+              mode.kind === "line"
+                ? `line|${mode.startPly}|${mode.purpose}|${mode.moves[0]}`
+                : `${board.fen()}|${mode.kind}`
+            }
+            sx={{
+              animation: "coachIn 220ms ease-out",
+              "@keyframes coachIn": {
+                from: { opacity: 0, transform: "translateY(3px)" },
+                to: { opacity: 1, transform: "none" },
+              },
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            }}
+          >
+            {title && (
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={0.75}
+                mb={0.4}
+              >
+                {mode.kind === "normal" && cls && lastMove && (
+                  <Image
+                    src={asset(`icons/${cls}.png`)}
+                    alt=""
+                    width={18}
+                    height={18}
+                  />
+                )}
+                <Typography fontWeight={600} fontSize="0.93rem">
+                  {title}
+                </Typography>
+              </Stack>
+            )}
+            {text && (
+              <Typography
+                fontSize="0.9rem"
+                color={title ? "text.secondary" : "text.primary"}
+              >
+                {text}
               </Typography>
-            </Stack>
-          )}
-          {text && (
-            <Typography
-              fontSize="0.9rem"
-              color={title ? "text.secondary" : "text.primary"}
-            >
-              {text}
-            </Typography>
-          )}
+            )}
 
-          {showAi && ai.current?.status === "loading" && (
-            <Stack direction="row" alignItems="center" spacing={1} mt={1}>
-              <CircularProgress size={14} />
-              <Typography fontSize="0.85rem" color="text.secondary">
-                Thinking…
+            {showAi && ai.current?.status === "loading" && (
+              <Stack direction="row" alignItems="center" spacing={1} mt={1}>
+                <CircularProgress size={14} />
+                <Typography fontSize="0.85rem" color="text.secondary">
+                  Thinking…
+                </Typography>
+              </Stack>
+            )}
+            {showAi && ai.current?.status === "done" && (
+              <Typography
+                fontSize="0.9rem"
+                mt={1}
+                pt={1}
+                sx={{ borderTop: 1, borderColor: "divider" }}
+              >
+                <CoachText text={ai.current.text} />
               </Typography>
-            </Stack>
-          )}
-          {showAi && ai.current?.status === "done" && (
-            <Typography
-              fontSize="0.9rem"
-              mt={1}
-              pt={1}
-              sx={{ borderTop: 1, borderColor: "divider" }}
-            >
-              <CoachText text={ai.current.text} />
-            </Typography>
-          )}
-          {showAi && ai.current?.status === "error" && (
-            <Typography
-              fontSize="0.82rem"
-              color="error"
-              mt={1}
-              sx={{ wordBreak: "break-word" }}
-            >
-              {ai.current.text}{" "}
-              <Link component={NextLink} href="/ai-settings">
-                Check AI settings
-              </Link>
-            </Typography>
-          )}
-          {showAi && ai.notConfigured && (
-            <Typography fontSize="0.82rem" color="text.secondary" mt={1}>
-              Connect an AI in{" "}
-              <Link component={NextLink} href="/ai-settings">
-                AI settings
-              </Link>{" "}
-              and I can explain moves in more detail. Free options exist.
-            </Typography>
-          )}
+            )}
+            {showAi && ai.current?.status === "error" && (
+              <Typography
+                fontSize="0.82rem"
+                color="error"
+                mt={1}
+                sx={{ wordBreak: "break-word" }}
+              >
+                {ai.current.text}{" "}
+                <Link component={NextLink} href="/ai-settings">
+                  Check AI settings
+                </Link>
+              </Typography>
+            )}
+            {showAi && ai.notConfigured && (
+              <Typography fontSize="0.82rem" color="text.secondary" mt={1}>
+                Connect an AI in{" "}
+                <Link component={NextLink} href="/ai-settings">
+                  AI settings
+                </Link>{" "}
+                and I can explain moves in more detail. Free options exist.
+              </Typography>
+            )}
 
-          {mode.kind === "line" && line && !line.exploring && (
-            <LineControls
-              moves={lineMoves}
-              step={line.step}
-              playing={mode.playing}
-              onStep={(n) => goStep(n)}
-              onPlay={() => {
-                if (line.atEnd) {
-                  goStep(0, true);
-                  setMode({ ...mode, playing: true });
-                } else setMode({ ...mode, playing: !mode.playing });
-              }}
-            />
-          )}
-          {mode.kind === "line" && mode.aiKey && !line?.exploring && (
-            <LineAiText
-              explanation={ai.byKey(mode.aiKey)}
-              configured={ai.configured}
-            />
-          )}
+            {mode.kind === "line" && line && !line.exploring && (
+              <LineControls
+                moves={lineMoves}
+                step={line.step}
+                playing={mode.playing}
+                onStep={(n) => goStep(n)}
+                onPlay={() => {
+                  if (line.atEnd) {
+                    goStep(0, true);
+                    setMode({ ...mode, playing: true });
+                  } else setMode({ ...mode, playing: !mode.playing });
+                }}
+              />
+            )}
+            {mode.kind === "line" && mode.aiKey && !line?.exploring && (
+              <LineAiText
+                explanation={ai.byKey(mode.aiKey)}
+                configured={ai.configured}
+              />
+            )}
 
-          {actions.length > 0 && (
-            <Stack direction="row" flexWrap="wrap" gap={0.75} mt={1.25}>
-              {actions}
-            </Stack>
-          )}
+            {actions.length > 0 && (
+              <Stack direction="row" flexWrap="wrap" gap={0.75} mt={1.25}>
+                {actions}
+              </Stack>
+            )}
+          </Box>
         </Box>
-      </Box>
-    </Stack>
+      </Stack>
+    </>
   );
 }
 

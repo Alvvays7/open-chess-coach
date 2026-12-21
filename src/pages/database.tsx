@@ -16,6 +16,14 @@ import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { useRouter } from "next/router";
 import { PageTitle } from "@/components/pageTitle";
 
+const playerLabel = (
+  p: { name?: string; rating?: number } | undefined,
+  fallback: string
+) => {
+  const name = p?.name && p.name !== "?" ? p.name : fallback;
+  return p?.rating ? `${name} (${p.rating})` : name;
+};
+
 const gridLocaleText: GridLocaleText = {
   ...GRID_DEFAULT_LOCALE_TEXT,
   noRowsLabel: "No games found",
@@ -24,8 +32,6 @@ const gridLocaleText: GridLocaleText = {
 export default function GameDatabase() {
   const { games, deleteGame } = useGameDatabase(true);
   const router = useRouter();
-
-  console.log(games);
 
   const handleDeleteGameRow = useCallback(
     (id: GridRowId) => async () => {
@@ -42,7 +48,8 @@ export default function GameDatabase() {
       if (typeof id !== "number") {
         throw new Error("Unable to copy game");
       }
-      await navigator.clipboard?.writeText?.(games[id - 1].pgn);
+      const game = games.find((g) => g.id === id);
+      if (game) await navigator.clipboard?.writeText?.(game.pgn);
     },
     [games]
   );
@@ -50,122 +57,72 @@ export default function GameDatabase() {
   const columns: GridColDef[] = useMemo(
     () => [
       {
-        field: "event",
-        headerName: "Event",
-        width: 150,
-      },
-      {
-        field: "site",
-        headerName: "Site",
-        width: 150,
-      },
-      {
-        field: "date",
-        headerName: "Date",
-        width: 150,
-      },
-      {
-        field: "round",
-        headerName: "Round",
-        headerAlign: "center",
-        align: "center",
-        width: 150,
-      },
-      {
-        field: "whiteLabel",
-        headerName: "White",
-        width: 200,
-        headerAlign: "center",
-        align: "center",
+        field: "players",
+        headerName: "Players",
+        flex: 2,
+        minWidth: 180,
         valueGetter: (_, row) =>
-          `${row.white.name ?? "Unknown"} (${row.white.rating ?? "?"})`,
+          `${playerLabel(row.white, "White")} vs ${playerLabel(row.black, "Black")}`,
       },
       {
         field: "result",
         headerName: "Result",
         headerAlign: "center",
         align: "center",
-        width: 100,
+        width: 80,
+        valueGetter: (_, row) =>
+          row.result && row.result !== "*" ? row.result : "",
       },
       {
-        field: "blackLabel",
-        headerName: "Black",
-        width: 200,
-        headerAlign: "center",
-        align: "center",
+        field: "date",
+        headerName: "Date",
+        width: 110,
         valueGetter: (_, row) =>
-          `${row.black.name ?? "Unknown"} (${row.black.rating ?? "?"})`,
+          row.date && !row.date.includes("?") ? row.date : "",
       },
       {
         field: "eval",
-        headerName: "Evaluation",
+        headerName: "Reviewed",
         type: "boolean",
         headerAlign: "center",
         align: "center",
-        width: 100,
+        width: 90,
         valueGetter: (_, row) => !!row.eval,
       },
       {
-        field: "openEvaluation",
+        field: "actions",
         type: "actions",
-        headerName: "Analyze",
-        width: 100,
-        cellClassName: "actions",
-        getActions: ({ id }) => {
-          return [
-            <GridActionsCellItem
-              icon={
-                <Icon icon="streamline:magnifying-glass-solid" width="20px" />
-              }
-              label="Open Evaluation"
-              onClick={() =>
-                router.push({ pathname: "/", query: { gameId: id } })
-              }
-              color="inherit"
-              key={`${id}-open-eval-button`}
-            />,
-          ];
-        },
-      },
-      {
-        field: "delete",
-        type: "actions",
-        headerName: "Delete",
-        width: 100,
-        cellClassName: "actions",
-        getActions: ({ id }) => {
-          return [
-            <GridActionsCellItem
-              icon={
-                <Icon icon="mdi:delete-outline" color={red[400]} width="20px" />
-              }
-              label="Delete"
-              onClick={handleDeleteGameRow(id)}
-              color="inherit"
-              key={`${id}-delete-button`}
-            />,
-          ];
-        },
-      },
-      {
-        field: "copy pgn",
-        type: "actions",
-        headerName: "Copy pgn",
-        width: 100,
-        cellClassName: "actions",
-        getActions: ({ id }) => {
-          return [
-            <GridActionsCellItem
-              icon={
-                <Icon icon="ri:clipboard-line" color={blue[400]} width="20px" />
-              }
-              label="Copy pgn"
-              onClick={handleCopyGameRow(id)}
-              color="inherit"
-              key={`${id}-copy-button`}
-            />,
-          ];
-        },
+        headerName: "",
+        width: 130,
+        getActions: ({ id }) => [
+          <GridActionsCellItem
+            icon={<Icon icon="mdi:magnify" width="20px" />}
+            label="Open the review"
+            onClick={() =>
+              router.push({ pathname: "/", query: { gameId: id } })
+            }
+            color="inherit"
+            key={`${id}-open`}
+          />,
+          <GridActionsCellItem
+            icon={
+              <Icon icon="ri:clipboard-line" color={blue[400]} width="20px" />
+            }
+            label="Copy PGN"
+            onClick={handleCopyGameRow(id)}
+            color="inherit"
+            key={`${id}-copy`}
+          />,
+          <GridActionsCellItem
+            icon={
+              <Icon icon="mdi:delete-outline" color={red[400]} width="20px" />
+            }
+            label="Delete"
+            onClick={handleDeleteGameRow(id)}
+            color="inherit"
+            key={`${id}-delete`}
+          />,
+        ],
       },
     ],
     [handleDeleteGameRow, handleCopyGameRow, router]
@@ -179,20 +136,21 @@ export default function GameDatabase() {
       gap={4}
       marginTop={6}
     >
-      <PageTitle title={`${APP_NAME} · Game Database`} />
+      <PageTitle title={`${APP_NAME} · Saved games`} />
 
       <Grid container justifyContent="center" alignItems="center" size={12}>
         <LoadGameButton />
       </Grid>
 
       <Grid container justifyContent="center" alignItems="center" size={12}>
-        <Typography variant="subtitle2">
-          You have {games.length} game{games.length !== 1 && "s"} in your
-          database
+        <Typography variant="subtitle2" textAlign="center" px={2}>
+          {games.length
+            ? `You have ${games.length} saved game${games.length !== 1 ? "s" : ""}. They're kept in this browser only.`
+            : "No saved games yet. Press the save button under a game's review to keep it here."}
         </Typography>
       </Grid>
 
-      <Grid maxWidth="100%" minWidth="50px">
+      <Grid size={12} maxWidth={760} px={2}>
         <DataGrid
           aria-label="Games list"
           rows={games}

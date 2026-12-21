@@ -83,6 +83,26 @@ const write = (key: string, value: unknown) =>
 export const HISTORY_EVENT = "coach-history-changed";
 const notify = () => window.dispatchEvent(new Event(HISTORY_EVENT));
 
+// Games you opened to watch rather than games you played: the famous example
+// game and links others shared. Until you say which side you were, the coach
+// talks about White and Black instead of "you".
+const WATCHED_KEY = "watched-games";
+export const markWatched = (id: string) => {
+  try {
+    write(
+      WATCHED_KEY,
+      [id, ...read<string[]>(WATCHED_KEY, []).filter((x) => x !== id)].slice(
+        0,
+        30
+      )
+    );
+  } catch {
+    // storage full: the coach just says "you"
+  }
+};
+export const isWatched = (id: string) =>
+  read<string[]>(WATCHED_KEY, []).includes(id);
+
 // Only games the student marked as their own. Older versions saved every
 // analyzed game automatically; those records are ignored.
 export const loadHistory = (): CoachGameRecord[] =>
@@ -104,9 +124,19 @@ export const addMyName = (name?: string) => {
 export const forgetMyNames = () => window.localStorage.removeItem(MY_NAMES_KEY);
 
 // The side the student played, if one player's name is one of theirs.
-export const mySideIn = (game: Chess): "w" | "b" | undefined => {
-  const names = loadMyNames().map((n) => n.toLowerCase());
+// A game played here against the engine names you "You". It's yours, but it
+// only counts in your stats if you add it.
+export const youSideIn = (game: Chess): "w" | "b" | undefined => {
   const h = game.getHeaders();
+  const youW = (h.White ?? "").trim() === "You";
+  const youB = (h.Black ?? "").trim() === "You";
+  if (youW === youB) return undefined;
+  return youW ? "w" : "b";
+};
+
+export const mySideIn = (game: Chess): "w" | "b" | undefined => {
+  const h = game.getHeaders();
+  const names = loadMyNames().map((n) => n.toLowerCase());
   const w = names.includes((h.White ?? "").trim().toLowerCase());
   const b = names.includes((h.Black ?? "").trim().toLowerCase());
   if (w && !b) return "w";

@@ -39,10 +39,19 @@ export default function MyGameToggle() {
   const h = game.getHeaders();
   const white = playerName(h.White, "White");
   const black = playerName(h.Black, "Black");
+  // A game you played here against the engine: we know which side was you.
+  const youSide =
+    (h.White === "You") !== (h.Black === "You")
+      ? h.White === "You"
+        ? "w"
+        : "b"
+      : undefined;
+  const sides: ("w" | "b")[] = youSide ? [youSide] : ["w", "b"];
 
   const include = (s: "w" | "b") => {
     upsertRecord(buildRecord(game, gameEval, s));
-    addMyName(s === "w" ? h.White : h.Black);
+    const name = s === "w" ? h.White : h.Black;
+    if (name !== "You") addMyName(name);
     // See the game from your side, like on Chess.com and Lichess.
     setOrientation(s === "w");
   };
@@ -74,7 +83,14 @@ export default function MyGameToggle() {
             <Link component={NextLink} href="/coach" color="inherit">
               your coach
             </Link>{" "}
-            as {side === "w" ? white : black}
+            as{" "}
+            {youSide
+              ? side === "w"
+                ? "White"
+                : "Black"
+              : side === "w"
+                ? white
+                : black}
           </Typography>
           <Button
             size="small"
@@ -94,10 +110,12 @@ export default function MyGameToggle() {
           flexWrap="wrap"
         >
           <Typography fontSize="0.85rem" color="text.secondary">
-            Your game? Add it to your coach stats.
+            {youSide
+              ? "Add this game to your coach stats?"
+              : "Your game? Add it to your coach stats."}
           </Typography>
           <Stack direction="row" gap={0.75} flexWrap="wrap">
-            {(["w", "b"] as const).map((s) => (
+            {sides.map((s) => (
               <Button
                 key={s}
                 size="small"
@@ -114,7 +132,7 @@ export default function MyGameToggle() {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  I&apos;m {s === "w" ? white : black}
+                  {youSide ? "Add it" : `I'm ${s === "w" ? white : black}`}
                 </Box>
               </Button>
             ))}

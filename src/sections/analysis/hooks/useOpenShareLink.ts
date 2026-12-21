@@ -1,5 +1,5 @@
 import { getGameFromPgn } from "@/lib/chess";
-import { getGameId } from "@/lib/coachHistory";
+import { getGameId, markWatched } from "@/lib/coachHistory";
 import { saveOpenGame } from "@/lib/openGames";
 import { decodeGame } from "@/lib/shareLink";
 import { useRouter } from "next/router";
@@ -22,6 +22,8 @@ export const useOpenShareLink = () => {
         const game = getGameFromPgn(pgn);
         loadPgn(game, whiteAtBottom);
         const id = getGameId(game);
+        // Someone else's game, unless you say otherwise.
+        markWatched(id);
         saveOpenGame({ id, pgn: game.pgn(), whiteAtBottom });
         router.replace({ pathname: "/", query: { game: id } }, undefined, {
           shallow: true,

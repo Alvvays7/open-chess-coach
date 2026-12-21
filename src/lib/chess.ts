@@ -58,7 +58,9 @@ export const normalizePgn = (pgn: string): string => {
     .replace(/½-½/g, "1/2-1/2")
     .replace(/(^|[\s.])0-0-0(?=[+#!?\s)]|$)/g, "$1O-O-O")
     .replace(/(^|[\s.])0-0(?=[+#!?\s)]|$)/g, "$1O-O")
-    .replace(/\s*e\.p\.?(?=[+#!?\s)]|$)/g, "");
+    .replace(/\s*e\.p\.?(?=[+#!?\s)]|$)/g, "")
+    // Older files write mate as "++"
+    .replace(/([a-hNBRQK1-8O])\+\+(?=[!?\s)]|$)/g, "$1#");
   const headers = lines
     .slice(0, i)
     .map((l) =>

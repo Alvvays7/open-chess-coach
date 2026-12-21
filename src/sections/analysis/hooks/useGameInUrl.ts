@@ -17,9 +17,26 @@ import {
 } from "../states";
 import { useLoadPgn } from "./useLoadPgn";
 
+// Where you were in each game, for this tab only, so a refresh brings you
+// back to the same move instead of the start.
+const plyKey = (id: string) => `open-game-ply:${id}`;
+const isReload = () => {
+  try {
+    const nav = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    return nav?.type === "reload";
+  } catch {
+    return false;
+  }
+};
+let restoredAfterReload = false;
+
 export const useGameInUrl = () => {
   const router = useRouter();
   const game = useAtomValue(gameAtom);
+  const board = useAtomValue(boardAtom);
+  const { goToMove } = useChessActions(boardAtom);
   const whiteAtBottom = useAtomValue(boardOrientationAtom);
   const loadPgn = useLoadPgn();
   const { reset: resetGame } = useChessActions(gameAtom);
@@ -27,6 +44,26 @@ export const useGameInUrl = () => {
   const setEval = useSetAtom(gameEvalAtom);
 
   const currentId = game.history().length ? getGameId(game) : undefined;
+
+  // Remember the move you're on: the part of the board that follows the
+  // game (a line you're exploring counts up to where it leaves the game).
+  useEffect(() => {
+    if (!currentId) return;
+    const gameMoves = game.history();
+    const boardMoves = board.history();
+    let ply = 0;
+    while (
+      ply < boardMoves.length &&
+      ply < gameMoves.length &&
+      boardMoves[ply] === gameMoves[ply]
+    )
+      ply++;
+    try {
+      sessionStorage.setItem(plyKey(currentId), String(ply));
+    } catch {
+      // storage unavailable: a refresh starts at the beginning
+    }
+  }, [currentId, game, board]);
   const syncedId = useRef<string | undefined>(undefined);
   const prevParam = useRef<string | undefined>(undefined);
   const mounted = useRef(false);
@@ -80,6 +117,12 @@ export const useGameInUrl = () => {
         const g = getGameFromPgn(saved.pgn);
         syncedId.current = param;
         loadPgn(g, saved.whiteAtBottom);
+        // After a refresh, go back to the move you were on.
+        if (!restoredAfterReload && isReload()) {
+          restoredAfterReload = true;
+          const ply = Number(sessionStorage.getItem(plyKey(param)) ?? 0);
+          if (ply > 0 && ply <= g.history().length) goToMove(ply, g);
+        }
       } catch {
         router.replace("/", undefined, { shallow: true });
       }
