@@ -20,6 +20,7 @@ import LoadGameButton from "@/sections/loadGame/loadGameButton";
 import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { useRouter } from "next/router";
 import { PageTitle } from "@/components/pageTitle";
+import { friendlyDateOf, gameDayOf } from "@/lib/gameDate";
 
 const playerLabel = (
   p: { name?: string; rating?: number } | undefined,
@@ -86,8 +87,9 @@ export default function GameDatabase() {
         field: "date",
         headerName: "Date",
         width: 110,
-        valueGetter: (_, row) =>
-          row.date && !row.date.includes("?") ? row.date : "",
+        // Sorted by the day itself, shown like everywhere else
+        valueGetter: (_, row) => gameDayOf(row.pgn, row.date)?.getTime() ?? 0,
+        valueFormatter: (_, row) => friendlyDateOf(row.pgn, row.date) ?? "",
       },
       {
         field: "eval",
