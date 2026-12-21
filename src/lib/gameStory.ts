@@ -64,6 +64,34 @@ export const buildGameStory = (
       moverWin < 65 ? "plain" : last.color === student ? "threw" : "saved";
   }
 
+  // How a decided game ended, when the headers say: a resignation or the
+  // clock, rather than checkmate. Lichess writes "Time forfeit"; Chess.com
+  // and this app write "… won by resignation" / "… won on time".
+  const term = (game.getHeaders().Termination ?? "").toLowerCase();
+  const byResign = /resign/.test(term);
+  const onTime = /on time|time forfeit|timeout/.test(term);
+  // The student's chances in the final position (50 when unknown)
+  let endWin = 50;
+  try {
+    const finalLine = gameEval.positions.at(-1)?.lines[0];
+    if (finalLine) {
+      const w = getLineWinPercentage(finalLine);
+      endWin = student === "w" ? w : 100 - w;
+    }
+  } catch {
+    // no evaluation: treat it as level
+  }
+  const lossText = byResign
+    ? `You resigned, with ${acc}% accuracy.${endWin >= 40 ? " The position was still playable at that point." : ""}`
+    : onTime
+      ? `You lost on time, with ${acc}% accuracy.${endWin >= 60 ? " You were winning when the clock ran out." : ""}`
+      : `You lost this one, with ${acc}% accuracy.`;
+  const winText = byResign
+    ? `You won with ${acc}% accuracy: your opponent resigned.`
+    : onTime
+      ? `You won on time, with ${acc}% accuracy.`
+      : `You won with ${acc}% accuracy.`;
+
   // 1. Result
   lines.push(
     stalemate === "threw"
@@ -75,9 +103,9 @@ export const buildGameStory = (
           : end?.isInsufficientMaterial()
             ? `A draw, with ${acc}% accuracy: neither side had enough pieces left to checkmate.`
             : result === "win"
-              ? `You won with ${acc}% accuracy.`
+              ? winText
               : result === "loss"
-                ? `You lost this one, with ${acc}% accuracy.`
+                ? lossText
                 : result === "draw"
                   ? `A draw, with ${acc}% accuracy.`
                   : `You played with ${acc}% accuracy.`
@@ -122,7 +150,11 @@ export const buildGameStory = (
           : `The turning point was ${label}. ${worst.bestSan ?? "Another move"} was the move.`
     );
   } else {
-    lines.push("No big mistakes this game. Nice and clean!");
+    lines.push(
+      result === "loss"
+        ? "No big mistakes in the moves you played."
+        : "No big mistakes this game. Nice and clean!"
+    );
   }
 
   // 4. Best moment, or chances the student let go
@@ -180,4 +212,81 @@ export const buildGameStory = (
               : "Here's how the game went.";
 
   return { mood, title, lines, turningPly };
+};
+
+// The summary for a game you're watching (a famous game, a link someone
+// shared): about White and Black, not "you", until you say which side you were.
+export const buildWatchedStory = (
+  game: Chess,
+  gameEval: GameEval
+): GameStory => {
+  const h = game.getHeaders();
+  const nameOf = (c: "w" | "b") => {
+    const n = c === "w" ? h.White : h.Black;
+    return n && n.trim() && n !== "?" ? n : c === "w" ? "White" : "Black";
+  };
+  const white = nameOf("w");
+  const black = nameOf("b");
+  const accW = Math.round(gameEval.accuracy.white);
+  const accB = Math.round(gameEval.accuracy.black);
+  const last = game.history({ verbose: true }).at(-1);
+  const end = last ? new Chess(last.after) : undefined;
+  const res = h.Result;
+
+  const lines: string[] = [];
+  const outcome = end?.isStalemate()
+    ? "It ended in stalemate."
+    : end?.isInsufficientMaterial()
+      ? "A draw: neither side had enough pieces left to checkmate."
+      : res === "1-0"
+        ? `${white} won.`
+        : res === "0-1"
+          ? `${black} won.`
+          : res === "1/2-1/2"
+            ? "A draw."
+            : "";
+  lines.push(
+    `${outcome ? `${outcome} ` : ""}Accuracy: ${white} ${accW}%, ${black} ${accB}%.`
+  );
+
+  // The biggest swing by either side
+  const reports = (["w", "b"] as const).map((c) =>
+    buildGameReport(game, gameEval, c)
+  );
+  const worst = reports
+    .map((r) => r.keyMoments[0])
+    .filter((m) => !!m)
+    .sort((a, b) => b.winLoss - a.winLoss)[0];
+  let turningPly: number | undefined;
+  if (worst && worst.winLoss >= 10) {
+    turningPly = worst.idx;
+    lines.push(
+      `The turning point was ${formatMoveLabel(worst)}${
+        worst.bestSan ? `, where ${worst.bestSan} was the move` : ""
+      }.`
+    );
+  } else {
+    lines.push(
+      res === "1-0" || res === "0-1"
+        ? "No single big mistake decided it: the winner built up the edge move by move."
+        : "Both sides played cleanly: no big mistakes."
+    );
+  }
+
+  const brilliant = reports[0].moves.find(
+    (m) => m.classification === MoveClassification.Splendid
+  );
+  if (brilliant)
+    lines.push(`Look out for ${formatMoveLabel(brilliant)}: brilliant!`);
+
+  lines.push(
+    "Did you play this game? Say which side you were, and I'll make the advice about you."
+  );
+
+  return {
+    mood: "neutral",
+    title: "Here's how the game went.",
+    lines,
+    turningPly,
+  };
 };

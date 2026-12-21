@@ -1,7 +1,7 @@
 // Reads what someone pasted to open a game: a PGN, or a game link.
 // Shared by the home page box and the "Review another game" pop-up.
 import { Chess } from "chess.js";
-import { getGameFromPgn } from "@/lib/chess";
+import { getGameFromPgn, normalizePgn } from "@/lib/chess";
 import { fetchLichessGame } from "@/lib/lichess";
 
 // A PGN file can hold many games. A new game starts where a header line
@@ -105,10 +105,20 @@ export const readGameInput = async (text: string): Promise<GameInput> => {
   }
   const variant = variantOf(cleaned);
   if (variant) return variantError(variant);
+  if (isFen(cleaned))
+    return {
+      error:
+        "That's a single position (FEN), not a game. To review a game I need its moves: paste the game's PGN.",
+    };
   let game: Chess;
   try {
     game = getGameFromPgn(cleaned);
   } catch {
+    const bad = findBadMove(cleaned);
+    if (bad)
+      return {
+        error: `${bad} isn't a legal move in this game, so I can't read past it. The moves before it are fine: check that move, or copy the game again from your chess site.`,
+      };
     return {
       error:
         "That doesn't look like a chess game (PGN). If you uploaded a file, check it's the right one; if you pasted, copy it again from your chess site (usually Share → PGN).",
@@ -116,4 +126,53 @@ export const readGameInput = async (text: string): Promise<GameInput> => {
   }
   if (!game.history().length) return { error: "This PGN has no moves in it." };
   return { game, whiteAtBottom: true };
+};
+
+// A position (FEN) instead of a game: eight ranks split by slashes.
+const isFen = (text: string) =>
+  /^\s*([pnbrqkPNBRQK1-8]{1,8}\/){7}[pnbrqkPNBRQK1-8]{1,8}(\s+[wb](\s.*)?)?\s*$/.test(
+    text
+  );
+
+// Where a PGN stops making sense: the first move that isn't legal, as
+// "4. Bxe8" or "4... Bxe8". Nothing when it isn't a game at all.
+export const findBadMove = (pgn: string): string | undefined => {
+  const text = normalizePgn(pgn);
+  const fen = text.match(/\[FEN "([^"]+)"\]/)?.[1];
+  let board: Chess;
+  try {
+    board = new Chess(fen);
+  } catch {
+    return undefined;
+  }
+  let body = text
+    .split("\n")
+    .filter((l) => !/^\s*\[.*\]\s*$/.test(l))
+    .join(" ")
+    .replace(/\{[^}]*\}/g, " ")
+    .replace(/;[^\n]*/g, " ");
+  // side lines, innermost first
+  for (let prev = ""; prev !== body; ) {
+    prev = body;
+    body = body.replace(/\([^()]*\)/g, " ");
+  }
+  const tokens = body
+    .replace(/\$\d+/g, " ")
+    .replace(/\d+\s*\.+/g, " ")
+    .split(/\s+/)
+    .map((t) => t.replace(/[!?]+$/, ""))
+    .filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t));
+  let played = 0;
+  for (const tok of tokens) {
+    const n = board.moveNumber();
+    const white = board.turn() === "w";
+    try {
+      board.move(tok, { strict: false });
+      played++;
+    } catch {
+      if (!played) return undefined;
+      return white ? `${n}. ${tok}` : `${n}... ${tok}`;
+    }
+  }
+  return undefined;
 };

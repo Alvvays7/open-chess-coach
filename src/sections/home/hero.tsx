@@ -5,6 +5,7 @@ import PgnDropBox from "@/sections/loadGame/pgnDropBox";
 import MyGames from "@/sections/loadGame/myGames";
 import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
 import { getGameFromPgn } from "@/lib/chess";
+import { getGameId, markWatched } from "@/lib/coachHistory";
 import CoachPreview from "./coachPreview";
 
 const EXAMPLE_PGN = `[Event "Paris Opera"]
@@ -40,6 +41,12 @@ const MISSING: Record<string, string> = {
 
 export default function Hero() {
   const loadPgn = useLoadPgn();
+  // A famous game: you're watching it, not playing it.
+  const openExample = () => {
+    const g = getGameFromPgn(EXAMPLE_PGN);
+    markWatched(getGameId(g));
+    loadPgn(g);
+  };
   const router = useRouter();
   const missing =
     typeof router.query.missing === "string"
@@ -91,7 +98,7 @@ export default function Hero() {
       </Typography>
 
       <Box sx={{ width: "100%", maxWidth: 600, mb: 4 }}>
-        <CoachPreview onTry={() => loadPgn(getGameFromPgn(EXAMPLE_PGN))} />
+        <CoachPreview onTry={openExample} />
       </Box>
 
       <Stack gap={2} alignItems="center" sx={{ width: "100%", maxWidth: 600 }}>
@@ -113,7 +120,7 @@ export default function Hero() {
         <Button
           variant="text"
           size="small"
-          onClick={() => loadPgn(getGameFromPgn(EXAMPLE_PGN))}
+          onClick={openExample}
           sx={{
             p: 0,
             minWidth: 0,

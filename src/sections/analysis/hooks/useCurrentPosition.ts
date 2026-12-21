@@ -20,7 +20,10 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
   const gameEval = useAtomValue(gameEvalAtom);
   const game = useAtomValue(gameAtom);
   const board = useAtomValue(boardAtom);
-  const depth = useAtomValue(engineDepthAtom);
+  // Moves you try are judged at the review's own depth, so they're compared
+  // with the game's moves on the same terms even after the setting changes.
+  const settingsDepth = useAtomValue(engineDepthAtom);
+  const depth = gameEval?.settings?.depth ?? settingsDepth;
   const multiPv = useAtomValue(engineMultiPvAtom);
   const [savedEvals, setSavedEvals] = useAtom(savedEvalsAtom);
 
