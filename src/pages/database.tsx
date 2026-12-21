@@ -215,32 +215,30 @@ export default function GameDatabase() {
         </>
       )}
 
-      <Grid
-        size={12}
-        maxWidth={760}
-        px={2}
-        sx={{ display: games.length ? undefined : "none" }}
-      >
-        <DataGrid
-          aria-label="Games list"
-          rows={games}
-          columns={columns}
-          disableColumnMenu
-          columnVisibilityModel={{ date: !narrow, eval: !narrow }}
-          hideFooter={true}
-          localeText={gridLocaleText}
-          initialState={{
-            sorting: {
-              sortModel: [
-                {
-                  field: "date",
-                  sort: "desc",
-                },
-              ],
-            },
-          }}
-        />
-      </Grid>
+      {/* No table until there are games: an empty one has no height. */}
+      {!!games.length && (
+        <Grid size={12} maxWidth={760} px={2}>
+          <DataGrid
+            aria-label="Games list"
+            rows={games}
+            columns={columns}
+            disableColumnMenu
+            columnVisibilityModel={{ date: !narrow, eval: !narrow }}
+            hideFooter={true}
+            localeText={gridLocaleText}
+            initialState={{
+              sorting: {
+                sortModel: [
+                  {
+                    field: "date",
+                    sort: "desc",
+                  },
+                ],
+              },
+            }}
+          />
+        </Grid>
+      )}
     </Grid>
   );
 }
