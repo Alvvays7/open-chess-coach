@@ -133,6 +133,16 @@ does, set the folder at build time:
 `NEXT_PUBLIC_BASE_PATH=/open-chess-coach npm run build`. Pushing to `main`
 deploys automatically through `.github/workflows/deploy-pages.yml`.
 
+Or with Docker, served by nginx:
+
+```bash
+docker compose -f docker/docker-compose-prod.yml up --build
+```
+
+Then open https://localhost:10443. The certificate in `docker/certs` is
+self-signed for trying it on your own computer, so your browser warns about
+it; on a real server, mount your own certificate in its place.
+
 ## Where things are
 
 | Feature | Code |

@@ -3,3 +3,6 @@ node_modules
 .gitignore
 *.md
 out
+.next
+test-results
+playwright-report
