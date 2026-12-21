@@ -3,7 +3,7 @@
 # Open Chess Coach
 
 **Free chess game review with a coach that talks you through every move.**
-Practice your own mistakes, find your weak openings, and climb from 500 to 2000.
+Practice your own mistakes, find your weak openings, and climb from 500 to 2200.
 No account, no paywall, and it runs in your browser.
 
 ### [**Try it now →**](https://alvvays7.github.io/open-chess-coach/)
@@ -57,8 +57,8 @@ the moment in your game. One click practices just your opening mistakes.
 
 <p align="center"><img src="docs/screenshots/openings.png" alt="Openings page: score per opening and your usual slip" width="820"></p>
 
-### 🗺️ Roadmap from 500 to 2000
-Five stages with clear goals checked against your own games, for example
+### 🗺️ Roadmap from 500 to 2200
+Six stages with clear goals checked against your own games, for example
 "about 1 blunder per game or fewer". Each skill links to the examples from your
 games, and the coach celebrates when you clear a stage.
 

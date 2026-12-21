@@ -25,7 +25,16 @@ import {
 } from "../analysis/states";
 import ArrowOptions from "./arrowOptions";
 import { useAtomLocalStorage } from "@/hooks/useAtomLocalStorage";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import {
+  ADVANCED_FROM,
+  CoachLevelSetting,
+  DEEP_DEPTH,
+  knownRating,
+  levelForRating,
+  loadLevelSetting,
+  saveLevelSetting,
+} from "@/lib/coachLevel";
 import { isEngineSupported } from "@/lib/engine/shared";
 import { Stockfish16_1 } from "@/lib/engine/stockfish16_1";
 import { useAtom } from "jotai";
@@ -64,6 +73,19 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
 
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === "dark";
+
+  // How the coach talks: automatic from your rating, or your choice.
+  const [levelSetting, setLevelSetting] = useState<CoachLevelSetting>("auto");
+  const [rating, setRating] = useState<number | undefined>();
+  useEffect(() => {
+    if (!open) return;
+    setLevelSetting(loadLevelSetting());
+    setRating(knownRating());
+  }, [open]);
+  const autoLevel = levelForRating(rating);
+  const advanced =
+    levelSetting === "advanced" ||
+    (levelSetting === "auto" && autoLevel === "advanced");
 
   useEffect(() => {
     if (!isEngineSupported(engineName)) {
@@ -133,6 +155,65 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
               </Select>
             </FormControl>
           </Grid>
+
+          <Grid
+            container
+            justifyContent="center"
+            size={{ xs: 12, sm: 7, md: 8 }}
+          >
+            <FormControl variant="outlined">
+              <InputLabel id="coach-level-label">Coach style</InputLabel>
+              <Select
+                labelId="coach-level-label"
+                input={<OutlinedInput label="Coach style" />}
+                value={levelSetting}
+                onChange={(e) => {
+                  const v = e.target.value as CoachLevelSetting;
+                  setLevelSetting(v);
+                  saveLevelSetting(v);
+                }}
+                sx={{ width: 320, maxWidth: "100%" }}
+              >
+                <MenuItem value="auto">
+                  Automatic
+                  {rating
+                    ? ` (rated ${rating}: ${autoLevel === "advanced" ? "advanced" : "plain words"})`
+                    : " (from your rating)"}
+                </MenuItem>
+                <MenuItem value="club">
+                  Plain words (up to {ADVANCED_FROM})
+                </MenuItem>
+                <MenuItem value="advanced">
+                  Advanced ({ADVANCED_FROM}+): evals and engine lines
+                </MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+
+          {advanced &&
+            (engineName !== STRONGEST_ENGINE || depth < DEEP_DEPTH) && (
+              <Grid size={12}>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  textAlign="center"
+                >
+                  For a {ADVANCED_FROM}+ player: a depth of {DEEP_DEPTH} or more
+                  catches subtler mistakes, and{" "}
+                  {ENGINE_LABELS[STRONGEST_ENGINE].small} gives the strongest
+                  check. Both make reviews slower.
+                  {depth < DEEP_DEPTH && (
+                    <Button
+                      size="small"
+                      onClick={() => setDepth(DEEP_DEPTH)}
+                      sx={{ ml: 1 }}
+                    >
+                      Set depth {DEEP_DEPTH}
+                    </Button>
+                  )}
+                </Typography>
+              </Grid>
+            )}
 
           <Slider
             label="Maximum depth"

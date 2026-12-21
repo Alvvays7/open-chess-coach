@@ -4,7 +4,7 @@ import { Chess, Move, PieceSymbol, Square } from "chess.js";
 import { LineEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { getLineWinPercentage } from "@/lib/engine/helpers/winPercentage";
-import { uciMoveParams } from "@/lib/chess";
+import { getLineEvalLabel, uciMoveParams } from "@/lib/chess";
 
 export type CoachMood =
   | "excited"
@@ -34,6 +34,8 @@ export interface CommentaryInput {
   // The game ended with this move in a draw by rule (third repetition or the
   // 50-move rule). The position alone doesn't show it.
   drawRule?: "repetition" | "fifty";
+  // "advanced" (2000+): shorter, with the evaluation and the engine's line.
+  level?: "club" | "advanced";
 }
 
 const PIECE_NAME: Record<PieceSymbol, string> = {
@@ -311,7 +313,46 @@ const list = (items: string[]) =>
     ? items.join("")
     : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
+// The engine's line in notation, with move numbers: "12. Nf3 Nc6 13. d4".
+export const formatLine = (fen: string, pv: string[], n = 4): string => {
+  const g = new Chess(fen);
+  const parts: string[] = [];
+  for (const uci of pv.slice(0, n)) {
+    const num = g.moveNumber();
+    const white = g.turn() === "w";
+    let san: string;
+    try {
+      san = g.move(uciMoveParams(uci)).san;
+    } catch {
+      break;
+    }
+    parts.push(
+      white ? `${num}. ${san}` : parts.length ? san : `${num}... ${san}`
+    );
+  }
+  return parts.join(" ");
+};
+
 export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
+  const c = baseCommentary(m);
+  if (!c || m.level !== "advanced") return c;
+  // For a strong player: no jokes, and on an error the numbers and the line.
+  const best = m.linesBefore[0];
+  const isError =
+    !!m.classification && ERROR_CLASSES.includes(m.classification);
+  if (!isError || !best || !m.lineAfter || !m.lineAfter.pv.length)
+    return { mood: c.mood, text: c.text };
+  const line = formatLine(m.fenBefore, best.pv);
+  return {
+    mood: c.mood,
+    text: `${c.text} Eval ${getLineEvalLabel(best)} → ${getLineEvalLabel(m.lineAfter)}.${
+      line ? ` Best line: ${line}.` : ""
+    }`,
+  };
+};
+
+const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
+  const adv = m.level === "advanced";
   const played = playUci(m.fenBefore, m.uci);
   if (!played) return undefined;
 
@@ -513,9 +554,12 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
           ? `Trading on ${played.to} is the right call.`
           : `Taking the ${PIECE_NAME[played.captured]} on ${played.to} is right.`
       );
-    } else if (played.isKingsideCastle() || played.isQueensideCastle()) {
+    } else if (
+      !adv &&
+      (played.isKingsideCastle() || played.isQueensideCastle())
+    ) {
       parts.push("Castling tucks the king away safely.");
-    } else if (after.inCheck() && winAfter >= 60) {
+    } else if (!adv && after.inCheck() && winAfter >= 60) {
       // Only when there's pressure to keep: not in a level position.
       parts.push("Check, and it keeps the pressure on.");
     }
@@ -534,24 +578,34 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
       : cls === MoveClassification.Mistake
         ? pick([`${S} made a mistake.`, `A mistake by ${S}.`], seed)
         : `A small inaccuracy by ${S}.`
-    : cls === MoveClassification.Blunder
-      ? pick(
-          ["Ouch, that's a blunder.", "Oh no, a blunder.", "That's a blunder."],
-          seed
-        )
-      : cls === MoveClassification.Mistake
+    : adv
+      ? cls === MoveClassification.Blunder
+        ? "A blunder."
+        : cls === MoveClassification.Mistake
+          ? "A mistake."
+          : "An inaccuracy."
+      : cls === MoveClassification.Blunder
         ? pick(
             [
-              "That's a mistake.",
-              "Hmm, a mistake.",
-              "Not the best, that's a mistake.",
+              "Ouch, that's a blunder.",
+              "Oh no, a blunder.",
+              "That's a blunder.",
             ],
             seed
           )
-        : pick(
-            ["A small inaccuracy.", "Slightly inaccurate.", "An inaccuracy."],
-            seed
-          );
+        : cls === MoveClassification.Mistake
+          ? pick(
+              [
+                "That's a mistake.",
+                "Hmm, a mistake.",
+                "Not the best, that's a mistake.",
+              ],
+              seed
+            )
+          : pick(
+              ["A small inaccuracy.", "Slightly inaccurate.", "An inaccuracy."],
+              seed
+            );
 
   let why: string | undefined;
 
