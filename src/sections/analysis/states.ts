@@ -26,5 +26,7 @@ export const engineWorkersNbAtom = atomWithStorage(
   getRecommendedWorkersNb()
 );
 export const evaluationProgressAtom = atom(0);
+// Engine lines are folded away until opened; the choice is remembered.
+export const showEngineLinesAtom = atomWithStorage("show-engine-lines", false);
 
 export const savedEvalsAtom = atom<SavedEvals>({});
