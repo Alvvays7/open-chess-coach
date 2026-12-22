@@ -410,6 +410,19 @@ export default function CoachBubble() {
     return rule === "repetition" || rule === "fifty" ? rule : undefined;
   }, [gameMoves, idx]);
 
+  // The same player's previous move, if it was a big error: it may be what
+  // made this position hard. Only on the game's own moves.
+  const earlierError = useMemo(() => {
+    if (idx === undefined || idx < 3 || !gameEval) return undefined;
+    const ply = idx - 2;
+    const c = gameEval.positions[ply]?.moveClassification;
+    if (c !== MoveClassification.Mistake && c !== MoveClassification.Blunder)
+      return undefined;
+    const san = gameMoves[ply - 1]?.san;
+    if (!san) return undefined;
+    return `${Math.ceil(ply / 2)}${ply % 2 === 1 ? "." : "..."} ${san}`;
+  }, [idx, gameEval, gameMoves]);
+
   const commentary = useMemo(() => {
     if (!lastMove || !position.lastEval || !position.eval) return undefined;
     return getCommentary({
@@ -422,8 +435,17 @@ export default function CoachBubble() {
       isStudent: lastMove.color === student,
       drawRule,
       level,
+      earlierError,
     });
-  }, [lastMove, position.lastEval, position.eval, student, drawRule, level]);
+  }, [
+    lastMove,
+    position.lastEval,
+    position.eval,
+    student,
+    drawRule,
+    level,
+    earlierError,
+  ]);
 
   const goTo = (ply: number) => {
     exitMode();

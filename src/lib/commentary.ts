@@ -36,6 +36,9 @@ export interface CommentaryInput {
   drawRule?: "repetition" | "fifty";
   // "advanced" (2000+): shorter, with the evaluation and the engine's line.
   level?: "club" | "advanced";
+  // The same player's previous move, when it was a mistake or a blunder, as
+  // "16... Nxc4": the move that may have caused the trouble here.
+  earlierError?: string;
 }
 
 const PIECE_NAME: Record<PieceSymbol, string> = {
@@ -622,11 +625,32 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
     !(played.captured && VALUE[played.captured] >= VALUE[reply.captured])
   ) {
     const lost = PIECE_NAME[reply.captured];
+    const already =
+      reply.to !== played.to && wasAlreadyHanging(m.fenBefore, reply);
+    // Even the engine's best move loses material: there was no full rescue,
+    // so this move only made a bad situation a little worse.
+    const bestGain = already
+      ? playLine(m.fenBefore, best?.pv, color)?.gain
+      : undefined;
+    const noRescue =
+      bestGain !== undefined &&
+      bestGain < 0 &&
+      -bestGain < VALUE[reply.captured] &&
+      !!bestSan &&
+      !playedBest;
     why =
       reply.to === played.to
         ? `The ${lost} on ${reply.to} can just be taken with ${reply.san}.`
-        : wasAlreadyHanging(m.fenBefore, reply)
-          ? `It doesn't save ${P} ${lost} on ${reply.to}, which is still hanging: ${other} can play ${reply.san}.`
+        : already
+          ? `It doesn't save ${P} ${lost} on ${reply.to}, which is still hanging: ${other} can play ${reply.san}.${
+              noRescue
+                ? ` There was no way to save everything here: even ${bestSan} loses ${materialName(-bestGain)}, but less than this.${
+                    m.earlierError
+                      ? ` The real mistake came a move earlier, with ${m.earlierError}.`
+                      : ""
+                  }`
+                : ""
+            }`
           : `It leaves ${P} ${lost} on ${reply.to} hanging. ${Other} can play ${reply.san}.`;
   } else if (reply) {
     const replyFork = forkTargets(reply.after, reply.to as Square);
