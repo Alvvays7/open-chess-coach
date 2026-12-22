@@ -47,7 +47,8 @@ describe("game summary when your side isn't known", () => {
     const s = buildWatchedStory(game, gameEval);
     const text = s.lines.join(" ");
     expect(text).toMatch(/Hal won by checkmate/);
-    expect(text).toMatch(/Accuracy: Gus \d+%, Hal \d+%/);
+    // The accuracy cards show both numbers; the coach doesn't repeat them.
+    expect(text).not.toMatch(/Accuracy:/);
     expect(text).not.toMatch(/You (won|lost)/);
     expect(text).toMatch(/Did you play this game\?/);
   });

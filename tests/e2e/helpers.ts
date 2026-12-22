@@ -10,13 +10,17 @@ export const fastEngine = async (page: Page) =>
 
 export const coach = (page: Page) => page.locator("[aria-live=polite]");
 
+// The coach's summary once a review is done: "You won with 92% accuracy" for
+// your own game, "Here's how the game went." for someone else's.
+export const SUMMARY = /accuracy|how the game went/i;
+
 // Paste a game on the home page and wait for the coach's summary.
 export const review = async (page: Page, pgn: string) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Paste a game" }).click();
   await page.getByPlaceholder(/Paste your PGN/).fill(pgn);
   await page.getByRole("button", { name: "Review my game" }).click();
-  await expect(coach(page)).toContainText(/accuracy/i, { timeout: 60_000 });
+  await expect(coach(page)).toContainText(SUMMARY, { timeout: 60_000 });
 };
 
 export const TRAP = `[White "Gus"]

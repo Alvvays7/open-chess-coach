@@ -26,7 +26,7 @@ for (const [name, pgn] of Object.entries(GAMES)) {
   await page.getByPlaceholder(/Paste your PGN/).fill(pgn);
   await page.getByRole("button", { name: "Review my game" }).click();
   await page.waitForFunction(
-    () => /ccuracy/.test(document.querySelector("[aria-live=polite]")?.textContent ?? ""),
+    () => /ccuracy|how the game went/i.test(document.querySelector("[aria-live=polite]")?.textContent ?? ""),
     null,
     { timeout: 120_000 }
   );

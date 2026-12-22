@@ -259,18 +259,12 @@ export const buildWatchedStory = (
   game: Chess,
   gameEval: GameEval
 ): GameStory => {
-  const h = game.getHeaders();
-  const white = playerName(game, "w");
-  const black = playerName(game, "b");
-  const accW = Math.round(gameEval.accuracy.white);
-  const accB = Math.round(gameEval.accuracy.black);
-  const res = h.Result;
+  const res = game.getHeaders().Result;
 
+  // Accuracy isn't repeated here: the two accuracy cards show it.
   const lines: string[] = [];
   const outcome = neutralOutcome(game);
-  lines.push(
-    `${outcome ? `${outcome} ` : ""}Accuracy: ${white} ${accW}%, ${black} ${accB}%.`
-  );
+  if (outcome) lines.push(outcome);
 
   // The biggest swing by either side
   const reports = (["w", "b"] as const).map((c) =>

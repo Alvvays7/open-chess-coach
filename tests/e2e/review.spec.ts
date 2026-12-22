@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { coach, fastEngine, review, TRAP } from "./helpers";
+import { coach, fastEngine, review, SUMMARY, TRAP } from "./helpers";
 
 test.beforeEach(({ page }) => fastEngine(page));
 
@@ -41,7 +41,7 @@ test("'Don't count it' sticks for a game under your name", async ({ page }) => {
   await review(page, TRAP);
   await page.getByRole("button", { name: "Don't count it" }).click();
   await page.reload();
-  await expect(coach(page)).toContainText(/accuracy/i, { timeout: 60_000 });
+  await expect(coach(page)).toContainText(SUMMARY, { timeout: 60_000 });
   await expect(page.getByRole("button", { name: "I'm Gus" })).toBeVisible();
   const counted = await page.evaluate(
     () => JSON.parse(localStorage.getItem("coach-history") ?? "[]").length
@@ -74,7 +74,9 @@ test("a 2000+ player gets advanced comments and the deeper-check tip", async ({
     localStorage.setItem("coach-my-names", JSON.stringify(["Gus"]));
   });
   await review(page, TRAP);
-  await expect(page.getByRole("button", { name: "Analyze deeper" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Analyze deeper" })
+  ).toBeVisible();
   for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
   await expect(coach(page)).toContainText("Best line: 5.");
   await expect(coach(page)).toContainText(/Eval [+-]/);
@@ -82,5 +84,39 @@ test("a 2000+ player gets advanced comments and the deeper-check tip", async ({
   await page.getByRole("button", { name: "Not now" }).click();
   await page.reload();
   await expect(coach(page)).toContainText("Best line", { timeout: 60_000 });
-  await expect(page.getByRole("button", { name: "Analyze deeper" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Analyze deeper" })
+  ).toHaveCount(0);
+});
+
+test("engine lines start folded, open on a click, and remember it", async ({
+  page,
+}) => {
+  await review(page, TRAP);
+  const toggle = page.getByRole("button", { name: /^Engine lines/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.reload();
+  await expect(coach(page)).toContainText(SUMMARY, { timeout: 60_000 });
+  await expect(
+    page.getByRole("button", { name: /^Engine lines/ })
+  ).toHaveAttribute("aria-expanded", "true");
+});
+
+test("on a phone the settings sit in the toolbar, not over the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await review(page, TRAP);
+  await expect(page.locator(".MuiFab-root")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Engine settings" })
+  ).toBeVisible();
+  // Two toolbars on a phone, but one key press is still one move.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await expect(coach(page)).toContainText("e5");
 });

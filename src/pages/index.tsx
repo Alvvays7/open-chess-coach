@@ -72,7 +72,8 @@ export default function GameAnalysis() {
 
       <Board />
 
-      {/* Narrow screens: the coach and the move buttons right under the board. */}
+      {/* Narrow screens: the move buttons right under the board, then the
+          coach, then the other tools. */}
       {!isLgOrGreater && (
         <Box
           sx={{
@@ -86,8 +87,9 @@ export default function GameAnalysis() {
             gap: 1,
           }}
         >
+          <PanelToolBar part="moves" />
           <CoachBubble />
-          <PanelToolBar key="review-panel-toolbar" />
+          <PanelToolBar part="tools" />
         </Box>
       )}
 
@@ -222,7 +224,7 @@ export default function GameAnalysis() {
         )}
       </Grid>
 
-      <EngineSettingsButton />
+      {isLgOrGreater && <EngineSettingsButton />}
     </Grid>
   );
 }
