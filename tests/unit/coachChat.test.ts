@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatAi, defaultSettings } from "@/lib/ai";
-import { buildCoachProfile, chatSystem, splitAnswer } from "@/lib/coachChat";
+import {
+  buildCoachProfile,
+  buildGameProfile,
+  chatSystem,
+  gameChatSystem,
+  splitAnswer,
+} from "@/lib/coachChat";
 import { buildRecord, CoachGameRecord, computeStats } from "@/lib/coachHistory";
 import { load } from "./fixtures";
 
@@ -127,5 +133,146 @@ describe("a conversation, for each kind of provider", () => {
     const s = { ...defaultSettings("anthropic"), apiKey: "test" };
     await chatAi(s, { system: "S", messages: turns });
     expect(sent[0].body).toMatchObject({ system: "S", messages: turns });
+  });
+});
+
+describe("answers that stream in", () => {
+  // The body arrives in pieces that cut events in half, as networks do.
+  const sse = (events: unknown[], cuts = 7) => {
+    const text = events
+      .map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`)
+      .join("");
+    const chunks: string[] = [];
+    for (let i = 0; i < text.length; i += cuts)
+      chunks.push(text.slice(i, i + cuts));
+    return new Response(
+      new ReadableStream({
+        start(c) {
+          chunks.forEach((x) => c.enqueue(new TextEncoder().encode(x)));
+          c.close();
+        },
+      }),
+      { headers: { "content-type": "text/event-stream" } }
+    );
+  };
+  const run = async (providerId: string, res: Response) => {
+    const urls: string[] = [];
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      urls.push(url);
+      bodies.push(JSON.parse(String(init.body)));
+      return res;
+    });
+    const seen: string[] = [];
+    const text = await chatAi(
+      { ...defaultSettings(providerId), apiKey: "test" },
+      {
+        system: "S",
+        messages: [{ role: "user", content: "Hi" }],
+        onText: (t) => seen.push(t),
+      }
+    );
+    return { text, seen, urls, bodies };
+  };
+
+  it("Gemini", async () => {
+    const part = (text: string) => ({
+      candidates: [{ content: { parts: [{ text }] } }],
+    });
+    const r = await run("gemini", sse([part("You hung "), part("a knight.")]));
+    expect(r.text).toBe("You hung a knight.");
+    expect(r.seen).toEqual(["You hung ", "You hung a knight."]);
+    expect(r.urls[0]).toMatch(/:streamGenerateContent\?alt=sse$/);
+  });
+
+  it("OpenAI-style, up to [DONE]", async () => {
+    const delta = (content: string) => ({ choices: [{ delta: { content } }] });
+    const r = await run(
+      "openai",
+      sse([
+        { choices: [{ delta: { role: "assistant" } }] },
+        delta("Two "),
+        delta("moves."),
+        "[DONE]",
+      ])
+    );
+    expect(r.text).toBe("Two moves.");
+    expect(r.bodies[0].stream).toBe(true);
+  });
+
+  it("Claude, and its errors", async () => {
+    const r = await run(
+      "anthropic",
+      sse([
+        { type: "message_start", message: {} },
+        {
+          type: "content_block_delta",
+          delta: { type: "text_delta", text: "Check " },
+        },
+        { type: "ping" },
+        {
+          type: "content_block_delta",
+          delta: { type: "text_delta", text: "first." },
+        },
+        { type: "message_stop" },
+      ])
+    );
+    expect(r.text).toBe("Check first.");
+    await expect(
+      run(
+        "anthropic",
+        sse([{ type: "error", error: { message: "Overloaded" } }])
+      )
+    ).rejects.toThrow("Overloaded");
+  });
+
+  it("takes a whole answer when the server doesn't stream", async () => {
+    const r = await run(
+      "openai",
+      new Response(
+        JSON.stringify({ choices: [{ message: { content: "Whole." } }] }),
+        {
+          headers: { "content-type": "application/json" },
+        }
+      )
+    );
+    expect(r.text).toBe("Whole.");
+    expect(r.seen).toEqual(["Whole."]);
+  });
+});
+
+describe("the facts about one game", () => {
+  it("lists the key moves by ply, with the engine's lines", () => {
+    const { game, gameEval } = load("trapMate");
+    const p = buildGameProfile({
+      game,
+      gameEval,
+      student: "w",
+      watching: false,
+      currentPly: 9,
+    });
+    expect(p.text).toMatch(/^The student played White\.$/m);
+    expect(p.text).toMatch(
+      /^M9: 5\. Nxf7 by you \(White\), blunder, .*best was Bxf7\+ \(line: Bxf7\+ /m
+    );
+    expect(p.text).toMatch(/engine's reply line: Qxg2/);
+    expect(p.text).toMatch(/On the board now: after 5\. Nxf7 \[M9\]/);
+    // Any move can be linked, even one not described.
+    expect(p.moves.M2).toEqual({ ply: 2, label: "1... e5" });
+  });
+
+  it("names no one, even in the result", () => {
+    const { game, gameEval } = load("trapMate");
+    game.setHeader("Termination", "Hal won by checkmate");
+    const p = buildGameProfile({
+      game,
+      gameEval,
+      student: "w",
+      watching: true,
+    });
+    expect(p.text).toMatch(/Result: 0-1 \(Black won by checkmate\)/);
+    expect(p.text).toMatch(/We don't know which side the student played/);
+    expect(p.text).toMatch(/^M9: 5\. Nxf7 by White \(White\)/m);
+    expect(gameChatSystem(p)).not.toMatch(/Gus|Hal/);
   });
 });

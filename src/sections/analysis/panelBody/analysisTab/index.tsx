@@ -25,6 +25,7 @@ import ShareGame from "./shareGame";
 import { useRecordCoachStats } from "../../hooks/useRecordCoachStats";
 import Opening from "./opening";
 import EngineLines from "./engineLines";
+import GameChat from "./gameChat";
 
 export const SectionLabel = ({ children }: { children: string }) => (
   <Typography
@@ -95,6 +96,8 @@ export default function AnalysisTab(props: GridProps) {
           <ShareGame />
         </Box>
       </Box>
+
+      <GameChat />
 
       <Box>
         {/* Folded by default: most players don't need raw engine lines. The
