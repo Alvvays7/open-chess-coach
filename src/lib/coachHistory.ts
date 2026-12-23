@@ -3,7 +3,7 @@ import { Chess } from "chess.js";
 import { GameEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel, Phase } from "@/lib/gameReport";
-import { getMistakeTags, isGoodRetry } from "@/lib/commentary";
+import { getMistakeTags, isGoodRetry, punishDepth } from "@/lib/commentary";
 import {
   convertRating,
   POOL_LABELS,
@@ -34,6 +34,9 @@ export interface CoachError {
   goodMoves: string[]; // uci moves that count as a correct answer
   tags: string[]; // MistakeTag values plus "opening" / "endgame"
   winLoss: number;
+  // How many opponent moves the punishment took (see punishDepth); 0 for a
+  // positional mistake. Missing in games reviewed before it was kept.
+  depth?: number;
 }
 
 export interface CoachGameRecord {
@@ -246,6 +249,11 @@ export const buildRecord = (
         lineAfter: gameEval.positions[m.idx]?.lines[0],
       });
       if (m.phase !== "middlegame") tags.push(m.phase);
+      const depth = punishDepth({
+        fenBefore: m.fenBefore,
+        uci,
+        lineAfter: gameEval.positions[m.idx]?.lines[0],
+      });
       return {
         ply: m.idx,
         label: formatMoveLabel(m),
@@ -260,6 +268,7 @@ export const buildRecord = (
           .filter((u) => u && u !== uci && isGoodRetry(u, lines, m.color)),
         tags,
         winLoss: Math.round(m.winLoss),
+        depth,
       };
     });
 
@@ -313,6 +322,50 @@ export const upsertRecord = (record: CoachGameRecord) => {
     [...others, { ...record, savedAt, confirmed: true }].slice(-MAX_RECORDS)
   );
   notify();
+};
+
+// Games reviewed before the coach kept how deep each punishment was get it
+// from their saved analysis, when this browser still has one. Returns how
+// many games got it.
+export const fillMissingDepths = async (
+  getEval: (id: string) => Promise<GameEval | undefined>
+): Promise<number> => {
+  const all = read<CoachGameRecord[]>(HISTORY_KEY, []);
+  let filled = 0;
+  for (const r of all) {
+    if (!r.confirmed || !r.pgn || !r.errors?.some((e) => e.depth === undefined))
+      continue;
+    const gameEval = await getEval(r.id);
+    if (!gameEval) continue;
+    let history;
+    try {
+      const g = new Chess();
+      g.loadPgn(r.pgn);
+      history = g.history({ verbose: true });
+    } catch {
+      continue;
+    }
+    if (gameEval.positions.length !== history.length + 1) continue;
+    r.errors = r.errors.map((e) => {
+      if (e.depth !== undefined) return e;
+      const mv = history[e.ply - 1];
+      if (!mv) return e;
+      return {
+        ...e,
+        depth: punishDepth({
+          fenBefore: e.fenBefore,
+          uci: mv.from + mv.to + (mv.promotion ?? ""),
+          lineAfter: gameEval.positions[e.ply]?.lines[0],
+        }),
+      };
+    });
+    filled++;
+  }
+  if (filled) {
+    write(HISTORY_KEY, all);
+    notify();
+  }
+  return filled;
 };
 
 // ---------- aggregate stats ----------

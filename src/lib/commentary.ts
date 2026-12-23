@@ -818,3 +818,41 @@ export const getMistakeTags = (m: {
     tags.push("missed-quiet");
   return tags;
 };
+
+// How many of the opponent's moves it took to punish a mistake: 1 when the
+// very next move wins material or mates (a threat seen one move ahead), 2 or
+// more when it took a forcing sequence (seeing it needed calculation). 0
+// when the line wins no material and doesn't mate: a positional mistake.
+export const punishDepth = (m: {
+  fenBefore: string;
+  uci: string;
+  lineAfter?: LineEval;
+}): number => {
+  const played = playUci(m.fenBefore, m.uci);
+  if (!played || !m.lineAfter) return 0;
+  const color = played.color;
+  const mate = moverMate(m.lineAfter, color);
+  if (mate !== undefined && mate < 0) return -mate;
+
+  const start = materialOf(played.after, color);
+  const game = new Chess(played.after);
+  const nets: number[] = [];
+  let settled = -1;
+  for (const uci of m.lineAfter.pv.slice(0, 10)) {
+    let mv: Move;
+    try {
+      mv = game.move(uciMoveParams(uci));
+    } catch {
+      break;
+    }
+    nets.push(materialOf(game.fen(), color) - start);
+    // a quiet move: the captures are over here
+    if (!mv.captured && !mv.promotion && !mv.san.includes("+"))
+      settled = nets.length - 1;
+  }
+  if (settled < 0 || nets[settled] > -2) return 0;
+  // The first ply from which the loss stays: a trade on the way doesn't count.
+  let from = settled;
+  while (from > 0 && nets[from - 1] <= -2) from--;
+  return Math.floor(from / 2) + 1;
+};
