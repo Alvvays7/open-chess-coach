@@ -84,6 +84,7 @@ export const findPatterns = (
     (r.errors ?? []).map((e) => ({ ...e, record: r }))
   );
   const ids: PatternId[] = [...LEADS, "deep"];
+  const used = new Set<string>(); // moves already shown as examples
 
   return ids
     .map((id) => {
@@ -92,36 +93,41 @@ export const findPatterns = (
       );
       const lost = shown.reduce((n, e) => n + e.winLoss, 0);
       const worst = [...shown].sort((a, b) => b.winLoss - a.winLoss);
-      // One example per game first, so the examples aren't all one game.
-      const seen = new Set<string>();
-      const examples = [
-        ...worst.filter((e) => !seen.has(e.record.id) && seen.add(e.record.id)),
-        ...worst,
-      ]
-        .filter((e, i, all) => all.indexOf(e) === i)
-        .slice(0, 3)
-        .map((e) => ({
-          recordId: e.record.id,
-          ply: e.ply,
-          label: e.label,
-          opponent: e.record.student === "w" ? e.record.black : e.record.white,
-          winLoss: e.winLoss,
-        }));
       const pattern: Pattern = {
         id,
         title: TITLES[id],
         count: shown.length,
         games: new Set(shown.map((e) => e.record.id)).size,
         text: ADVICE[id],
-        examples,
+        examples: [],
         puzzles: PUZZLES[id],
       };
-      return { pattern, lost };
+      return { pattern, lost, worst };
     })
     .filter(({ pattern }) => pattern.count >= 2)
     .sort((a, b) => b.pattern.count - a.pattern.count || b.lost - a.lost)
     .slice(0, max)
-    .map(({ pattern }) => pattern);
+    .map(({ pattern, worst }) => {
+      // The worst ones, but not the moves an earlier pattern already shows,
+      // and one per game first, so the examples aren't all one game.
+      const key = (e: (typeof worst)[number]) => `${e.record.id}:${e.ply}`;
+      const seen = new Set<string>();
+      const onePerGame = (e: (typeof worst)[number]) =>
+        !seen.has(e.record.id) && !!seen.add(e.record.id);
+      const fresh = worst.filter((e) => !used.has(key(e)));
+      const picked = [...fresh.filter(onePerGame), ...fresh, ...worst]
+        .filter((e, i, all) => all.indexOf(e) === i)
+        .slice(0, 3);
+      picked.forEach((e) => used.add(key(e)));
+      pattern.examples = picked.map((e) => ({
+        recordId: e.record.id,
+        ply: e.ply,
+        label: e.label,
+        opponent: e.record.student === "w" ? e.record.black : e.record.white,
+        winLoss: e.winLoss,
+      }));
+      return pattern;
+    });
 };
 
 // How many mistakes in these games have a known depth: games reviewed before

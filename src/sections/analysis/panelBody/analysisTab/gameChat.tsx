@@ -4,7 +4,9 @@ import {
   buildGameProfile,
   GAME_SUGGESTIONS,
   gameChatSystem,
+  gameMoveLinks,
 } from "@/lib/coachChat";
+import { getGameId } from "@/lib/coachHistory";
 import { Icon } from "@iconify/react";
 import { Box, ButtonBase, Collapse, Typography } from "@mui/material";
 import { useAtomValue } from "jotai";
@@ -29,22 +31,25 @@ export default function GameChat() {
   const plies = game.history().length;
   const ready = !!gameEval && gameEval.positions.length === plies + 1;
 
+  // Built once per game. The facts for the AI are built only when a question
+  // is sent, with the move on the board then, so stepping through moves
+  // stays fast.
+  const moves = useMemo(() => gameMoveLinks(game), [game]);
+  const gameId = useMemo(() => (plies ? getGameId(game) : ""), [game, plies]);
   const ply = position.currentMoveIdx;
-  const profile = useMemo(
-    () =>
-      ready
-        ? buildGameProfile({
-            game,
-            gameEval,
-            student: side,
-            watching,
-            currentPly: ply || undefined,
-          })
-        : undefined,
-    [ready, game, gameEval, side, watching, ply]
-  );
 
-  if (!profile) return null;
+  if (!ready || !gameEval) return null;
+
+  const system = () =>
+    gameChatSystem(
+      buildGameProfile({
+        game,
+        gameEval,
+        student: side,
+        watching,
+        currentPly: ply || undefined,
+      })
+    );
 
   return (
     // The panel is a column of fixed height: don't let it squeeze the chat.
@@ -73,11 +78,13 @@ export default function GameChat() {
       </ButtonBase>
       <Collapse in={open} id="game-chat">
         <Box component="section" aria-label="Ask about this game" pt={1}>
+          {/* A new chat for each game: old answers link to its moves. */}
           <ChatBox
+            key={gameId}
             title=""
             titleId="game-chat-title"
-            system={() => gameChatSystem(profile)}
-            moves={profile.moves}
+            system={system}
+            moves={moves}
             suggestions={
               watching
                 ? GAME_SUGGESTIONS.map((s) =>

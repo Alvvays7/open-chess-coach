@@ -51,7 +51,8 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
       setDb(db);
     };
 
-    initDatabase();
+    // Storage blocked: no saved games, and the page says it has none.
+    initDatabase().catch(() => setGamesLoaded(true));
     // Leaving the page closes its connection.
     return () => {
       gone = true;

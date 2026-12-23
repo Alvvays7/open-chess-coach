@@ -169,6 +169,9 @@ type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 
 // The text in a whole answer, or in one streamed piece of it.
 const textOf = (protocol: AiProtocol, j: Json): string => {
+  // OpenRouter and others can report an error in the middle of a stream.
+  if (j.error && protocol !== "anthropic")
+    throw new Error(j.error.message ?? String(j.error));
   if (protocol === "openai")
     return (
       j.choices?.[0]?.delta?.content ?? j.choices?.[0]?.message?.content ?? ""
@@ -183,6 +186,23 @@ const textOf = (protocol: AiProtocol, j: Json): string => {
   return (j.candidates?.[0]?.content?.parts ?? [])
     .map((p: Json) => p.text ?? "")
     .join("");
+};
+
+// Why the answer stopped, when a server says: "MAX_TOKENS", "SAFETY", …
+const stopOf = (j: Json): string | undefined =>
+  j.promptFeedback?.blockReason ??
+  j.candidates?.[0]?.finishReason ??
+  j.choices?.[0]?.finish_reason ??
+  j.delta?.stop_reason ??
+  j.stop_reason ??
+  undefined;
+
+// An empty answer is an error, with the server's reason when it gave one.
+const notEmpty = (text: string, stop?: string) => {
+  if (text.trim()) return text;
+  throw new Error(
+    `Empty answer from the AI${stop && stop !== "STOP" ? ` (${stop})` : ""}. Try again, or try another model.`
+  );
 };
 
 // Reads a server-sent event stream, calling `onData` with each JSON event.
@@ -214,6 +234,22 @@ const readEvents = async (r: Response, onData: (j: Json) => void) => {
   flush(buffer + decoder.decode());
 };
 
+// fetch, with a plain reason when the server can't be reached at all
+// ("Failed to fetch" says nothing to most people). Stopping isn't an error.
+const post = async (url: string, init: RequestInit, s: AiSettings) => {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    if (init.signal?.aborted) throw e;
+    const local = /localhost|127\.0\.0\.1/.test(s.baseUrl);
+    throw new Error(
+      local
+        ? "Couldn't reach the AI server on your computer. Is it running, and does it allow this site (for Ollama, start it with OLLAMA_ORIGINS=*)?"
+        : "Couldn't reach the AI. Check your internet connection and try again."
+    );
+  }
+};
+
 // A conversation: each provider gets the earlier turns in its own format.
 export async function chatAi(
   s: AiSettings,
@@ -226,41 +262,49 @@ export async function chatAi(
 
   let r: Response;
   if (provider.protocol === "openai") {
-    r = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-        ...(s.apiKey ? { Authorization: `Bearer ${s.apiKey}` } : {}),
+    r = await post(
+      `${base}/chat/completions`,
+      {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          ...(s.apiKey ? { Authorization: `Bearer ${s.apiKey}` } : {}),
+        },
+        body: JSON.stringify({
+          model: s.model,
+          messages: [{ role: "system", content: system }, ...messages],
+          ...(stream ? { stream: true } : {}),
+        }),
       },
-      body: JSON.stringify({
-        model: s.model,
-        messages: [{ role: "system", content: system }, ...messages],
-        ...(stream ? { stream: true } : {}),
-      }),
-    });
+      s
+    );
   } else if (provider.protocol === "anthropic") {
-    r = await fetch(`${base}/v1/messages`, {
-      method: "POST",
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": s.apiKey,
-        "anthropic-version": "2023-06-01",
-        // Required by Anthropic for calls made directly from a browser.
-        "anthropic-dangerous-direct-browser-access": "true",
+    r = await post(
+      `${base}/v1/messages`,
+      {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": s.apiKey,
+          "anthropic-version": "2023-06-01",
+          // Required by Anthropic for calls made directly from a browser.
+          "anthropic-dangerous-direct-browser-access": "true",
+        },
+        body: JSON.stringify({
+          model: s.model,
+          max_tokens: maxTokens,
+          system,
+          messages,
+          ...(stream ? { stream: true } : {}),
+        }),
       },
-      body: JSON.stringify({
-        model: s.model,
-        max_tokens: maxTokens,
-        system,
-        messages,
-        ...(stream ? { stream: true } : {}),
-      }),
-    });
+      s
+    );
   } else {
     const model = encodeURIComponent(s.model);
-    r = await fetch(
+    r = await post(
       stream
         ? `${base}/v1beta/models/${model}:streamGenerateContent?alt=sse`
         : `${base}/v1beta/models/${model}:generateContent`,
@@ -277,9 +321,13 @@ export async function chatAi(
             role: m.role === "assistant" ? "model" : "user",
             parts: [{ text: m.content }],
           })),
-          generationConfig: { maxOutputTokens: maxTokens },
+          // Newer Gemini models think before they answer, and that counts
+          // against this limit: leave room, or answers come back cut short or
+          // empty. The prompts ask for short answers.
+          generationConfig: { maxOutputTokens: maxTokens + 4096 },
         }),
-      }
+      },
+      s
     );
   }
   if (!r.ok) throw new Error(await readError(r));
@@ -289,16 +337,19 @@ export async function chatAi(
     "text/event-stream"
   );
   if (!stream || !isStream || !r.body) {
-    const text = textOf(provider.protocol, await r.json());
+    const j = await r.json();
+    const text = notEmpty(textOf(provider.protocol, j), stopOf(j));
     onText?.(text);
     return text;
   }
   let text = "";
+  let stop: string | undefined;
   await readEvents(r, (j) => {
+    stop = stopOf(j) ?? stop;
     const piece = textOf(provider.protocol, j);
     if (!piece) return;
     text += piece;
     onText(text);
   });
-  return text;
+  return notEmpty(text, stop);
 }

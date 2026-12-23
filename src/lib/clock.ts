@@ -132,8 +132,10 @@ export const gameTime = (r: CoachGameRecord): GameTime | undefined => {
   // A third of their usual time, but at least 2 seconds: under that, it was
   // played on instinct.
   const fastLine = Math.max(2, usual / 3);
-  // Under a tenth of the starting time (at least 10 seconds) is time trouble.
-  const lowLine = Math.max(10, tc.base / 10);
+  // Under a tenth of the starting time is time trouble, and under 10 seconds
+  // always is, except in the shortest games: in a 15-second game, 10 seconds
+  // is most of it.
+  const lowLine = Math.max(tc.base / 10, Math.min(10, tc.base / 5));
   // Three times their usual time, and at least a minute in rapid or 15
   // seconds in blitz (the coach says so). Bullet has no long thinks.
   const longLine = Math.max(3 * usual, LONG_THINK[speedOf(tc)]);

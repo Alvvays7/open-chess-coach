@@ -150,12 +150,32 @@ const formatLichessGame = (data: LichessGame): LoadedGame => {
       title: data.players.black.user?.title,
     },
     result: getGameResult(data),
-    timeControl: `${Math.floor(data.clock?.initial / 60 || 0)}+${data.clock?.increment || 0}`,
+    timeControl: lichessTimeControl(data),
     date: new Date(data.createdAt || data.lastMoveAt).toLocaleDateString(),
     movesNb: data.moves?.split(" ").length || 0,
     url: `https://lichess.org/${data.id}`,
     timestamp: data.lastMoveAt || data.createdAt,
   };
+};
+
+// Lichess's own style: "3+2", "½+0", "1.5+1"; "15s+0" for UltraBullet, and
+// correspondence games have no clock.
+export const lichessTimeControl = (
+  data: Pick<LichessGame, "clock">
+): string => {
+  const c = data.clock;
+  if (!c || !Number.isFinite(c.initial)) return "Daily";
+  const inc = c.increment || 0;
+  const min = c.initial / 60;
+  const base =
+    c.initial < 30
+      ? `${c.initial}s`
+      : min === 0.5
+        ? "½"
+        : min === 0.75
+          ? "¾"
+          : String(Math.round(min * 10) / 10);
+  return `${base}+${inc}`;
 };
 
 const getGameResult = (data: LichessGame): string => {

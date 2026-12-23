@@ -31,6 +31,7 @@ const Section = ({
 // tab still has one open, the browser waits: `onWaiting` says so.
 const deleteDatabase = (name: string, onWaiting: () => void) =>
   new Promise<void>((done, fail) => {
+    if (!window.indexedDB) return done(); // storage blocked: nothing kept
     const req = window.indexedDB.deleteDatabase(name);
     req.onsuccess = () => done();
     req.onerror = () => fail(req.error);

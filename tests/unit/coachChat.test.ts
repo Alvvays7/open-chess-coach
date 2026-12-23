@@ -5,6 +5,7 @@ import {
   buildGameProfile,
   chatSystem,
   gameChatSystem,
+  gameMoveLinks,
   splitAnswer,
 } from "@/lib/coachChat";
 import { buildRecord, CoachGameRecord, computeStats } from "@/lib/coachHistory";
@@ -272,7 +273,125 @@ describe("the facts about one game", () => {
     });
     expect(p.text).toMatch(/Result: 0-1 \(Black won by checkmate\)/);
     expect(p.text).toMatch(/We don't know which side the student played/);
-    expect(p.text).toMatch(/^M9: 5\. Nxf7 by White \(White\)/m);
+    expect(p.text).toMatch(/^M9: 5\. Nxf7 by White, blunder/m);
     expect(gameChatSystem(p)).not.toMatch(/Gus|Hal/);
+  });
+
+  it("replaces only whole names", () => {
+    const { game, gameEval } = load("trapMate");
+    game.setHeader("Black", "on");
+    game.setHeader("Termination", "on won on time");
+    const p = buildGameProfile({
+      game,
+      gameEval,
+      student: "w",
+      watching: true,
+    });
+    expect(p.text).toMatch(/\(Black won Black time\)/);
+    expect(p.text).not.toMatch(/wBlack/);
+  });
+
+  it("links every move by ply, without the engine", () => {
+    const { game } = load("trapMate");
+    const links = gameMoveLinks(game);
+    expect(Object.keys(links)).toHaveLength(14);
+    expect(links.M13).toEqual({ ply: 13, label: "7. Be2" });
+    expect(links.M14).toEqual({ ply: 14, label: "7... Nf3#" });
+  });
+});
+
+describe("when the AI fails", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const reply = (body: string, type = "text/event-stream") =>
+    vi.stubGlobal(
+      "fetch",
+      async () => new Response(body, { headers: { "content-type": type } })
+    );
+  const ask = (providerId: string) =>
+    chatAi(
+      { ...defaultSettings(providerId), apiKey: "test" },
+      {
+        system: "S",
+        messages: [{ role: "user", content: "Hi" }],
+        onText: () => {},
+      }
+    );
+
+  it("says why an answer came back empty", async () => {
+    reply(
+      `data: ${JSON.stringify({ candidates: [{ finishReason: "SAFETY" }] })}\n\n`
+    );
+    await expect(ask("gemini")).rejects.toThrow(
+      /Empty answer from the AI \(SAFETY\)/
+    );
+    reply(
+      JSON.stringify({ promptFeedback: { blockReason: "OTHER" } }),
+      "application/json"
+    );
+    await expect(ask("gemini")).rejects.toThrow(/\(OTHER\)/);
+  });
+
+  it("reports an error sent in the middle of a stream", async () => {
+    reply(
+      `data: ${JSON.stringify({ choices: [{ delta: { content: "Hal" } }] })}\n\n` +
+        `data: ${JSON.stringify({ error: { message: "Provider returned error" } })}\n\n`
+    );
+    await expect(ask("openrouter")).rejects.toThrow("Provider returned error");
+  });
+
+  it("gives Gemini room to think before it answers", async () => {
+    const bodies: Record<string, any>[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: "ok" }] } }],
+        }),
+        { headers: { "content-type": "application/json" } }
+      );
+    });
+    await chatAi(
+      { ...defaultSettings("gemini"), apiKey: "test" },
+      {
+        system: "S",
+        messages: [{ role: "user", content: "Hi" }],
+        maxTokens: 300,
+      }
+    );
+    expect(bodies[0].generationConfig.maxOutputTokens).toBeGreaterThan(2000);
+  });
+});
+
+describe("when the AI can't be reached", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("says so in plain words", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const ask = (providerId: string) =>
+      chatAi(
+        { ...defaultSettings(providerId), apiKey: "test" },
+        { system: "S", messages: [{ role: "user", content: "Hi" }] }
+      );
+    await expect(ask("gemini")).rejects.toThrow(/internet connection/);
+    await expect(ask("ollama")).rejects.toThrow(/OLLAMA_ORIGINS/);
+  });
+
+  it("but stopping isn't an error message", async () => {
+    const c = new AbortController();
+    vi.stubGlobal("fetch", async () => {
+      c.abort();
+      throw new DOMException("aborted", "AbortError");
+    });
+    await expect(
+      chatAi(
+        { ...defaultSettings("gemini"), apiKey: "test" },
+        {
+          system: "S",
+          messages: [{ role: "user", content: "Hi" }],
+          signal: c.signal,
+        }
+      )
+    ).rejects.toThrow("aborted");
   });
 });

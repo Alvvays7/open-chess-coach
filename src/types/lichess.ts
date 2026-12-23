@@ -45,6 +45,6 @@ export interface LichessGame {
   variant?: string;
   moves: string;
   pgn: string;
-  clock: LichessClock;
+  clock?: LichessClock; // none for correspondence games
   url?: string;
 }
