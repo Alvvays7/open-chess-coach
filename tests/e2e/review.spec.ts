@@ -120,3 +120,53 @@ test("on a phone the settings sit in the toolbar, not over the page", async ({
   await page.keyboard.press("ArrowLeft");
   await expect(coach(page)).toContainText("e5");
 });
+
+test("ask about this game: answers stream in, and moves jump the board", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "ai-coach-settings",
+      JSON.stringify({
+        providerId: "gemini",
+        baseUrl: "https://generativelanguage.googleapis.com",
+        model: "gemini-test",
+        apiKey: "test-key",
+      })
+    )
+  );
+  const sent: { url: string; system: string }[] = [];
+  await page.route("https://generativelanguage.googleapis.com/**", (r) => {
+    const body = r.request().postDataJSON();
+    sent.push({
+      url: r.request().url(),
+      system: body.systemInstruction.parts[0].text,
+    });
+    const part = (text: string) =>
+      `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] })}\n\n`;
+    return r.fulfill({
+      contentType: "text/event-stream",
+      body:
+        part("It turned at 5. Nxf7 [M9], ") +
+        part("**greed**: the queen comes in."),
+    });
+  });
+  await review(page, TRAP);
+
+  const toggle = page.getByRole("button", { name: "Ask about this game" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const chat = page.getByRole("region", { name: "Ask about this game" });
+  await chat.getByRole("button", { name: "Where did this game turn?" }).click();
+
+  const answer = chat.getByTestId("coach-answer");
+  await expect(answer).toHaveText(
+    /It turned at\s*5\. Nxf7\s*, greed: the queen comes in\./
+  );
+  expect(sent[0].url).toMatch(/:streamGenerateContent\?alt=sse$/);
+  expect(sent[0].system).toMatch(/^M9: 5\. Nxf7 by White/m);
+  expect(sent[0].system).not.toMatch(/Gus|Hal/);
+
+  await answer.getByRole("button", { name: "5. Nxf7" }).click();
+  await expect(coach(page)).toContainText("Nxf7");
+});

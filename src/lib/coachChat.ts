@@ -1,4 +1,4 @@
-// The AI chat on the Coach page. The AI gets a short summary of facts from
+// The AI chats on the Coach page and in the review. The AI gets a short summary of facts from
 // Stockfish's review of the student's games and only puts them into words:
 // it never sees opponents' names, and every move it may mention is listed
 // with an id ("M3") that the page turns into a link to that move.
@@ -10,18 +10,25 @@ import {
 } from "@/lib/coachHistory";
 import {
   gameTime,
+  moveTimes,
+  parseClocks,
   parseTimeControl,
   speedOf,
   summarizeTime,
 } from "@/lib/clock";
-import { TAG_NAMES, MistakeTag } from "@/lib/commentary";
+import { Chess } from "chess.js";
+import { GameEval } from "@/types/eval";
+import { MoveClassification } from "@/types/enums";
+import { moveLineUciToSan } from "@/lib/chess";
+import { buildGameReport, formatMoveLabel } from "@/lib/gameReport";
+import { TAG_NAMES, MistakeTag, punishDepth } from "@/lib/commentary";
 import { findPatterns } from "@/lib/patterns";
 
 export interface ChatMove {
-  recordId: string;
   ply: number;
   label: string; // "23. Nc3"
-  opponent: string; // shown on the page only, never sent
+  recordId?: string; // a saved game; none for the game being reviewed
+  opponent?: string; // shown on the page only, never sent
 }
 
 export interface CoachProfile {
@@ -175,6 +182,196 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
 
   return { text, moves };
 };
+
+const SHOWN: MoveClassification[] = [
+  MoveClassification.Blunder,
+  MoveClassification.Mistake,
+  MoveClassification.Inaccuracy,
+  MoveClassification.Splendid,
+  MoveClassification.Perfect,
+];
+
+const depthWords = (d: number) =>
+  d === 0
+    ? "no material lost right away (positional)"
+    : d === 1
+      ? "punished on the very next move"
+      : `punished ${d} moves later (needed calculation)`;
+
+// One game, for the chat in the review. `watching`: we don't know which side
+// is the student's, so both are named by color.
+export const buildGameProfile = (p: {
+  game: Chess;
+  gameEval: GameEval;
+  student: "w" | "b";
+  watching: boolean;
+  currentPly?: number; // the move on the board now
+}): CoachProfile => {
+  const { game, gameEval, student, watching } = p;
+  const report = buildGameReport(game, gameEval, student);
+  const history = game.history({ verbose: true });
+  const h = game.getHeaders();
+  const side = (c: "w" | "b") =>
+    watching
+      ? c === "w"
+        ? "White"
+        : "Black"
+      : c === student
+        ? "you"
+        : "opponent";
+  const colorName = (c: "w" | "b") => (c === "w" ? "White" : "Black");
+
+  // No names: the result line often has them ("X won on time").
+  const unname = (t: string) =>
+    (
+      [
+        [h.White, "White"],
+        [h.Black, "Black"],
+      ] as const
+    ).reduce(
+      (out, [name, color]) =>
+        name && name !== "?" ? out.split(name).join(color) : out,
+      t
+    );
+
+  const tc = parseTimeControl(h.TimeControl);
+  const clocks = tc ? parseClocks(game.pgn(), history.length) : undefined;
+  const times = new Map(
+    clocks && tc
+      ? (["w", "b"] as const).flatMap((c) =>
+          moveTimes(clocks, tc, c).map((t) => [t.ply, t] as const)
+        )
+      : []
+  );
+
+  // Every move can be linked; the key ones are described below.
+  const moves: Record<string, ChatMove> = Object.fromEntries(
+    report.moves.map((m) => [
+      `M${m.idx}`,
+      { ply: m.idx, label: formatMoveLabel(m) },
+    ])
+  );
+  const moveLines: string[] = [];
+  const idOf = new Map<number, string>();
+  const add = (idx: number) => {
+    if (idOf.has(idx)) return idOf.get(idx)!;
+    const m = report.moves[idx - 1];
+    if (!m) return undefined;
+    // By ply, so an id means the same move whatever is on the board.
+    const id = `M${idx}`;
+    idOf.set(idx, id);
+    const label = formatMoveLabel(m);
+    const mv = history[idx - 1];
+    const lineAfter = gameEval.positions[idx]?.lines?.[0];
+    const isError =
+      m.classification === MoveClassification.Blunder ||
+      m.classification === MoveClassification.Mistake ||
+      m.classification === MoveClassification.Inaccuracy;
+    const depth =
+      isError && lineAfter
+        ? depthWords(
+            punishDepth({
+              fenBefore: m.fenBefore,
+              uci: mv.from + mv.to + (mv.promotion ?? ""),
+              lineAfter,
+            })
+          )
+        : "";
+    const reply =
+      isError && lineAfter?.pv.length
+        ? `engine's reply line: ${lineAfter.pv.slice(0, 5).map(moveLineUciToSan(mv.after)).join(" ")}`
+        : "";
+    const t = times.get(idx);
+    moveLines.push(
+      [
+        `${id}: ${label} by ${side(m.color)} (${colorName(m.color)})`,
+        m.classification ?? "unrated",
+        m.phase,
+        `eval ${m.evalBefore} → ${m.evalAfter}`,
+        m.winLoss >= 1 ? `lost ${Math.round(m.winLoss)}% win chance` : "",
+        m.bestSan && m.bestSan !== m.san
+          ? `best was ${m.bestSan} (line: ${m.bestLine})`
+          : "",
+        depth,
+        reply,
+        t
+          ? `thought ${Math.round(t.spent)} s with ${mmss(t.before)} on the clock`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(", ")
+    );
+    return id;
+  };
+
+  report.moves
+    .filter((m) => m.classification && SHOWN.includes(m.classification))
+    .sort((a, b) => b.winLoss - a.winLoss)
+    .slice(0, 30)
+    .sort((a, b) => a.idx - b.idx)
+    .forEach((m) => add(m.idx));
+  const now = p.currentPly ? add(p.currentPly) : undefined;
+
+  const missed = report.missedChances.map(
+    ({ opponentMove, reply }) =>
+      `After ${side(opponentMove.color)}'s ${opponentMove.classification} ${add(opponentMove.idx)}, ${side(reply.color)} played ${add(reply.idx)} instead of ${reply.bestSan ?? "the engine's move"}.`
+  );
+
+  const count = (c: "w" | "b") => {
+    const k = report.counts[c];
+    return `${k[MoveClassification.Blunder] ?? 0} blunders, ${k[MoveClassification.Mistake] ?? 0} mistakes, ${k[MoveClassification.Inaccuracy] ?? 0} inaccuracies`;
+  };
+  const elo = gameEval.estimatedElo;
+  const opening = [...gameEval.positions]
+    .reverse()
+    .find((x) => x.opening)?.opening;
+
+  const text = [
+    "GAME",
+    watching
+      ? "We don't know which side the student played: talk about White and Black."
+      : `The student played ${colorName(student)}.`,
+    `Result: ${h.Result ?? "?"}${h.Termination ? ` (${unname(h.Termination)})` : ""}. ${history.length} half-moves.${tc ? ` Time control ${h.TimeControl} (${speedOf(tc)}).` : ""}`,
+    opening ? `Opening: ${opening}.` : "",
+    `Accuracy: White ${gameEval.accuracy.white.toFixed(1)}%, Black ${gameEval.accuracy.black.toFixed(1)}%.${elo ? ` Played like: White about ${Math.round(elo.white)}, Black about ${Math.round(elo.black)}.` : ""}`,
+    `White: ${count("w")}. Black: ${count("b")}.`,
+    watching
+      ? ""
+      : `Win chance the student gave away by phase: opening ${Math.round(report.phaseLoss.opening)}, middlegame ${Math.round(report.phaseLoss.middlegame)}, endgame ${Math.round(report.phaseLoss.endgame)}.`,
+    now
+      ? `On the board now: after ${moves[now].label} [${now}]. "This move" means this one.`
+      : "On the board now: the starting position.",
+    "",
+    "MISSED CHANCES",
+    ...(missed.length ? missed : ["None."]),
+    "",
+    "KEY MOVES YOU MAY NAME (in game order; evals are from White's side, M = forced mate)",
+    ...(moveLines.length ? moveLines : ["None."]),
+  ]
+    .filter((l, i, all) => l !== "" || (all[i - 1] !== "" && i > 0))
+    .join("\n");
+
+  return { text, moves };
+};
+
+export const gameChatSystem = (profile: CoachProfile) =>
+  [
+    "You are a chess coach in Open Chess Coach, chatting with a student about one game they are reviewing.",
+    "Below are facts from Stockfish's review of that game. They are the only truth you have.",
+    "Rules:",
+    "- Base every claim on these facts. You may use the engine lines given, but never invent other moves, variations or threats. If the facts don't show something, say so.",
+    "- When you name one of the listed moves, write its id in square brackets right after it, like 17... Re8 [M34], so the student can jump to it.",
+    '- Speak to the student as "you", warmly and honestly, in simple words that fit a club player.',
+    "- Keep answers under 120 words. No headings. Use **bold** for at most one key idea.",
+    "",
+    profile.text,
+  ].join("\n");
+
+export const GAME_SUGGESTIONS = [
+  "Where did this game turn?",
+  "Why is this move bad?",
+  "What should I learn from this game?",
+];
 
 export const chatSystem = (profile: CoachProfile) =>
   [

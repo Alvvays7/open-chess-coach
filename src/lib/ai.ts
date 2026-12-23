@@ -144,6 +144,9 @@ export interface ChatOptions {
   messages: ChatMessage[]; // oldest first, ending with the user's turn
   maxTokens?: number;
   signal?: AbortSignal;
+  // Called with the answer so far as it arrives. Without it, the answer
+  // comes in one piece.
+  onText?: (soFar: string) => void;
 }
 
 export interface AskOptions {
@@ -162,17 +165,68 @@ export const askAi = (s: AiSettings, opts: AskOptions): Promise<string> =>
     signal: opts.signal,
   });
 
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+// The text in a whole answer, or in one streamed piece of it.
+const textOf = (protocol: AiProtocol, j: Json): string => {
+  if (protocol === "openai")
+    return (
+      j.choices?.[0]?.delta?.content ?? j.choices?.[0]?.message?.content ?? ""
+    );
+  if (protocol === "anthropic") {
+    if (j.type === "error") throw new Error(j.error?.message ?? "AI error");
+    if (j.type === "content_block_delta") return j.delta?.text ?? "";
+    return (j.content ?? [])
+      .map((c: Json) => (c.type === "text" ? c.text : ""))
+      .join("");
+  }
+  return (j.candidates?.[0]?.content?.parts ?? [])
+    .map((p: Json) => p.text ?? "")
+    .join("");
+};
+
+// Reads a server-sent event stream, calling `onData` with each JSON event.
+const readEvents = async (r: Response, onData: (j: Json) => void) => {
+  const reader = r.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const flush = (block: string) => {
+    for (const line of block.split(/\r?\n/)) {
+      const data = line.match(/^data:\s?(.*)$/)?.[1];
+      if (!data || data === "[DONE]") continue;
+      let j: Json;
+      try {
+        j = JSON.parse(data);
+      } catch {
+        continue; // a keep-alive or a line we don't know
+      }
+      onData(j);
+    }
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split(/\r?\n\r?\n/);
+    buffer = blocks.pop() ?? "";
+    blocks.forEach(flush);
+  }
+  flush(buffer + decoder.decode());
+};
+
 // A conversation: each provider gets the earlier turns in its own format.
 export async function chatAi(
   s: AiSettings,
   opts: ChatOptions
 ): Promise<string> {
-  const { system, messages, maxTokens = 1024, signal } = opts;
+  const { system, messages, maxTokens = 1024, signal, onText } = opts;
   const provider = getProvider(s.providerId);
   const base = s.baseUrl.replace(/\/+$/, "");
+  const stream = !!onText;
 
+  let r: Response;
   if (provider.protocol === "openai") {
-    const r = await fetch(`${base}/chat/completions`, {
+    r = await fetch(`${base}/chat/completions`, {
       method: "POST",
       signal,
       headers: {
@@ -182,15 +236,11 @@ export async function chatAi(
       body: JSON.stringify({
         model: s.model,
         messages: [{ role: "system", content: system }, ...messages],
+        ...(stream ? { stream: true } : {}),
       }),
     });
-    if (!r.ok) throw new Error(await readError(r));
-    const j = await r.json();
-    return j.choices?.[0]?.message?.content ?? "";
-  }
-
-  if (provider.protocol === "anthropic") {
-    const r = await fetch(`${base}/v1/messages`, {
+  } else if (provider.protocol === "anthropic") {
+    r = await fetch(`${base}/v1/messages`, {
       method: "POST",
       signal,
       headers: {
@@ -205,39 +255,50 @@ export async function chatAi(
         max_tokens: maxTokens,
         system,
         messages,
+        ...(stream ? { stream: true } : {}),
       }),
     });
-    if (!r.ok) throw new Error(await readError(r));
-    const j = await r.json();
-    return (j.content ?? [])
-      .map((c: { type: string; text?: string }) =>
-        c.type === "text" ? c.text : ""
-      )
-      .join("");
+  } else {
+    const model = encodeURIComponent(s.model);
+    r = await fetch(
+      stream
+        ? `${base}/v1beta/models/${model}:streamGenerateContent?alt=sse`
+        : `${base}/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": s.apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: messages.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: { maxOutputTokens: maxTokens },
+        }),
+      }
+    );
   }
-
-  const r = await fetch(
-    `${base}/v1beta/models/${encodeURIComponent(s.model)}:generateContent`,
-    {
-      method: "POST",
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": s.apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { maxOutputTokens: maxTokens },
-      }),
-    }
-  );
   if (!r.ok) throw new Error(await readError(r));
-  const j = await r.json();
-  return (j.candidates?.[0]?.content?.parts ?? [])
-    .map((p: { text?: string }) => p.text ?? "")
-    .join("");
+
+  // Some servers answer in one piece even when asked to stream.
+  const isStream = (r.headers.get("content-type") ?? "").includes(
+    "text/event-stream"
+  );
+  if (!stream || !isStream || !r.body) {
+    const text = textOf(provider.protocol, await r.json());
+    onText?.(text);
+    return text;
+  }
+  let text = "";
+  await readEvents(r, (j) => {
+    const piece = textOf(provider.protocol, j);
+    if (!piece) return;
+    text += piece;
+    onText(text);
+  });
+  return text;
 }
