@@ -170,3 +170,63 @@ test("ask about this game: answers stream in, and moves jump the board", async (
   await answer.getByRole("button", { name: "5. Nxf7" }).click();
   await expect(coach(page)).toContainText("Nxf7");
 });
+
+test("ask about this game: Stop keeps what was written; errors give the question back", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "ai-coach-settings",
+      JSON.stringify({
+        providerId: "gemini",
+        baseUrl: "https://generativelanguage.googleapis.com",
+        model: "gemini-test",
+        apiKey: "test-key",
+      })
+    );
+    // The first answer stops halfway and waits; the second is refused.
+    let calls = 0;
+    const real = window.fetch;
+    window.fetch = async (url, init) => {
+      if (!String(url).includes("generativelanguage")) return real(url, init);
+      calls++;
+      if (calls > 1)
+        return new Response(
+          JSON.stringify({ error: { message: "API key not valid" } }),
+          { status: 400 }
+        );
+      const signal = init?.signal;
+      const part = `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: "White grabbed a pawn and" }] } }] })}\n\n`;
+      return new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(new TextEncoder().encode(part));
+            signal?.addEventListener("abort", () =>
+              c.error(new DOMException("aborted", "AbortError"))
+            );
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } }
+      );
+    };
+  });
+  await review(page, TRAP);
+  await page.getByRole("button", { name: "Ask about this game" }).click();
+  const chat = page.getByRole("region", { name: "Ask about this game" });
+  await chat.getByRole("button", { name: "Where did this game turn?" }).click();
+
+  const answer = chat.getByTestId("coach-answer");
+  await expect(answer).toHaveText("White grabbed a pawn and");
+  await chat.getByRole("button", { name: "Stop" }).click();
+  await expect(answer).toHaveText("White grabbed a pawn and …");
+  await expect(chat.getByRole("button", { name: "Stop" })).toHaveCount(0);
+
+  const box = chat.getByRole("textbox", { name: "Your question" });
+  await box.fill("And then?");
+  await box.press("Enter");
+  await expect(chat.getByRole("alert")).toContainText(
+    "The AI didn't answer: 400: API key not valid"
+  );
+  await expect(box).toHaveValue("And then?");
+  await expect(answer).toHaveCount(1);
+});

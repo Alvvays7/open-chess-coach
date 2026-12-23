@@ -110,10 +110,7 @@ export default function ChatBox({
           setDraft(t);
         },
       });
-      setMessages([
-        ...history,
-        { role: "assistant", content: answer.trim() || "(no answer)" },
-      ]);
+      setMessages([...history, { role: "assistant", content: answer.trim() }]);
     } catch (e) {
       if (controller.signal.aborted && soFar.trim()) {
         // Stopped halfway: keep what was written.

@@ -331,7 +331,7 @@ export const fillMissingDepths = async (
   getEval: (id: string) => Promise<GameEval | undefined>
 ): Promise<number> => {
   const all = read<CoachGameRecord[]>(HISTORY_KEY, []);
-  let filled = 0;
+  const found = new Map<string, CoachGameRecord["errors"]>();
   for (const r of all) {
     if (!r.confirmed || !r.pgn || !r.errors?.some((e) => e.depth === undefined))
       continue;
@@ -346,7 +346,7 @@ export const fillMissingDepths = async (
       continue;
     }
     if (gameEval.positions.length !== history.length + 1) continue;
-    r.errors = r.errors.map((e) => {
+    const errors = r.errors.map((e) => {
       if (e.depth !== undefined) return e;
       const mv = history[e.ply - 1];
       if (!mv) return e;
@@ -359,10 +359,20 @@ export const fillMissingDepths = async (
         }),
       };
     });
+    found.set(r.id, errors);
+  }
+  if (!found.size) return 0;
+  // Read again: a game may have been added or removed while this ran.
+  const now = read<CoachGameRecord[]>(HISTORY_KEY, []);
+  let filled = 0;
+  for (const r of now) {
+    const errors = found.get(r.id);
+    if (!errors || r.errors?.length !== errors.length) continue;
+    r.errors = errors;
     filled++;
   }
   if (filled) {
-    write(HISTORY_KEY, all);
+    write(HISTORY_KEY, now);
     notify();
   }
   return filled;

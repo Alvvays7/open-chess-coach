@@ -1,3 +1,4 @@
+import "@/lib/safeStorage"; // first: before anything reads storage
 import "@fontsource-variable/inter";
 import { AppProps } from "next/app";
 import Layout from "@/sections/layout";

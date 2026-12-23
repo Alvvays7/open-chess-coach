@@ -127,6 +127,20 @@ describe("your patterns", () => {
     expect(p[2].title).toBe("Didn't see far enough ahead");
   });
 
+  it("shows other moves than an earlier pattern, when it can", () => {
+    // A hung piece that also took calculation to punish.
+    const more = [...records, game("d", [err(19, ["hung-piece"], 50, 2)])];
+    const [hung, deep] = findPatterns(more);
+    expect(hung.examples[0]).toMatchObject({ recordId: "d", ply: 19 });
+    expect(deep.id).toBe("deep");
+    // d's move is already shown above: it comes last here.
+    expect(deep.examples.map((e) => [e.recordId, e.ply])).toEqual([
+      ["c", 17],
+      ["a", 31],
+      ["d", 19],
+    ]);
+  });
+
   it("shows one example per game before repeating a game", () => {
     const [hung] = findPatterns(records);
     expect(hung.examples.map((e) => [e.recordId, e.ply])).toEqual([
@@ -183,5 +197,30 @@ describe("older games without depths", () => {
     );
     // Nothing left to fill.
     expect(await fillMissingDepths(async () => gameEval)).toBe(0);
+  });
+
+  it("keep a game deleted while the depths were being worked out", async () => {
+    const { game, gameEval } = load("trapMate");
+    const fresh = buildRecord(game, gameEval, "w");
+    upsertRecord({
+      ...fresh,
+      errors: fresh.errors!.map((e) => ({ ...e, depth: undefined })),
+    });
+    const other = buildRecord(
+      load("scholarsMate").game,
+      load("scholarsMate").gameEval,
+      "b"
+    );
+    const filled = await fillMissingDepths(async () => {
+      // Meanwhile, on the Coach page: one game added, this one removed.
+      upsertRecord(other);
+      localStorage.setItem(
+        "coach-history",
+        JSON.stringify(loadHistory().filter((r) => r.id !== fresh.id))
+      );
+      return gameEval;
+    });
+    expect(filled).toBe(0);
+    expect(loadHistory().map((r) => r.id)).toEqual([other.id]);
   });
 });

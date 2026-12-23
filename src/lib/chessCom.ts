@@ -92,12 +92,16 @@ const formatChessComGame = (data: ChessComGame): LoadedGame => {
   };
 };
 
-const getGameTimeControl = (game: ChessComGame): string | undefined => {
+export const getGameTimeControl = (
+  game: Pick<ChessComGame, "time_control">
+): string | undefined => {
   const rawTimeControl = game.time_control;
   if (!rawTimeControl) return undefined;
 
+  // Daily games: "1/86400", a move a day.
+  if (rawTimeControl.includes("/")) return "Daily";
   const [firstPart, secondPart] = rawTimeControl.split("+");
-  if (!firstPart) return undefined;
+  if (!firstPart || !Number.isFinite(Number(firstPart))) return undefined;
 
   const timeControl = Number(firstPart);
   const increment = secondPart ? `+${secondPart}` : "";

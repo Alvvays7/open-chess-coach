@@ -108,7 +108,7 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
       e.depth === undefined
         ? ""
         : e.depth === 0
-          ? "no material lost right away (positional)"
+          ? "no material lost right away"
           : e.depth === 1
             ? "punished on the opponent's very next move"
             : `punished ${e.depth} opponent moves later (needed calculation)`;
@@ -147,7 +147,7 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
     .flatMap((r) => r.errors ?? [])
     .filter((e) => e.depth !== undefined);
   const depthLine = known.length
-    ? `How far ahead the punishment came, over ${known.length} mistakes: ${known.filter((e) => e.depth === 1).length} on the opponent's very next move, ${known.filter((e) => (e.depth ?? 0) >= 2).length} after 2 or more opponent moves, ${known.filter((e) => e.depth === 0).length} positional.`
+    ? `How far ahead the punishment came, over ${known.length} mistakes: ${known.filter((e) => e.depth === 1).length} on the opponent's very next move, ${known.filter((e) => (e.depth ?? 0) >= 2).length} after 2 or more opponent moves, ${known.filter((e) => e.depth === 0).length} with no material lost right away.`
     : "";
 
   const clock = summarizeTime(games).map(
@@ -183,6 +183,22 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
   return { text, moves };
 };
 
+// Links for every move of a game ("M12" is the 12th half-move), from the
+// moves alone: cheap enough to build once per game.
+export const gameMoveLinks = (game: Chess): Record<string, ChatMove> =>
+  Object.fromEntries(
+    game.history({ verbose: true }).map((mv, i) => {
+      const moveNumber = Number(mv.before.split(" ")[5]) || 1;
+      return [
+        `M${i + 1}`,
+        {
+          ply: i + 1,
+          label: formatMoveLabel({ moveNumber, color: mv.color, san: mv.san }),
+        },
+      ];
+    })
+  );
+
 const SHOWN: MoveClassification[] = [
   MoveClassification.Blunder,
   MoveClassification.Mistake,
@@ -191,9 +207,19 @@ const SHOWN: MoveClassification[] = [
   MoveClassification.Perfect,
 ];
 
+// Where the student's lost win chance went, as shares of the total.
+const phaseShare = (
+  loss: Record<"opening" | "middlegame" | "endgame", number>
+) => {
+  const total = loss.opening + loss.middlegame + loss.endgame;
+  if (total < 1) return "The student gave away almost no win chance.";
+  const share = (x: number) => `${Math.round((x / total) * 100)}%`;
+  return `Of the win chance the student gave away: opening ${share(loss.opening)}, middlegame ${share(loss.middlegame)}, endgame ${share(loss.endgame)}.`;
+};
+
 const depthWords = (d: number) =>
   d === 0
-    ? "no material lost right away (positional)"
+    ? "no material lost right away"
     : d === 1
       ? "punished on the very next move"
       : `punished ${d} moves later (needed calculation)`;
@@ -221,7 +247,8 @@ export const buildGameProfile = (p: {
         : "opponent";
   const colorName = (c: "w" | "b") => (c === "w" ? "White" : "Black");
 
-  // No names: the result line often has them ("X won on time").
+  // No names: the result line often has them ("X won on time"). Whole words
+  // only, so a short name doesn't change other words.
   const unname = (t: string) =>
     (
       [
@@ -230,7 +257,15 @@ export const buildGameProfile = (p: {
       ] as const
     ).reduce(
       (out, [name, color]) =>
-        name && name !== "?" ? out.split(name).join(color) : out,
+        name && name !== "?"
+          ? out.replace(
+              new RegExp(
+                `(?<![\\p{L}\\p{N}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`,
+                "gu"
+              ),
+              color
+            )
+          : out,
       t
     );
 
@@ -239,18 +274,15 @@ export const buildGameProfile = (p: {
   const times = new Map(
     clocks && tc
       ? (["w", "b"] as const).flatMap((c) =>
-          moveTimes(clocks, tc, c).map((t) => [t.ply, t] as const)
+          moveTimes(clocks, tc, c, history[0]?.color ?? "w").map(
+            (t) => [t.ply, t] as const
+          )
         )
       : []
   );
 
   // Every move can be linked; the key ones are described below.
-  const moves: Record<string, ChatMove> = Object.fromEntries(
-    report.moves.map((m) => [
-      `M${m.idx}`,
-      { ply: m.idx, label: formatMoveLabel(m) },
-    ])
-  );
+  const moves = gameMoveLinks(game);
   const moveLines: string[] = [];
   const idOf = new Map<number, string>();
   const add = (idx: number) => {
@@ -284,7 +316,9 @@ export const buildGameProfile = (p: {
     const t = times.get(idx);
     moveLines.push(
       [
-        `${id}: ${label} by ${side(m.color)} (${colorName(m.color)})`,
+        watching
+          ? `${id}: ${label} by ${colorName(m.color)}`
+          : `${id}: ${label} by ${side(m.color)} (${colorName(m.color)})`,
         m.classification ?? "unrated",
         m.phase,
         `eval ${m.evalBefore} → ${m.evalAfter}`,
@@ -312,9 +346,13 @@ export const buildGameProfile = (p: {
     .forEach((m) => add(m.idx));
   const now = p.currentPly ? add(p.currentPly) : undefined;
 
+  const named = (idx: number) => {
+    const id = add(idx);
+    return id ? `${moves[id].label} [${id}]` : "";
+  };
   const missed = report.missedChances.map(
     ({ opponentMove, reply }) =>
-      `After ${side(opponentMove.color)}'s ${opponentMove.classification} ${add(opponentMove.idx)}, ${side(reply.color)} played ${add(reply.idx)} instead of ${reply.bestSan ?? "the engine's move"}.`
+      `After ${side(opponentMove.color)}'s ${opponentMove.classification} ${named(opponentMove.idx)}, ${side(reply.color)} played ${named(reply.idx)} instead of ${reply.bestSan ?? "the engine's move"}.`
   );
 
   const count = (c: "w" | "b") => {
@@ -335,9 +373,7 @@ export const buildGameProfile = (p: {
     opening ? `Opening: ${opening}.` : "",
     `Accuracy: White ${gameEval.accuracy.white.toFixed(1)}%, Black ${gameEval.accuracy.black.toFixed(1)}%.${elo ? ` Played like: White about ${Math.round(elo.white)}, Black about ${Math.round(elo.black)}.` : ""}`,
     `White: ${count("w")}. Black: ${count("b")}.`,
-    watching
-      ? ""
-      : `Win chance the student gave away by phase: opening ${Math.round(report.phaseLoss.opening)}, middlegame ${Math.round(report.phaseLoss.middlegame)}, endgame ${Math.round(report.phaseLoss.endgame)}.`,
+    watching ? "" : phaseShare(report.phaseLoss),
     now
       ? `On the board now: after ${moves[now].label} [${now}]. "This move" means this one.`
       : "On the board now: the starting position.",

@@ -294,3 +294,20 @@ describe("what the clock says", () => {
     expect(f[0].text).toMatch(/take a few extra seconds/);
   });
 });
+
+describe("the shortest games", () => {
+  it("don't count most of a 15-second game as time trouble", () => {
+    const left = { w: 15, b: 15 };
+    const parts = SAN.map((san, i) => {
+      const c = i % 2 ? "b" : "w";
+      left[c] -= i < 2 ? 0 : 0.5;
+      return `${i % 2 ? "" : `${i / 2 + 1}. `}${san} ${clk(left[c])}`;
+    });
+    const pgn = `[TimeControl "15+0"]\n\n${parts.join(" ")} 1-0`;
+    const g = gameTime(record(pgn, { timeControl: "15+0" }))!;
+    expect(g.lowLine).toBe(3);
+    expect(g.lowMoves).toBe(0);
+    // A normal blitz game keeps the 10-second line.
+    expect(gameTime(record(pgnFor(usual)))!.lowLine).toBe(60);
+  });
+});
