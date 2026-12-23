@@ -22,6 +22,7 @@ import {
 } from "@/lib/backup";
 import { askAi, isAiConfigured, loadAiSettings } from "@/lib/ai";
 import { buildWeeklyPlanPrompt, COACH_SYSTEM } from "@/lib/coach";
+import { SPEED_NAMES, summarizeTime, timeFindings } from "@/lib/clock";
 import {
   clearHistory,
   CoachGameRecord,
@@ -169,6 +170,15 @@ export default function CoachPage() {
   }, []);
 
   const stats = useMemo(() => computeStats(records), [records]);
+  const clock = useMemo(
+    () =>
+      summarizeTime(records).map((summary) => ({
+        summary,
+        findings: timeFindings(summary),
+      })),
+    [records]
+  );
+  const clockGames = clock.reduce((n, c) => n + c.summary.games, 0);
 
   const sortedRecords = useMemo(
     () => [...records].sort((a, b) => b.savedAt - a.savedAt),
@@ -375,6 +385,59 @@ export default function CoachPage() {
               </>
             )}
           </Paper>
+
+          {clockGames > 0 && (
+            <Paper
+              variant="outlined"
+              sx={{ p: 2, mb: 3 }}
+              component="section"
+              aria-labelledby="clock-title"
+            >
+              <Typography variant="subtitle1" gutterBottom id="clock-title">
+                How you use your clock
+              </Typography>
+              <Stack spacing={1.5}>
+                {clock.map(({ summary: s, findings }) => (
+                  <Box key={s.speed}>
+                    <Typography
+                      fontSize="0.8rem"
+                      fontWeight={600}
+                      color="text.secondary"
+                      textTransform="uppercase"
+                      letterSpacing="0.04em"
+                      mb={0.5}
+                    >
+                      {SPEED_NAMES[s.speed]} · {s.games} game
+                      {s.games === 1 ? "" : "s"}
+                    </Typography>
+                    {findings.length ? (
+                      <Stack component="ul" spacing={1} sx={{ m: 0, pl: 2.5 }}>
+                        {findings.map((f) => (
+                          <Typography
+                            component="li"
+                            fontSize="0.95rem"
+                            key={f.kind}
+                          >
+                            {f.text}
+                          </Typography>
+                        ))}
+                      </Stack>
+                    ) : (
+                      <Typography fontSize="0.95rem">
+                        {s.games < 3
+                          ? `After 3 ${SPEED_NAMES[s.speed].toLowerCase()} games, I'll tell you whether rushing or time trouble causes your mistakes.`
+                          : "Not enough mistakes yet to see a pattern."}
+                      </Typography>
+                    )}
+                  </Box>
+                ))}
+              </Stack>
+              <Typography fontSize="0.8rem" color="text.secondary" mt={1.25}>
+                From {clockGames} of your games with clock times. Games from
+                Chess.com and Lichess have them; pasted games often don&apos;t.
+              </Typography>
+            </Paper>
+          )}
 
           <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
             <Typography variant="subtitle1" gutterBottom>
