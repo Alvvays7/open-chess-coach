@@ -143,6 +143,20 @@ describe("one game's clock", () => {
     expect(g.errors[0]).toMatchObject({ ply: 12, low: true });
   });
 
+  it("knows a mistake came after a long think", () => {
+    // Usual time 30 s; 100 s on move 6 is over a minute and 3× the usual.
+    const g = gameTime(
+      record(pgnFor((ply) => (ply % 2 ? 20 : ply === 12 ? 100 : 30)))
+    )!;
+    expect(g.longLine).toBe(90);
+    expect(g.errors[0]).toMatchObject({ spent: 100, long: true, fast: false });
+    // 70 s is over a minute, but not 3× the usual 30 s.
+    const h = gameTime(
+      record(pgnFor((ply) => (ply % 2 ? 20 : ply === 12 ? 70 : 30)))
+    )!;
+    expect(h.errors[0].long).toBe(false);
+  });
+
   it("knows a loss on time", () => {
     const g = gameTime(record(pgnFor(usual, "Gus won on time")))!;
     expect(g.lostOnTime).toBe(true);
@@ -162,6 +176,7 @@ describe("what the clock says", () => {
     fastMoves: 20,
     fastErrors: 0,
     lowErrors: 0,
+    longErrors: 0,
     losses: 3,
     lostOnTime: 0,
     lostWithTimeLeft: 0,
@@ -183,6 +198,34 @@ describe("what the clock says", () => {
     // 3 of 6 errors on quick moves, but most moves were quick.
     expect(
       timeFindings({ ...base, fastErrors: 3, fastMoves: 100 }).map(
+        (x) => x.kind
+      )
+    ).toEqual(["fine"]);
+  });
+
+  it("finds mistakes after long thinks", () => {
+    const f = timeFindings({ ...base, longErrors: 3 });
+    expect(f.map((x) => x.kind)).toEqual(["long-thinks"]);
+    expect(f[0].text).toMatch(
+      /^3 of your 6 mistakes came after you'd thought for over a minute, so speed isn't the problem there\./
+    );
+    expect(
+      timeFindings({ ...base, speed: "blitz", longErrors: 3 })[0].text
+    ).toMatch(/over 15 seconds/);
+  });
+
+  it("needs more than a couple of long-think mistakes", () => {
+    expect(timeFindings({ ...base, longErrors: 2 }).map((x) => x.kind)).toEqual(
+      ["fine"]
+    );
+    expect(
+      timeFindings({ ...base, errors: 20, longErrors: 5 }).map((x) => x.kind)
+    ).toEqual(["fine"]);
+  });
+
+  it("never in bullet", () => {
+    expect(
+      timeFindings({ ...base, speed: "bullet", longErrors: 4 }).map(
         (x) => x.kind
       )
     ).toEqual(["fine"]);

@@ -1,23 +1,23 @@
 import { expect, test } from "@playwright/test";
 
 // Ten moves each in a 10+0 game. The student (Black) thinks 30 s a move,
-// but blundered on move 6 in 1 s.
+// but blundered on move 6 in `blunderTime` seconds (1 s unless given).
 const SAN =
   "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O h3 h6 Re1 a6 a4 Ba7 Nbd2 Re8".split(
     " "
   );
 const clk = (s: number) =>
   `{[%clk 0:${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}]}`;
-const pgn = (clocks: boolean) => {
+const pgn = (clocks: boolean, blunderTime: number) => {
   const left = { w: 600, b: 600 };
   const moves = SAN.map((san, i) => {
     const c = i % 2 ? "b" : "w";
-    if (i >= 2) left[c] -= c === "w" ? 20 : i + 1 === 12 ? 1 : 30;
+    if (i >= 2) left[c] -= c === "w" ? 20 : i + 1 === 12 ? blunderTime : 30;
     return `${i % 2 ? "" : `${i / 2 + 1}. `}${san}${clocks ? ` ${clk(left[c])}` : ""}`;
   });
   return `[White "Gus"]\n[Black "Hal"]\n[Result "1-0"]\n[TimeControl "600"]\n\n${moves.join(" ")} 1-0`;
 };
-const record = (id: string, clocks = true) => ({
+const record = (id: string, clocks = true, blunderTime = 1) => ({
   id,
   savedAt: Date.now(),
   white: "Gus",
@@ -48,7 +48,7 @@ const record = (id: string, clocks = true) => ({
       winLoss: 30,
     },
   ],
-  pgn: pgn(clocks),
+  pgn: pgn(clocks, blunderTime),
   confirmed: true,
 });
 
@@ -78,4 +78,16 @@ test("the clock card waits for 3 games, and skips games without times", async ({
   await expect(card).toContainText("Rapid · 1 game");
   await expect(card).toContainText("After 3 rapid games, I'll tell you");
   await expect(card).toContainText("From 1 of your games with clock times.");
+});
+
+test("the coach spots mistakes made after a long think", async ({ page }) => {
+  // 2 minutes on the blunder: four times the usual 30 s.
+  const records = ["a", "b", "c"].map((id) => record(id, true, 120));
+  await page.addInitScript(seed, records);
+  await page.goto("/coach");
+  const card = page.getByRole("region", { name: "How you use your clock" });
+  await expect(card).toContainText(
+    "3 of your 3 mistakes came after you'd thought for over a minute"
+  );
+  await expect(card).not.toContainText("played quickly");
 });
