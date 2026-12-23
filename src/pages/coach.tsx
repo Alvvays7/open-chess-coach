@@ -5,6 +5,7 @@ import CoachText from "@/components/coachText";
 import CoachAvatar from "@/components/coachAvatar";
 import ProgressCharts from "@/components/progressCharts";
 import PatternsCard from "@/components/patternsCard";
+import CoachChat from "@/components/coachChat";
 import { loadAnyEval } from "@/lib/evalCache";
 import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
@@ -331,6 +332,14 @@ export default function CoachPage() {
       {stats && (
         <>
           <PatternsCard records={records} />
+
+          <CoachChat
+            records={records}
+            stats={stats}
+            rating={Number(rating) || undefined}
+            goal={Number(goal) || undefined}
+            ratingSite={POOL_LABELS[pool]}
+          />
 
           <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
             <Typography variant="subtitle1" gutterBottom>

@@ -134,6 +134,18 @@ const readError = async (r: Response) => {
   }
 };
 
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatOptions {
+  system: string;
+  messages: ChatMessage[]; // oldest first, ending with the user's turn
+  maxTokens?: number;
+  signal?: AbortSignal;
+}
+
 export interface AskOptions {
   system: string;
   prompt: string;
@@ -141,8 +153,21 @@ export interface AskOptions {
   signal?: AbortSignal;
 }
 
-export async function askAi(s: AiSettings, opts: AskOptions): Promise<string> {
-  const { system, prompt, maxTokens = 1024, signal } = opts;
+// One question, one answer.
+export const askAi = (s: AiSettings, opts: AskOptions): Promise<string> =>
+  chatAi(s, {
+    system: opts.system,
+    messages: [{ role: "user", content: opts.prompt }],
+    maxTokens: opts.maxTokens,
+    signal: opts.signal,
+  });
+
+// A conversation: each provider gets the earlier turns in its own format.
+export async function chatAi(
+  s: AiSettings,
+  opts: ChatOptions
+): Promise<string> {
+  const { system, messages, maxTokens = 1024, signal } = opts;
   const provider = getProvider(s.providerId);
   const base = s.baseUrl.replace(/\/+$/, "");
 
@@ -156,10 +181,7 @@ export async function askAi(s: AiSettings, opts: AskOptions): Promise<string> {
       },
       body: JSON.stringify({
         model: s.model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: prompt },
-        ],
+        messages: [{ role: "system", content: system }, ...messages],
       }),
     });
     if (!r.ok) throw new Error(await readError(r));
@@ -182,7 +204,7 @@ export async function askAi(s: AiSettings, opts: AskOptions): Promise<string> {
         model: s.model,
         max_tokens: maxTokens,
         system,
-        messages: [{ role: "user", content: prompt }],
+        messages,
       }),
     });
     if (!r.ok) throw new Error(await readError(r));
@@ -205,7 +227,10 @@ export async function askAi(s: AiSettings, opts: AskOptions): Promise<string> {
       },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents: messages.map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }],
+        })),
         generationConfig: { maxOutputTokens: maxTokens },
       }),
     }

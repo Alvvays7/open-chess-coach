@@ -113,3 +113,104 @@ test("the coach lists what keeps costing you points, with the moves", async ({
     card.getByRole("link", { name: /Lichess puzzles: Hanging piece/ })
   ).toHaveAttribute("href", "https://lichess.org/training/hangingPiece");
 });
+
+const GEMINI = "https://generativelanguage.googleapis.com/**";
+const withAi = (r: unknown[]) => {
+  localStorage.setItem("coach-history", JSON.stringify(r));
+  localStorage.setItem(
+    "ai-coach-settings",
+    JSON.stringify({
+      providerId: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com",
+      model: "gemini-test",
+      apiKey: "test-key",
+    })
+  );
+};
+const geminiSays = (text: string) =>
+  JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] });
+
+test("without an AI key the chat explains how to get one", async ({ page }) => {
+  const records = ["a", "b", "c"].map((id) => record(id));
+  await page.addInitScript(seed, records);
+  await page.goto("/coach");
+  const chat = page.getByRole("region", { name: "Ask your coach" });
+  await expect(
+    chat.getByRole("link", { name: "Set up the AI coach" })
+  ).toHaveAttribute("href", "/ai-settings");
+});
+
+test("the coach answers from your games, with the moves to open", async ({
+  page,
+}) => {
+  const records = ["a", "b", "c"].map((id) => record(id));
+  await page.addInitScript(withAi, records);
+  const sent: {
+    contents: { role: string; parts: { text: string }[] }[];
+    systemInstruction: { parts: { text: string }[] };
+  }[] = [];
+  await page.route(GEMINI, async (r) => {
+    sent.push(r.request().postDataJSON());
+    await r.fulfill({
+      contentType: "application/json",
+      body: geminiSays(
+        sent.length === 1
+          ? "You castled into a blunder: 6... O-O [M1]. **Check threats first.**"
+          : "Because the reply wins material [M99]."
+      ),
+    });
+  });
+  await page.goto("/coach");
+  const chat = page.getByRole("region", { name: "Ask your coach" });
+  await chat.getByRole("button", { name: "What am I doing wrong?" }).click();
+
+  const answer = chat.getByTestId("coach-answer");
+  await expect(answer).toContainText("You castled into a blunder:");
+  await expect(answer.locator("b")).toHaveText("Check threats first.");
+  await expect(
+    answer.getByRole("link", { name: "6... O-O vs Gus" })
+  ).toHaveAttribute("href", /\?review=[abc]&ply=12$/);
+
+  // What was sent: the facts, but no player names.
+  const system = sent[0].systemInstruction.parts[0].text;
+  expect(system).toContain("MISTAKES YOU MAY NAME");
+  expect(system).toMatch(/M1: G\d, 6\.\.\. O-O, blunder/);
+  expect(system).toContain("thought 1 s (usual 30 s)");
+  expect(system).not.toMatch(/Gus|Hal/);
+
+  // A follow-up carries the conversation; a made-up move id is dropped.
+  await chat.getByRole("textbox", { name: "Your question" }).fill("Why?");
+  await chat.getByRole("button", { name: "Send" }).click();
+  await expect(answer.nth(1)).toHaveText("Because the reply wins material.");
+  expect(sent[1].contents.map((c) => c.role)).toEqual([
+    "user",
+    "model",
+    "user",
+  ]);
+
+  await chat.getByRole("button", { name: "New chat" }).click();
+  await expect(answer).toHaveCount(0);
+});
+
+test("when the AI fails, the chat says so and keeps the question", async ({
+  page,
+}) => {
+  const records = ["a", "b", "c"].map((id) => record(id));
+  await page.addInitScript(withAi, records);
+  await page.route(GEMINI, (r) =>
+    r.fulfill({
+      status: 400,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message: "API key not valid" } }),
+    })
+  );
+  await page.goto("/coach");
+  const chat = page.getByRole("region", { name: "Ask your coach" });
+  const box = chat.getByRole("textbox", { name: "Your question" });
+  await box.fill("Am I improving?");
+  await box.press("Enter");
+  await expect(chat.getByRole("alert")).toContainText(
+    "The AI didn't answer: 400: API key not valid"
+  );
+  await expect(box).toHaveValue("Am I improving?");
+});

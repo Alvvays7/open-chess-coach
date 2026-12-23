@@ -104,9 +104,12 @@ export default function Privacy() {
           position, the moves, and the game&apos;s details (player names,
           ratings and result) to the provider you picked (Google, Anthropic,
           OpenAI, OpenRouter, or Ollama on your own computer), together with
-          your key. Nothing else gets it. That provider&apos;s own privacy
-          policy applies to what you send them. Without a key, nothing is sent
-          to any AI.
+          your key. When you ask a question in the Coach page&apos;s chat, it
+          sends your question and a summary of your reviewed games (stats, your
+          mistakes and their moves, clock times, openings), without
+          anyone&apos;s name. Nothing else gets it. That provider&apos;s own
+          privacy policy applies to what you send them. Without a key, nothing
+          is sent to any AI.
         </Typography>
         <Typography>
           <strong>Icons:</strong> some icons are loaded from Iconify, which
