@@ -4,6 +4,8 @@ import { APP_NAME } from "@/branding";
 import CoachText from "@/components/coachText";
 import CoachAvatar from "@/components/coachAvatar";
 import ProgressCharts from "@/components/progressCharts";
+import PatternsCard from "@/components/patternsCard";
+import { loadAnyEval } from "@/lib/evalCache";
 import { CoachMood } from "@/lib/commentary";
 import { PageTitle } from "@/components/pageTitle";
 import BackupCard from "@/components/backupCard";
@@ -29,6 +31,7 @@ import {
   CoachPlan,
   computeStats,
   CoachStats,
+  fillMissingDepths,
   forgetMyNames,
   HISTORY_EVENT,
   loadGoal,
@@ -163,6 +166,9 @@ export default function CoachPage() {
     setPool(loadGoalPool() ?? currentRating()?.pool ?? ROADMAP_POOL);
     window.addEventListener(HISTORY_EVENT, refresh);
     window.addEventListener("storage", refresh);
+    // Older games learn how deep their mistakes were, from their saved
+    // analysis (this refreshes the page through HISTORY_EVENT).
+    void fillMissingDepths(loadAnyEval);
     return () => {
       window.removeEventListener(HISTORY_EVENT, refresh);
       window.removeEventListener("storage", refresh);
@@ -324,6 +330,8 @@ export default function CoachPage() {
 
       {stats && (
         <>
+          <PatternsCard records={records} />
+
           <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
             <Typography variant="subtitle1" gutterBottom>
               Where you lose your advantage

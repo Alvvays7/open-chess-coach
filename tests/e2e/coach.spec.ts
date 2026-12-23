@@ -91,3 +91,25 @@ test("the coach spots mistakes made after a long think", async ({ page }) => {
   );
   await expect(card).not.toContainText("played quickly");
 });
+
+test("the coach lists what keeps costing you points, with the moves", async ({
+  page,
+}) => {
+  const records = ["a", "b", "c"].map((id) => {
+    const r = record(id);
+    r.errors[0] = { ...r.errors[0], tags: ["hung-piece"], depth: 1 } as never;
+    return r;
+  });
+  await page.addInitScript(seed, records);
+  await page.goto("/coach");
+  const card = page.getByRole("region", {
+    name: "What keeps costing you points",
+  });
+  await expect(card).toContainText("Left a piece hanging · 3 times in 3 games");
+  await expect(card).toContainText("which of your pieces nothing protects");
+  const example = card.getByRole("link", { name: "6... O-O vs Gus" }).first();
+  await expect(example).toHaveAttribute("href", /\?review=[abc]&ply=12$/);
+  await expect(
+    card.getByRole("link", { name: /Lichess puzzles: Hanging piece/ })
+  ).toHaveAttribute("href", "https://lichess.org/training/hangingPiece");
+});

@@ -63,6 +63,18 @@ export const loadEval = async (
   }
 };
 
+// Any saved analysis of the game, whatever the engine settings: enough to
+// read facts that were added to the coach's records later.
+export const loadAnyEval = async (
+  id: string
+): Promise<GameEval | undefined> => {
+  try {
+    return (await (await db()).get("evals", id))?.gameEval;
+  } catch {
+    return undefined;
+  }
+};
+
 export const saveEval = async (id: string, gameEval: GameEval) => {
   try {
     const d = await db();
