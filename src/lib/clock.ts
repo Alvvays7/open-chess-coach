@@ -91,12 +91,24 @@ export interface GameTime {
   usual: number; // their median time per move, in seconds
   fastLine: number; // a move under this was played quickly
   lowLine: number; // a clock under this is "low on time"
+  longLine: number; // a move over this was a long think
   fastMoves: number;
   lowMoves: number;
-  errors: (MoveTime & { fast: boolean; low: boolean; big: boolean })[];
+  errors: (MoveTime & {
+    fast: boolean;
+    low: boolean;
+    long: boolean;
+    big: boolean;
+  })[];
   endLeft: number; // share (0..1) of the starting time left at the end
   lostOnTime: boolean;
 }
+
+export const LONG_THINK: Record<Speed, number> = {
+  bullet: Infinity,
+  blitz: 15,
+  rapid: 60,
+};
 
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -122,6 +134,9 @@ export const gameTime = (r: CoachGameRecord): GameTime | undefined => {
   const fastLine = Math.max(2, usual / 3);
   // Under a tenth of the starting time (at least 10 seconds) is time trouble.
   const lowLine = Math.max(10, tc.base / 10);
+  // Three times their usual time, and at least a minute in rapid or 15
+  // seconds in blitz (the coach says so). Bullet has no long thinks.
+  const longLine = Math.max(3 * usual, LONG_THINK[speedOf(tc)]);
   const byPly = new Map(times.map((t) => [t.ply, t]));
   const errors = (r.errors ?? [])
     .map((e) => {
@@ -131,6 +146,7 @@ export const gameTime = (r: CoachGameRecord): GameTime | undefined => {
           ...t,
           fast: t.spent < fastLine,
           low: t.before < lowLine,
+          long: t.spent > longLine,
           big:
             e.classification === MoveClassification.Blunder ||
             e.classification === MoveClassification.Mistake,
@@ -148,6 +164,7 @@ export const gameTime = (r: CoachGameRecord): GameTime | undefined => {
     usual,
     fastLine,
     lowLine,
+    longLine,
     fastMoves: times.filter((t) => t.spent < fastLine).length,
     lowMoves: times.filter((t) => t.before < lowLine).length,
     errors,
@@ -165,6 +182,7 @@ export interface TimeSummary {
   fastMoves: number;
   fastErrors: number;
   lowErrors: number;
+  longErrors: number; // made right after a long think
   losses: number;
   lostOnTime: number;
   lostWithTimeLeft: number; // lost, not on time, with half the clock left
@@ -186,6 +204,7 @@ export const summarizeTime = (records: CoachGameRecord[]): TimeSummary[] => {
     s.fastMoves += g.fastMoves;
     s.fastErrors += g.errors.filter((e) => e.fast).length;
     s.lowErrors += g.errors.filter((e) => e.low).length;
+    s.longErrors += g.errors.filter((e) => e.long).length;
     if (r.result === "loss") {
       s.losses++;
       if (g.lostOnTime) s.lostOnTime++;
@@ -203,13 +222,20 @@ const emptySummary = (speed: Speed): TimeSummary => ({
   fastMoves: 0,
   fastErrors: 0,
   lowErrors: 0,
+  longErrors: 0,
   losses: 0,
   lostOnTime: 0,
   lostWithTimeLeft: 0,
 });
 
 export interface TimeFinding {
-  kind: "flagged" | "low-time" | "rushed" | "unused-time" | "fine";
+  kind:
+    | "flagged"
+    | "low-time"
+    | "rushed"
+    | "long-thinks"
+    | "unused-time"
+    | "fine";
   text: string;
 }
 
@@ -247,6 +273,13 @@ export const timeFindings = (s: TimeSummary): TimeFinding[] => {
     out.push({
       kind: "rushed",
       text: `${of(s.fastErrors, s.errors)} mistakes came on moves you played quickly, in under a third of your usual time. Before you move, check what your opponent's last move threatens.`,
+    });
+  // Thinking long and still going wrong: speed isn't the problem, a missed
+  // reply is. Long thinks come in hard positions, so no rate comparison here.
+  if (!bullet && s.longErrors >= 3 && s.longErrors >= s.errors * 0.3)
+    out.push({
+      kind: "long-thinks",
+      text: `${of(s.longErrors, s.errors)} mistakes came after you'd thought for over ${s.speed === "rapid" ? "a minute" : "15 seconds"}, so speed isn't the problem there. Before you play the move you settled on, look once more at your opponent's best reply.`,
     });
   if (!bullet && s.lostWithTimeLeft >= 2 && s.lostWithTimeLeft >= s.losses / 3)
     out.push({
