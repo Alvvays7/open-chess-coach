@@ -68,6 +68,7 @@ export default function ChatBox({
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [cut, setCut] = useState(false); // the error came partway through
   const abort = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -112,16 +113,22 @@ export default function ChatBox({
       });
       setMessages([...history, { role: "assistant", content: answer.trim() }]);
     } catch (e) {
-      if (controller.signal.aborted && soFar.trim()) {
-        // Stopped halfway: keep what was written.
+      if (soFar.trim()) {
+        // Stopped halfway, or the connection dropped: keep what was
+        // written, and say why it ends there.
         setMessages([
           ...history,
           { role: "assistant", content: `${soFar.trim()} …` },
         ]);
+        if (!controller.signal.aborted) {
+          setCut(true);
+          setError(e instanceof Error ? e.message : String(e));
+        }
       } else {
         // Take the question back, so the next one keeps the turns in order.
         setMessages(messages);
         setInput(q);
+        setCut(false);
         if (!controller.signal.aborted)
           setError(e instanceof Error ? e.message : String(e));
       }
@@ -266,7 +273,8 @@ export default function ChatBox({
 
           {error && (
             <Alert severity="error" sx={{ mt: 1.5, wordBreak: "break-word" }}>
-              The AI didn&apos;t answer: {error}{" "}
+              {cut ? "The answer stopped partway: " : "The AI didn't answer: "}
+              {error}{" "}
               <Link component={NextLink} href="/ai-settings" color="inherit">
                 Check your AI coach settings
               </Link>

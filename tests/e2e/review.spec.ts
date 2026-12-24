@@ -171,7 +171,7 @@ test("ask about this game: answers stream in, and moves jump the board", async (
   await expect(coach(page)).toContainText("Nxf7");
 });
 
-test("ask about this game: Stop keeps what was written; errors give the question back", async ({
+test("ask about this game: Stop and a dropped connection keep what was written; errors give the question back", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -184,13 +184,28 @@ test("ask about this game: Stop keeps what was written; errors give the question
         apiKey: "test-key",
       })
     );
-    // The first answer stops halfway and waits; the second is refused.
+    // The first answer stops halfway and waits; the second loses its
+    // connection halfway; the third is refused.
     let calls = 0;
     const real = window.fetch;
     window.fetch = async (url, init) => {
       if (!String(url).includes("generativelanguage")) return real(url, init);
       calls++;
-      if (calls > 1)
+      if (calls === 2)
+        return new Response(
+          new ReadableStream({
+            start(c) {
+              c.enqueue(
+                new TextEncoder().encode(
+                  `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: "Then the queen" }] } }] })}\n\n`
+                )
+              );
+              setTimeout(() => c.error(new TypeError("network error")), 300);
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } }
+        );
+      if (calls > 2)
         return new Response(
           JSON.stringify({ error: { message: "API key not valid" } }),
           { status: 400 }
@@ -224,9 +239,17 @@ test("ask about this game: Stop keeps what was written; errors give the question
   const box = chat.getByRole("textbox", { name: "Your question" });
   await box.fill("And then?");
   await box.press("Enter");
+  // The connection drops: what came in stays, and the reason is given.
+  await expect(answer.nth(1)).toHaveText("Then the queen …");
+  await expect(chat.getByRole("alert")).toContainText(
+    "The answer stopped partway: The connection dropped while the AI was answering."
+  );
+
+  await box.fill("Last one?");
+  await box.press("Enter");
   await expect(chat.getByRole("alert")).toContainText(
     "The AI didn't answer: 400: API key not valid"
   );
-  await expect(box).toHaveValue("And then?");
-  await expect(answer).toHaveCount(1);
+  await expect(box).toHaveValue("Last one?");
+  await expect(answer).toHaveCount(2);
 });

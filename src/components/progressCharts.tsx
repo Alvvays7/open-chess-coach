@@ -6,6 +6,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -229,8 +230,18 @@ export default function ProgressCharts({
             fill={ink}
             radius={[4, 4, 0, 0]}
             maxBarSize={18}
+            // A clean game still shows: a thin, light stub instead of nothing.
+            minPointSize={3}
             isAnimationActive={false}
-          />
+          >
+            {data.map((d) => (
+              <Cell
+                key={d.n}
+                fill={d.errors ? ink : muted}
+                fillOpacity={d.errors ? 1 : 0.45}
+              />
+            ))}
+          </Bar>
         </BarChart>
       </ChartCard>
     </Stack>
