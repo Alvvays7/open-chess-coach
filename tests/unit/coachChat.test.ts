@@ -395,3 +395,38 @@ describe("when the AI can't be reached", () => {
     ).rejects.toThrow("aborted");
   });
 });
+
+describe("a connection that drops halfway", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("says so, after passing on what came in", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              c.enqueue(
+                new TextEncoder().encode(
+                  `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: "Half" }] } }] })}\n\n`
+                )
+              );
+              setTimeout(() => c.error(new TypeError("network error")), 10);
+            },
+          }),
+          { headers: { "content-type": "text/event-stream" } }
+        )
+    );
+    const seen: string[] = [];
+    await expect(
+      chatAi(
+        { ...defaultSettings("gemini"), apiKey: "test" },
+        {
+          system: "S",
+          messages: [{ role: "user", content: "Hi" }],
+          onText: (t) => seen.push(t),
+        }
+      )
+    ).rejects.toThrow(/connection dropped/);
+    expect(seen).toEqual(["Half"]);
+  });
+});

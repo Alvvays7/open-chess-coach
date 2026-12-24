@@ -44,6 +44,17 @@ export const convertRating = (
   return Math.max(100, Math.round(interp(rating, columns[from], columns[to])));
 };
 
+// Lichess UltraBullet (under 30 seconds a game, like 15+0): its own rating,
+// and no table to convert it, so it says nothing about the student's level.
+export const isUltraBullet = (
+  site: string | undefined,
+  timeControl: string | undefined
+): boolean => {
+  if (!/lichess\.org/i.test(site ?? "") || !timeControl) return false;
+  const [base, inc] = timeControl.split("+").map(Number);
+  return Number.isFinite(base) && base + 40 * (inc || 0) < 30;
+};
+
 // A game's pool, from its PGN headers. Unknown sites (a pasted game, a game
 // played here) count as Chess.com, the Roadmap's own scale.
 export const poolForGame = (
@@ -70,9 +81,12 @@ export const poolForGame = (
   return "chesscom-rapid";
 };
 
-// A game's rating on the Roadmap's scale.
+// A game's rating on the Roadmap's scale; none for UltraBullet.
 export const roadmapRating = (
   rating: number,
   site: string | undefined,
   timeControl: string | undefined
-) => convertRating(rating, poolForGame(site, timeControl));
+): number | undefined =>
+  isUltraBullet(site, timeControl)
+    ? undefined
+    : convertRating(rating, poolForGame(site, timeControl));

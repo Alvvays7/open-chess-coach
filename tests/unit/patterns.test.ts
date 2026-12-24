@@ -191,6 +191,19 @@ describe("older games without depths", () => {
       errors: fresh.errors!.map((e) => ({ ...e, depth: undefined })),
     });
     expect(await fillMissingDepths(async () => undefined)).toBe(0);
+    // Not looked for again on every visit…
+    let asked = 0;
+    const count = async () => {
+      asked++;
+      return gameEval;
+    };
+    expect(await fillMissingDepths(count)).toBe(0);
+    expect(asked).toBe(0);
+    // …until the game is reviewed again (its record is rebuilt).
+    upsertRecord({
+      ...fresh,
+      errors: fresh.errors!.map((e) => ({ ...e, depth: undefined })),
+    });
     expect(await fillMissingDepths(async () => gameEval)).toBe(1);
     expect(loadHistory()[0].errors!.map((e) => e.depth)).toEqual(
       fresh.errors!.map((e) => e.depth)

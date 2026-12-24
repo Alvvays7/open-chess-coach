@@ -344,12 +344,21 @@ export async function chatAi(
   }
   let text = "";
   let stop: string | undefined;
-  await readEvents(r, (j) => {
-    stop = stopOf(j) ?? stop;
-    const piece = textOf(provider.protocol, j);
-    if (!piece) return;
-    text += piece;
-    onText(text);
-  });
+  try {
+    await readEvents(r, (j) => {
+      stop = stopOf(j) ?? stop;
+      const piece = textOf(provider.protocol, j);
+      if (!piece) return;
+      text += piece;
+      onText(text);
+    });
+  } catch (e) {
+    // Stopped, or an error the AI sent: as it is. Anything else is the
+    // connection giving out halfway.
+    if (signal?.aborted || !(e instanceof TypeError)) throw e;
+    throw new Error(
+      "The connection dropped while the AI was answering. Check your internet connection and try again."
+    );
+  }
   return notEmpty(text, stop);
 }

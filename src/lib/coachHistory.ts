@@ -7,6 +7,7 @@ import { getMistakeTags, isGoodRetry, punishDepth } from "@/lib/commentary";
 import {
   convertRating,
   POOL_LABELS,
+  isUltraBullet,
   poolForGame,
   RatingPool,
 } from "@/lib/ratingScale";
@@ -63,6 +64,9 @@ export interface CoachGameRecord {
   errors?: CoachError[]; // the student's mistakes, blunders and costly inaccuracies
   pgn?: string;
   confirmed?: boolean; // the student said this is their game (older auto-saved records lack it)
+  // Missing depths were looked for and couldn't be worked out (no saved
+  // analysis): don't look again. Reviewing the game again fills them in.
+  depthsTried?: boolean;
 }
 
 export interface CoachPlan {
@@ -332,23 +336,36 @@ export const fillMissingDepths = async (
 ): Promise<number> => {
   const all = read<CoachGameRecord[]>(HISTORY_KEY, []);
   const found = new Map<string, CoachGameRecord["errors"]>();
+  const gaveUp = new Set<string>();
   for (const r of all) {
-    if (!r.confirmed || !r.pgn || !r.errors?.some((e) => e.depth === undefined))
+    if (
+      !r.confirmed ||
+      !r.pgn ||
+      r.depthsTried ||
+      !r.errors?.some((e) => e.depth === undefined)
+    )
       continue;
     const gameEval = await getEval(r.id);
-    if (!gameEval) continue;
     let history;
     try {
       const g = new Chess();
       g.loadPgn(r.pgn);
       history = g.history({ verbose: true });
     } catch {
+      history = undefined;
+    }
+    if (
+      !gameEval ||
+      !history ||
+      gameEval.positions.length !== history.length + 1
+    ) {
+      gaveUp.add(r.id);
       continue;
     }
-    if (gameEval.positions.length !== history.length + 1) continue;
+    const moves = history;
     const errors = r.errors.map((e) => {
       if (e.depth !== undefined) return e;
-      const mv = history[e.ply - 1];
+      const mv = moves[e.ply - 1];
       if (!mv) return e;
       return {
         ...e,
@@ -361,20 +378,24 @@ export const fillMissingDepths = async (
     });
     found.set(r.id, errors);
   }
-  if (!found.size) return 0;
+  if (!found.size && !gaveUp.size) return 0;
   // Read again: a game may have been added or removed while this ran.
   const now = read<CoachGameRecord[]>(HISTORY_KEY, []);
   let filled = 0;
+  let marked = 0;
   for (const r of now) {
+    if (gaveUp.has(r.id) && !r.depthsTried) {
+      r.depthsTried = true;
+      marked++;
+    }
     const errors = found.get(r.id);
     if (!errors || r.errors?.length !== errors.length) continue;
     r.errors = errors;
     filled++;
   }
-  if (filled) {
-    write(HISTORY_KEY, now);
-    notify();
-  }
+  if (filled || marked) write(HISTORY_KEY, now);
+  // Only new depths change what the page shows.
+  if (filled) notify();
   return filled;
 };
 
@@ -433,7 +454,17 @@ export const sortByPlayed = (records: CoachGameRecord[]) => {
 // Your most recent rating, where it's from, and where that puts you on the
 // Roadmap (a Lichess 1500 is about a Chess.com rapid 1100).
 const latestRating = (sorted: CoachGameRecord[]) => {
-  const r = [...sorted].reverse().find((x) => x.studentRating);
+  // UltraBullet has its own rating, with no way to compare: skip those.
+  const r = [...sorted]
+    .reverse()
+    .find(
+      (x) =>
+        x.studentRating &&
+        !isUltraBullet(
+          header(x.pgn, "Site"),
+          x.timeControl ?? header(x.pgn, "TimeControl")
+        )
+    );
   if (!r?.studentRating) return {};
   const ratingPool = poolForGame(
     header(r.pgn, "Site"),
