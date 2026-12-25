@@ -5,13 +5,49 @@ import { getLineEvalLabel, moveLineUciToSan } from "@/lib/chess";
 import { formatMoveLabel, GameReport, ReportMove } from "@/lib/gameReport";
 import { CoachGameRecord, CoachStats } from "@/lib/coachHistory";
 
+// Every prompt asks for this: models sometimes answered in LaTeX ($c6$),
+// in backticks, or as "we" ("our queen").
+export const PLAIN_TEXT =
+  'Write moves as plain text, like 10. Qc2 or cxb5: no LaTeX, no backticks. Talk to the student as "you": their pieces are "your" pieces, never "our".';
+
 export const COACH_SYSTEM = [
   "You are a patient, friendly chess coach explaining a student's game.",
   "A chess engine (Stockfish) has already judged every move. Treat its evaluations, best moves and lines as ground truth.",
   "Never contradict the engine and never invent tactics, threats or variations that are not supported by the lines you are given.",
   "If you are unsure why a move is better, say what the engine line shows rather than guessing.",
   "Use simple words that fit the student's rating. Name concrete pieces and squares. No filler, no headings.",
+  PLAIN_TEXT,
 ].join(" ");
+
+// Real Lichess puzzle themes, for the AI to pick from: left to itself it
+// made some up ("Endgame basics", "medium").
+export const LICHESS_THEMES =
+  "Hanging piece, Fork, Pin, Skewer, Discovered attack, Capturing defender, Mate in 2, Long puzzle, Defensive move, Advantage, Endgame, Pawn endgame, Rook endgame";
+
+// Players' names out of a text sent to the AI ("X won on time" → "White won
+// on time"). Whole words only, so a short name doesn't change other words.
+export const withoutNames = (
+  t: string,
+  h: { White?: string; Black?: string }
+): string =>
+  (
+    [
+      [h.White, "White"],
+      [h.Black, "Black"],
+    ] as const
+  ).reduce(
+    (out, [name, color]) =>
+      name && name !== "?"
+        ? out.replace(
+            new RegExp(
+              `(?<![\\p{L}\\p{N}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`,
+              "gu"
+            ),
+            color
+          )
+        : out,
+    t
+  );
 
 const CLASSIFICATION_WORDS: Record<MoveClassification, string> = {
   [MoveClassification.Opening]: "a known opening (book) move",
@@ -124,8 +160,8 @@ export const buildGameSummaryPrompt = (g: GameSummaryInput): string => {
     .join("\n");
 
   return `Write a game review for a chess student. The student played ${side}${g.studentRating ? ` and is rated about ${g.studentRating}` : ""}.
-Players: White ${g.headers.White ?? "?"} vs Black ${g.headers.Black ?? "?"}. Result: ${g.headers.Result ?? "?"}${g.headers.Termination ? ` (${g.headers.Termination})` : ""}.
-${g.opening ? `Opening: ${g.opening}.\n` : ""}Moves played: ${g.report.moves.length} half-moves.
+Result: ${g.headers.Result ?? "?"}${g.headers.Termination ? ` (${withoutNames(g.headers.Termination, g.headers)})` : ""}.
+${g.opening ? `Opening: ${g.opening}.\n` : ""}Length: ${Math.ceil(g.report.moves.length / 2)} moves.
 Accuracy: student ${g.accuracy[key].toFixed(1)}%, opponent ${g.accuracy[opp].toFixed(1)}%.${g.gameRating ? ` Estimated performance: student ${Math.round(g.gameRating[key])}, opponent ${Math.round(g.gameRating[opp])}.` : ""}
 Student's errors: ${countText}.
 Win-% the student gave away by phase: opening ${phase.opening.toFixed(0)}, middlegame ${phase.middlegame.toFixed(0)}, endgame ${phase.endgame.toFixed(0)}.
@@ -136,8 +172,8 @@ ${missed ? `\nChances the student missed after opponent errors:\n${missed}\n` : 
 Use exactly these four bold labels, each followed by 1-3 short sentences:
 **The story:** how the game went, turning points included.
 **What went well:** something genuine the student did right.
-**Lessons:** the 2-3 recurring causes behind the errors above (e.g. missed checks, undefended pieces, rushed opening), citing move numbers.
-**Practice next:** ONE concrete, free exercise for this week that targets the main lesson.
+**Lessons:** the 2-3 recurring causes behind the errors above (e.g. missed checks, undefended pieces), citing move numbers. You have no clock times, so say nothing about speed or rushing.
+**Practice next:** ONE concrete, free exercise for this week that targets the main lesson: a Lichess puzzle theme (only these: ${LICHESS_THEMES}) or the Practice page on this site, which turns the student's own mistakes into puzzles.
 Under 220 words total.`;
 };
 
@@ -184,7 +220,7 @@ ${moments || "- none recorded"}
 Look at the moments above to find the 1-2 recurring causes (for example: leaving pieces undefended, missing checks and captures, ignoring the opponent's threat, poor endgame technique, unfamiliar opening).
 Then write, using these bold labels:
 **Your main weakness:** 1-2 sentences, citing evidence from the stats/moments.
-**Day 1:** ... through **Day 7:** one task per day, 15-30 minutes each, using only free resources (for example Lichess puzzles by theme, Lichess Practice, Lichess Studies, or re-reviewing their own games here). Name the exact puzzle theme or topic. Mix practice with at least one rated game per two days.
+**Day 1:** ... through **Day 7:** one task per day, 15-30 minutes each, using only free resources: Lichess puzzles by theme (only these themes: ${LICHESS_THEMES}), the Practice page on this site (it turns the student's own mistakes into puzzles), or re-reviewing their own games here. Mix practice with at least one rated game per two days.
 **How to tell it's working:** one measurable target for next week (e.g. blunders per game below a number).
 Keep the whole plan under 250 words.`;
 };

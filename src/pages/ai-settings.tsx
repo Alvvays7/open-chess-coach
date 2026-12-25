@@ -96,10 +96,11 @@ export default function AiSettingsPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       // A refused key: say so in plain words, keeping the provider's reason.
-      if (/^(400|401|403)\b/.test(msg) && provider.needsKey) {
+      const refused = msg.startsWith("Your API key wasn't accepted");
+      if ((refused || /^(400|401|403)\b/.test(msg)) && provider.needsKey) {
         setStatus({
           kind: "error",
-          message: `${provider.name.split(" (")[0]} didn't accept this key (${msg}). Check you copied the whole key, or make a new one.`,
+          message: `${provider.name.split(" (")[0]} didn't accept this key${refused ? "" : ` (${msg})`}. Check you copied the whole key, or make a new one.`,
         });
         return;
       }
