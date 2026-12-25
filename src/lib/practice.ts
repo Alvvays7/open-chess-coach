@@ -21,7 +21,8 @@ const INTERVALS = [10 * 60 * 1000, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY];
 
 const loadSrs = (): Record<string, SrsEntry> => {
   try {
-    return JSON.parse(window.localStorage.getItem(SRS_KEY) || "{}");
+    const v = JSON.parse(window.localStorage.getItem(SRS_KEY) || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
   } catch {
     return {};
   }

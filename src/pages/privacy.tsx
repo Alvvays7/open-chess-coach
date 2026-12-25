@@ -102,15 +102,15 @@ export default function Privacy() {
         <Typography>
           <strong>Your AI provider, only if you add one:</strong> AI
           explanations are optional. If you add a key, the app sends the
-          position, the moves, and the game&apos;s details (player names,
-          ratings and result) to the provider you picked (Google, Anthropic,
-          OpenAI, OpenRouter, or Ollama on your own computer), together with
-          your key. When you ask a question in a chat (on the Coach page, or
-          about the game you&apos;re reviewing), it sends your question and a
-          summary of the engine&apos;s review (stats, mistakes and their moves,
-          clock times, openings), without anyone&apos;s name. Nothing else gets
-          it. That provider&apos;s own privacy policy applies to what you send
-          them. Without a key, nothing is sent to any AI.
+          position, the moves, and the game&apos;s details (ratings and result,
+          but never anyone&apos;s name) to the provider you picked (Google,
+          Anthropic, OpenAI, OpenRouter, or Ollama on your own computer),
+          together with your key. When you ask a question in a chat (on the
+          Coach page, or about the game you&apos;re reviewing), it sends your
+          question and a summary of the engine&apos;s review (stats, mistakes
+          and their moves, clock times, openings), without anyone&apos;s name.
+          Nothing else gets it. That provider&apos;s own privacy policy applies
+          to what you send them. Without a key, nothing is sent to any AI.
         </Typography>
         <Typography>
           <strong>Icons:</strong> some icons are loaded from Iconify, which
