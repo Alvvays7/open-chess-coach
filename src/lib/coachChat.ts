@@ -164,7 +164,7 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
       `${c.lowErrors} mistakes came when low on time. ${c.losses} losses: ${c.lostOnTime} on time${bullet ? "" : `, ${c.lostWithTimeLeft} with over half the clock left`}.`,
       verdict.length
         ? `The clock card tells the student: ${verdict.join(" ")}`
-        : "Too few games for the clock card to judge yet: don't judge either.",
+        : "Too few games with clock times to judge yet: say so, and don't guess.",
     ].join(" ");
   });
 
@@ -437,7 +437,7 @@ export const chatSystem = (profile: CoachProfile) =>
     "- On the clock, agree with what the clock card tells the student.",
     '- Speak to the student as "you", warmly and honestly, in simple words.',
     "- Keep answers under 150 words unless they ask for a plan. No headings. Use **bold** for at most one key idea.",
-    "- End with one concrete thing to do: a habit, or a free exercise: the Practice page on this site (it turns the student's own mistakes into puzzles), or a Lichess puzzle theme by its exact name (Hanging piece, Fork, Pin, Skewer, Discovered attack, Mate in 2, Long puzzle, Defensive move, Endgame, Advantage).",
+    "- End with one concrete thing to do: a habit, or a free exercise: the Practice page on this site (it turns the student's own mistakes into puzzles), or one of these Lichess puzzle themes: Hanging piece, Fork, Pin, Skewer, Discovered attack, Mate in 2, Long puzzle, Defensive move, Endgame, Advantage.",
     "",
     profile.text,
   ].join("\n");
