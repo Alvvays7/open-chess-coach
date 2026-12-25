@@ -33,6 +33,28 @@ import { isEngineSupported } from "@/lib/engine/shared";
 import { Stockfish16_1 } from "@/lib/engine/stockfish16_1";
 import { DEFAULT_ENGINE, ENGINE_LABELS, STRONGEST_ENGINE } from "@/constants";
 import { getGameFromPgn } from "@/lib/chess";
+import { Chess } from "chess.js";
+
+// The position to start from: a FEN, or the end of a PGN (with or without
+// its header lines). Empty: the usual starting position.
+export const startingPosition = (text: string): string | undefined => {
+  const input = text.trim();
+  if (!input) return undefined;
+  try {
+    return new Chess(input).fen();
+  } catch {
+    // not a FEN: maybe a PGN
+  }
+  try {
+    const game = getGameFromPgn(input);
+    if (input.startsWith("[") || game.history().length) return game.fen();
+  } catch {
+    // neither
+  }
+  throw new Error(
+    "That isn't a position the app can read. Paste a FEN or a game's PGN, or leave this empty to start from the beginning."
+  );
+};
 
 interface Props {
   open: boolean;
@@ -58,10 +80,7 @@ export default function GameSettingsDialog({ open, onClose }: Props) {
     setParsingError("");
 
     try {
-      const input = startingPositionInput.trim();
-      const startingFen = input.startsWith("[")
-        ? getGameFromPgn(input).fen()
-        : input || undefined;
+      const startingFen = startingPosition(startingPositionInput);
 
       resetGame({
         white: {
@@ -81,11 +100,8 @@ export default function GameSettingsDialog({ open, onClose }: Props) {
         fen: startingFen,
       });
     } catch (error) {
-      console.error(error);
       setParsingError(
-        error instanceof Error
-          ? `${error.message} !`
-          : "Unknown error while parsing input !"
+        error instanceof Error ? error.message : "That position can't be read."
       );
       return;
     }

@@ -121,6 +121,21 @@ test("a backup brings everything back after the data is deleted", async ({
     .toBe("1640");
 });
 
+test("deleting right after a backup, on the same page, doesn't hang", async ({
+  page,
+}) => {
+  await page.goto("/privacy");
+  await page.evaluate(() => localStorage.setItem("roadmap-rating", "1640"));
+  await page.reload();
+  await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download my backup" }).click(),
+  ]);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete all my data" }).click();
+  await expect(page.getByText("Done. Everything the app kept")).toBeVisible();
+});
+
 test("a Lichess rating is placed on the Roadmap's Chess.com scale", async ({
   page,
 }) => {

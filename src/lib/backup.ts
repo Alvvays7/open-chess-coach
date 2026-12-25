@@ -91,7 +91,11 @@ export const hasProgress = async (): Promise<boolean> => {
 export const buildBackup = async (now = new Date()): Promise<Backup> => {
   let savedGames: unknown[] = [];
   try {
-    savedGames = await (await gamesDb()).getAll("games");
+    // Closed after: an open connection would hold up "Delete everything",
+    // which sits next to the backup button on the Privacy page.
+    const db = await gamesDb();
+    savedGames = await db.getAll("games");
+    db.close();
   } catch {
     // storage blocked: back up the rest
   }
