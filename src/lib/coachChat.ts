@@ -15,6 +15,7 @@ import {
   parseTimeControl,
   speedOf,
   summarizeTime,
+  timeFindings,
 } from "@/lib/clock";
 import { Chess } from "chess.js";
 import { GameEval } from "@/types/eval";
@@ -110,7 +111,7 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
         : e.depth === 0
           ? "no material lost right away"
           : e.depth === 1
-            ? "punished on the opponent's very next move"
+            ? "punished on the opponent's very next move (a one-move threat)"
             : `punished ${e.depth} opponent moves later (needed calculation)`;
     const t = timeOf.get(r.id)?.errors.find((x) => x.ply === ply);
     const time = t
@@ -147,13 +148,25 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
     .flatMap((r) => r.errors ?? [])
     .filter((e) => e.depth !== undefined);
   const depthLine = known.length
-    ? `How far ahead the punishment came, over ${known.length} mistakes: ${known.filter((e) => e.depth === 1).length} on the opponent's very next move, ${known.filter((e) => (e.depth ?? 0) >= 2).length} after 2 or more opponent moves, ${known.filter((e) => e.depth === 0).length} with no material lost right away.`
+    ? `How the student's ${known.length} errors (inaccuracies, mistakes and blunders) were punished: ${known.filter((e) => e.depth === 1).length} lost material on the opponent's very next move (a one-move threat they missed: not a calculation problem), ${known.filter((e) => (e.depth ?? 0) >= 2).length} lost material only 2 or more opponent moves later (calculating further would have caught these), ${known.filter((e) => e.depth === 0).length} lost no material right away.`
     : "";
 
-  const clock = summarizeTime(games).map(
-    (c) =>
-      `${c.speed}, ${c.games} games with clock times: ${c.errors} mistakes; ${c.fastErrors} on quick moves (under a third of the usual time), ${c.longErrors} after a long think, ${c.lowErrors} when low on time; ${c.losses} losses, ${c.lostOnTime} on time, ${c.lostWithTimeLeft} with over half the clock left.`
-  );
+  const clock = summarizeTime(games).map((c) => {
+    const bullet = c.speed === "bullet";
+    const rate = (a: number, b: number) =>
+      b ? `${Math.round((a / b) * 100)}%` : "none";
+    const verdict = timeFindings(c).map((f) => f.text);
+    return [
+      `${c.speed[0].toUpperCase()}${c.speed.slice(1)}, ${c.games} games with clock times, ${c.errors} mistakes in all.`,
+      bullet
+        ? "In bullet nearly every move is quick, so quick moves say nothing here."
+        : `Quick moves (under a third of the usual time) went wrong ${rate(c.fastErrors, c.fastMoves)} of the time, the other moves ${rate(c.errors - c.fastErrors, c.moves - c.fastMoves)}. ${c.longErrors} mistakes came after a long think.`,
+      `${c.lowErrors} mistakes came when low on time. ${c.losses} losses: ${c.lostOnTime} on time${bullet ? "" : `, ${c.lostWithTimeLeft} with over half the clock left`}.`,
+      verdict.length
+        ? `The clock card tells the student: ${verdict.join(" ")}`
+        : "Too few games for the clock card to judge yet: don't judge either.",
+    ].join(" ");
+  });
 
   const gameLines = games.map((r, i) => {
     const tc = parseTimeControl(r.timeControl);
@@ -221,7 +234,7 @@ const depthWords = (d: number) =>
   d === 0
     ? "no material lost right away"
     : d === 1
-      ? "punished on the very next move"
+      ? "punished on the very next move (a one-move threat)"
       : `punished ${d} moves later (needed calculation)`;
 
 // One game, for the chat in the review. `watching`: we don't know which side
@@ -283,7 +296,7 @@ export const buildGameProfile = (p: {
 
   // Every move can be linked; the key ones are described below.
   const moves = gameMoveLinks(game);
-  const moveLines: string[] = [];
+  const lineOf = new Map<number, string>(); // by ply, listed in game order
   const idOf = new Map<number, string>();
   const add = (idx: number) => {
     if (idOf.has(idx)) return idOf.get(idx)!;
@@ -314,7 +327,8 @@ export const buildGameProfile = (p: {
         ? `engine's reply line: ${lineAfter.pv.slice(0, 5).map(moveLineUciToSan(mv.after)).join(" ")}`
         : "";
     const t = times.get(idx);
-    moveLines.push(
+    lineOf.set(
+      idx,
       [
         watching
           ? `${id}: ${label} by ${colorName(m.color)}`
@@ -382,7 +396,9 @@ export const buildGameProfile = (p: {
     ...(missed.length ? missed : ["None."]),
     "",
     "KEY MOVES YOU MAY NAME (in game order; evals are from White's side, M = forced mate)",
-    ...(moveLines.length ? moveLines : ["None."]),
+    ...(lineOf.size
+      ? [...lineOf].sort(([a], [b]) => a - b).map(([, l]) => l)
+      : ["None."]),
   ]
     .filter((l, i, all) => l !== "" || (all[i - 1] !== "" && i > 0))
     .join("\n");
@@ -396,7 +412,8 @@ export const gameChatSystem = (profile: CoachProfile) =>
     "Below are facts from Stockfish's review of that game. They are the only truth you have.",
     "Rules:",
     "- Base every claim on these facts. You may use the engine lines given, but never invent other moves, variations or threats. If the facts don't show something, say so.",
-    "- When you name one of the listed moves, write its id in square brackets right after it, like 17... Re8 [M34], so the student can jump to it.",
+    "- When you name one of the listed moves, write its id in square brackets right after it, like 17... Re8 [M34], so the student can jump to it. An id goes only after the move listed with it, never after a best move or another move.",
+    "- Ids count half-moves from the start: a lower id came earlier in the game. Tell events in that order.",
     '- Speak to the student as "you", warmly and honestly, in simple words that fit a club player.',
     "- Keep answers under 120 words. No headings. Use **bold** for at most one key idea.",
     "",
@@ -415,10 +432,12 @@ export const chatSystem = (profile: CoachProfile) =>
     "Below are facts from Stockfish's review of those games. They are the only truth you have.",
     "Rules:",
     "- Base every claim on these facts, with numbers. If the facts don't show something, say so plainly instead of guessing.",
-    "- Never invent moves, variations or positions. Mention only the moves listed below, and when you do, write the move's id in square brackets right after it, like 23. Nc3 [M3], so the student can open it.",
+    "- Never invent moves, variations or positions. Mention only the moves listed below, and when you do, write the move's id in square brackets right after it, like 23. Nc3 [M3], so the student can open it. An id goes only after the move listed with it, never after a best move.",
+    "- G1, G2 and so on are labels for you only: never write them. To point to a game, link one of its moves, or give its date or opening.",
+    "- On the clock, agree with what the clock card tells the student.",
     '- Speak to the student as "you", warmly and honestly, in simple words.',
     "- Keep answers under 150 words unless they ask for a plan. No headings. Use **bold** for at most one key idea.",
-    "- End with one concrete thing to do: a habit, or a free exercise (Lichess puzzle themes, or Practice and Review on this site).",
+    "- End with one concrete thing to do: a habit, or a free exercise: the Practice page on this site (it turns the student's own mistakes into puzzles), or a Lichess puzzle theme by its exact name (Hanging piece, Fork, Pin, Skewer, Discovered attack, Mate in 2, Long puzzle, Defensive move, Endgame, Advantage).",
     "",
     profile.text,
   ].join("\n");
