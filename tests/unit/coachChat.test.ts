@@ -57,6 +57,46 @@ describe("the facts the AI gets", () => {
 
   it("tells the AI to name only listed moves, by id", () => {
     expect(chatSystem(profile)).toMatch(/Mention only the moves listed below/);
+    expect(chatSystem(profile)).toMatch(/G1, G2 .* never write them/);
+  });
+
+  it("calls a one-move threat what it is, not a calculation problem", () => {
+    expect(profile.text).toMatch(
+      /lost material on the opponent's very next move \(a one-move threat they missed: not a calculation problem\)/
+    );
+  });
+});
+
+describe("the clock facts", () => {
+  // The trap games again, as 1-minute games moved at about a second a move.
+  const bulletRecords = () => {
+    const { game } = load("trapMate");
+    const sans = game.history();
+    const left = { w: 60, b: 60 };
+    const moves = sans
+      .map((san, i) => {
+        const c = i % 2 ? "b" : "w";
+        left[c] -= i < 2 ? 0 : 1 + (i % 3);
+        return `${i % 2 ? "" : `${i / 2 + 1}. `}${san} {[%clk 0:00:${String(left[c]).padStart(2, "0")}]}`;
+      })
+      .join(" ");
+    return records().map((r) => ({
+      ...r,
+      timeControl: "60",
+      pgn: `[White "Gus"]\n[Black "Hal"]\n[Result "0-1"]\n[TimeControl "60"]\n\n${moves} 0-1`,
+    }));
+  };
+
+  it("in bullet, gives no count of quick moves, and the card's verdict", () => {
+    const recs = bulletRecords();
+    const text = buildCoachProfile({
+      records: recs,
+      stats: computeStats(recs)!,
+    }).text;
+    expect(text).toMatch(/^Bullet, 3 games with clock times/m);
+    expect(text).toMatch(/quick moves say nothing here/);
+    expect(text).not.toMatch(/on quick moves/);
+    expect(text).toMatch(/The clock card tells the student: |Too few games/);
   });
 });
 
@@ -260,6 +300,20 @@ describe("the facts about one game", () => {
     expect(p.text).toMatch(/On the board now: after 5\. Nxf7 \[M9\]/);
     // Any move can be linked, even one not described.
     expect(p.moves.M2).toEqual({ ply: 2, label: "1... e5" });
+  });
+
+  it("keeps the key moves in game order, the move on the board too", () => {
+    const { game, gameEval } = load("trapMate");
+    const p = buildGameProfile({
+      game,
+      gameEval,
+      student: "w",
+      watching: false,
+      currentPly: 2,
+    });
+    const ids = [...p.text.matchAll(/^M(\d+):/gm)].map((m) => Number(m[1]));
+    expect(ids).toContain(2);
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
   });
 
   it("names no one, even in the result", () => {
