@@ -39,9 +39,9 @@ describe("the facts the AI gets", () => {
       /Reviewed games: 3 \(0 wins, 3 losses, 0 draws\)/
     );
     expect(profile.text).toMatch(/Rating: 900, goal: 1200 \(Chess.com rapid\)/);
-    expect(profile.text).toMatch(/^G1: .*played White, loss/m);
+    expect(profile.text).toMatch(/^- \d{4}-\d\d-\d\d, .*played White, loss/m);
     expect(profile.text).toMatch(
-      /^M1: G\d, 5\. Nxf7, blunder, opening, lost 34% win chance, best was Bxf7\+, punished 2 opponent moves later/m
+      /^M1: in the \d{4}-\d\d-\d\d game as White, 5\. Nxf7, blunder, opening, lost 34% win chance, best was Bxf7\+, punished 2 opponent moves later/m
     );
     expect(Object.keys(profile.moves)[0]).toBe("M1");
     expect(profile.moves.M1).toMatchObject({
@@ -57,7 +57,8 @@ describe("the facts the AI gets", () => {
 
   it("tells the AI to name only listed moves, by id", () => {
     expect(chatSystem(profile)).toMatch(/Mention only the moves listed below/);
-    expect(chatSystem(profile)).toMatch(/G1, G2 .* never write them/);
+    // Games go by date: a number like "G7" got written back to the student.
+    expect(profile.text).not.toMatch(/\bG\d/);
   });
 
   it("calls a one-move threat what it is, not a calculation problem", () => {

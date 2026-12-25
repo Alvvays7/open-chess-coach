@@ -24,6 +24,7 @@ import { moveLineUciToSan } from "@/lib/chess";
 import { buildGameReport, formatMoveLabel } from "@/lib/gameReport";
 import { TAG_NAMES, MistakeTag, punishDepth } from "@/lib/commentary";
 import { findPatterns } from "@/lib/patterns";
+import { LICHESS_THEMES, PLAIN_TEXT, withoutNames } from "@/lib/coach";
 
 export interface ChatMove {
   ply: number;
@@ -54,9 +55,14 @@ export interface ProfileInput {
 
 export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
   const { stats: s } = p;
-  // Newest first: "G1" is the latest game.
+  // Newest first. Games are named by date, speed and color, never by a
+  // number: the AI kept writing labels like "G7" back to the student.
   const games = sortByPlayed(p.records).reverse().slice(0, MAX_GAMES);
-  const gameNo = new Map(games.map((r, i) => [r.id, i + 1]));
+  const gameName = (r: CoachGameRecord) => {
+    const tc = parseTimeControl(r.timeControl);
+    return `the ${new Date(playedAt(r)).toISOString().slice(0, 10)}${tc ? ` ${speedOf(tc)}` : ""} game as ${r.student === "w" ? "White" : "Black"}`;
+  };
+  const gameNo = new Map(games.map((r) => [r.id, gameName(r)]));
   const lines: string[] = [];
 
   lines.push(
@@ -118,7 +124,7 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
       ? `thought ${Math.round(t.spent)} s (usual ${Math.round(timeOf.get(r.id)!.usual)} s) with ${mmss(t.before)} on the clock`
       : "";
     moveLines.push(
-      `${id}: G${g}, ${e.label}, ${e.classification ?? "error"}, ${e.phase}, lost ${e.winLoss}% win chance${e.bestSan ? `, best was ${e.bestSan}` : ""}${[
+      `${id}: in ${g}, ${e.label}, ${e.classification ?? "error"}, ${e.phase}, lost ${e.winLoss}% win chance${e.bestSan ? `, best was ${e.bestSan}` : ""}${[
         depth,
         tags.length ? tags.join(", ") : "",
         time,
@@ -168,9 +174,9 @@ export const buildCoachProfile = (p: ProfileInput): CoachProfile => {
     ].join(" ");
   });
 
-  const gameLines = games.map((r, i) => {
+  const gameLines = games.map((r) => {
     const tc = parseTimeControl(r.timeControl);
-    return `G${i + 1}: ${new Date(playedAt(r)).toISOString().slice(0, 10)}, ${tc ? `${speedOf(tc)} ${r.timeControl}` : "no time control"}, played ${r.student === "w" ? "White" : "Black"}, ${r.result}, accuracy ${r.accuracy.toFixed(0)}%${r.opening ? `, ${r.opening}` : ""}.`;
+    return `- ${new Date(playedAt(r)).toISOString().slice(0, 10)}, ${tc ? `${speedOf(tc)} ${r.timeControl}` : "no time control"}, played ${r.student === "w" ? "White" : "Black"}, ${r.result}, accuracy ${r.accuracy.toFixed(0)}%${r.opening ? `, ${r.opening}` : ""}.`;
   });
 
   const text = [
@@ -260,27 +266,8 @@ export const buildGameProfile = (p: {
         : "opponent";
   const colorName = (c: "w" | "b") => (c === "w" ? "White" : "Black");
 
-  // No names: the result line often has them ("X won on time"). Whole words
-  // only, so a short name doesn't change other words.
-  const unname = (t: string) =>
-    (
-      [
-        [h.White, "White"],
-        [h.Black, "Black"],
-      ] as const
-    ).reduce(
-      (out, [name, color]) =>
-        name && name !== "?"
-          ? out.replace(
-              new RegExp(
-                `(?<![\\p{L}\\p{N}_])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_])`,
-                "gu"
-              ),
-              color
-            )
-          : out,
-      t
-    );
+  // No names: the result line often has them ("X won on time").
+  const unname = (t: string) => withoutNames(t, h);
 
   const tc = parseTimeControl(h.TimeControl);
   const clocks = tc ? parseClocks(game.pgn(), history.length) : undefined;
@@ -416,6 +403,7 @@ export const gameChatSystem = (profile: CoachProfile) =>
     "- Ids count half-moves from the start: a lower id came earlier in the game. Tell events in that order.",
     '- Speak to the student as "you", warmly and honestly, in simple words that fit a club player.',
     "- Keep answers under 120 words. No headings. Use **bold** for at most one key idea.",
+    `- ${PLAIN_TEXT}`,
     "",
     profile.text,
   ].join("\n");
@@ -433,11 +421,11 @@ export const chatSystem = (profile: CoachProfile) =>
     "Rules:",
     "- Base every claim on these facts, with numbers. If the facts don't show something, say so plainly instead of guessing.",
     "- Never invent moves, variations or positions. Mention only the moves listed below, and when you do, write the move's id in square brackets right after it, like 23. Nc3 [M3], so the student can open it. An id goes only after the move listed with it, never after a best move.",
-    "- G1, G2 and so on are labels for you only: never write them. To point to a game, link one of its moves, or give its date or opening.",
     "- On the clock, agree with what the clock card tells the student.",
     '- Speak to the student as "you", warmly and honestly, in simple words.',
     "- Keep answers under 150 words unless they ask for a plan. No headings. Use **bold** for at most one key idea.",
-    "- End with one concrete thing to do: a habit, or a free exercise: the Practice page on this site (it turns the student's own mistakes into puzzles), or one of these Lichess puzzle themes: Hanging piece, Fork, Pin, Skewer, Discovered attack, Mate in 2, Long puzzle, Defensive move, Endgame, Advantage.",
+    `- ${PLAIN_TEXT}`,
+    `- End with one concrete thing to do: a habit, or a free exercise: the Practice page on this site (it turns the student's own mistakes into puzzles), or one of these Lichess puzzle themes: ${LICHESS_THEMES}.`,
     "",
     profile.text,
   ].join("\n");

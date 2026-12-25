@@ -124,14 +124,44 @@ export const clearAiSettings = () =>
 export const isAiConfigured = (s: AiSettings | null): s is AiSettings =>
   !!s && !!s.model && (!getProvider(s.providerId).needsKey || !!s.apiKey);
 
+// The errors people really meet, in plain words: providers answer with long
+// technical text (a free Gemini key runs into its per-minute limit often).
+export const plainError = (status: number, message: string): string => {
+  const retry = message.match(/retry in ([\d.]+)\s*s/i);
+  if (
+    status === 401 ||
+    status === 403 ||
+    /api key not valid|invalid.{0,10}api.?key|incorrect api key|x-api-key/i.test(
+      message
+    )
+  )
+    return "Your API key wasn't accepted. Check that you copied all of it.";
+  if (status === 429) {
+    if (/per.?day|daily/i.test(message))
+      return "You've used up today's free AI questions. Try again tomorrow, or pick another model in the settings.";
+    if (retry)
+      return `That's too many questions in a short time for a free key. Wait ${Math.ceil(Number(retry[1]))} seconds and try again.`;
+    if (/quota|billing|credit|insufficient/i.test(message))
+      return "Your AI account has run out of credit or free questions.";
+    return "That's too many questions in a short time. Wait a minute and try again.";
+  }
+  if (status === 404 && /model/i.test(message))
+    return "This model name isn't known. Pick another model in the settings.";
+  if ([500, 502, 503, 504, 529].includes(status))
+    return "It's busy right now. Try again in a moment.";
+  return `${status}: ${message}`;
+};
+
 const readError = async (r: Response) => {
   const text = await r.text();
+  let message = text.slice(0, 300);
   try {
     const j = JSON.parse(text);
-    return `${r.status}: ${j.error?.message ?? j.message ?? text}`;
+    message = j.error?.message ?? j.message ?? text;
   } catch {
-    return `${r.status}: ${text.slice(0, 300)}`;
+    // not JSON: keep the text
   }
+  return plainError(r.status, message);
 };
 
 export interface ChatMessage {

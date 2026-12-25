@@ -248,7 +248,7 @@ test("ask about this game: Stop and a dropped connection keep what was written; 
   await box.fill("Last one?");
   await box.press("Enter");
   await expect(chat.getByRole("alert")).toContainText(
-    "The AI didn't answer: 400: API key not valid"
+    "The AI didn't answer: Your API key wasn't accepted"
   );
   await expect(box).toHaveValue("Last one?");
   await expect(answer).toHaveCount(2);

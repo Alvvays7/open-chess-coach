@@ -174,7 +174,9 @@ test("the coach answers from your games, with the moves to open", async ({
   // What was sent: the facts, but no player names.
   const system = sent[0].systemInstruction.parts[0].text;
   expect(system).toContain("MISTAKES YOU MAY NAME");
-  expect(system).toMatch(/M1: G\d, 6\.\.\. O-O, blunder/);
+  expect(system).toMatch(
+    /M1: in the \d{4}-\d\d-\d\d \w+ game as Black, 6\.\.\. O-O, blunder/
+  );
   expect(system).toContain("thought 1 s (usual 30 s)");
   expect(system).not.toMatch(/Gus|Hal/);
 
@@ -210,7 +212,7 @@ test("when the AI fails, the chat says so and keeps the question", async ({
   await box.fill("Am I improving?");
   await box.press("Enter");
   await expect(chat.getByRole("alert")).toContainText(
-    "The AI didn't answer: 400: API key not valid"
+    "The AI didn't answer: Your API key wasn't accepted"
   );
   await expect(box).toHaveValue("Am I improving?");
 });
