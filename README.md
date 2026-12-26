@@ -22,7 +22,7 @@ No account, no paywall. Stockfish runs in your browser, and your games stay on y
 ## What it does
 
 - **A coach after every move.** Step through a game and the coach says what happened in plain words: *"It leaves your knight on f3 hanging."* Retry a mistake yourself, or watch the engine's line play out on the board.
-- **Play a live game against the coach.** He says a word about each move, and stops you before a costly mistake counts: *"Wait a second. What can Black take now?"* Take it back, or play on.
+- **Play a live game against the coach.** He says a word about each move, and stops you before a costly mistake counts: *"Wait a second. What can Black take now?"* Take it back, or play on. He plays at your level, down to 300, and makes the mistakes real players make there ([how →](docs/CALIBRATION.md#how-strong-the-coach-plays)).
 - **Your games in one click.** Add your Chess.com or Lichess username once and your recent games are ready to review. Or paste any PGN or Lichess link.
 - **Practice your own mistakes.** Every mistake you make becomes a puzzle, and spaced repetition brings it back until you get it. Set a daily goal and keep a streak.
 - **A coach page that knows your weak spots.** Which phase of the game costs you the most, the mistakes you keep repeating, and how your accuracy is trending.
@@ -95,7 +95,7 @@ Tests: `npm test` (unit), and `npm run build && npm run test:e2e` (browser tests
 | Game summary | `src/lib/gameStory.ts` |
 | Your games from Chess.com and Lichess | `src/lib/myAccounts.ts`, `src/sections/loadGame/` |
 | Coach page and saved stats | `src/pages/coach.tsx`, `src/lib/coachHistory.ts`, `src/lib/patterns.ts` |
-| Playing the coach | `src/lib/playCoach.ts`, `src/sections/playCoach/` |
+| Playing the coach | `src/lib/playCoach.ts`, `src/lib/humanMoves.ts` (his moves), `src/sections/playCoach/` |
 | Practice, streak and daily goal | `src/pages/practice.tsx`, `src/lib/practice.ts`, `src/lib/habit.ts` |
 | Openings and roadmap | `src/pages/openings.tsx`, `src/pages/roadmap.tsx`, `src/data/roadmap.ts` |
 | AI providers, prompts and chat | `src/lib/ai.ts`, `src/lib/coach.ts`, `src/lib/coachChat.ts` |

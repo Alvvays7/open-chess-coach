@@ -1,5 +1,5 @@
-// How the coach sees a live game: he studies each position once, and from that
-// both rates your moves and picks his own.
+// How the coach sees a live game: he studies each position once to rate your
+// moves, and picks his own at the strength you chose.
 import { Chess } from "chess.js";
 import { getEvaluateGameParams, isDrawByRuleAt } from "@/lib/chess";
 import { coachLevel } from "@/lib/coachLevel";
@@ -7,6 +7,8 @@ import { Commentary, CommentaryInput, getCommentary } from "@/lib/commentary";
 import { getMovesClassification } from "@/lib/engine/helpers/moveClassification";
 import { finishedEval } from "@/lib/engine/helpers/parseResults";
 import { UciEngine } from "@/lib/engine/uciEngine";
+import { pickHumanMove } from "@/lib/humanMoves";
+import { stockfishElo } from "@/lib/playCoach";
 import { MoveClassification } from "@/types/enums";
 import { PositionEval } from "@/types/eval";
 
@@ -14,6 +16,8 @@ import { PositionEval } from "@/types/eval";
 const LOOK = { depth: 16, nodes: 500_000 };
 // A mistake or blunder gets a second, deeper look before he speaks up.
 const SECOND_LOOK = { depth: 20, nodes: 1_000_000 };
+// A quick look at every legal move, to choose one like a person would.
+const ALL_MOVES = { depth: 8, nodes: 500_000, multiPv: 100 };
 
 export interface Verdict {
   san: string;
@@ -22,14 +26,16 @@ export interface Verdict {
   move: CommentaryInput & { endsInDraw: boolean };
 }
 
-export const createCoachEyes = (engine: UciEngine, elo: number) => {
-  const looks = new Map<string, ReturnType<UciEngine["judgeAndPick"]>>();
+export const createCoachEyes = (engine: UciEngine, rating: number) => {
+  // Too strong to imitate: Stockfish picks, in the same look that judges.
+  const elo = stockfishElo(rating);
+  const looks = new Map<string, ReturnType<UciEngine["look"]>>();
   const seen = new Map<string, PositionEval>();
 
   const look = (fen: string) => {
     const known = looks.get(fen);
     if (known) return known;
-    const found = engine.judgeAndPick(fen, { elo, ...LOOK }).then((result) => {
+    const found = engine.look(fen, { elo, ...LOOK }).then((result) => {
       seen.set(fen, result.position);
       return result;
     });
@@ -66,7 +72,7 @@ export const createCoachEyes = (engine: UciEngine, elo: number) => {
       rated.moveClassification === MoveClassification.Mistake ||
       rated.moveClassification === MoveClassification.Blunder;
     if (costly && !game.isGameOver()) {
-      const deeper = await engine.judgeAndPick(fen, { elo, ...SECOND_LOOK });
+      const deeper = await engine.look(fen, SECOND_LOOK);
       seen.set(fen, deeper.position);
       rated = rate();
     }
@@ -96,6 +102,10 @@ export const createCoachEyes = (engine: UciEngine, elo: number) => {
     // Studying your position while you think makes his verdict instant.
     look,
     judgeLastMove,
-    pickMove: async (fen: string) => (await look(fen)).pick,
+    pickMove: async (game: Chess) => {
+      if (elo) return (await look(game.fen())).pick;
+      const { position } = await engine.look(game.fen(), ALL_MOVES);
+      return pickHumanMove(game, position.lines, rating);
+    },
   };
 };

@@ -13,7 +13,8 @@
     "test:record": "node tests/record-fixtures.mjs",
     "test:e2e": "playwright test --project=chrome && playwright test --project=iphone",
     "calibrate:data": "node scripts/calibrate/fetch-games.mjs",
-    "calibrate": "vitest run --config scripts/calibrate/vitest.config.mts"
+    "calibrate": "vitest run --config scripts/calibrate/vitest.config.mts measure",
+    "calibrate:coach": "node scripts/calibrate/score-moves.mjs && vitest run --config scripts/calibrate/vitest.config.mts --silent=false human"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

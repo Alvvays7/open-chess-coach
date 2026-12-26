@@ -31,3 +31,7 @@ graphify-out/
 # test output
 test-results/
 playwright-report/
+
+# what the beginner-level coach learned from (redo: docs/CALIBRATION.md)
+scripts/calibrate/moves.json
+scripts/calibrate/scored.json

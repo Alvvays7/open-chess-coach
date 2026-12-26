@@ -10,7 +10,7 @@ import { ReactNode, useState } from "react";
 import CoachAvatar from "@/components/coachAvatar";
 import SpeechBubble from "@/components/speechBubble";
 import { knownRating } from "@/lib/coachLevel";
-import { coachLevels, LevelName, suggestedLevel } from "@/lib/playCoach";
+import { coachLevels, LevelName, yourLevel } from "@/lib/playCoach";
 import { Color } from "@/types/enums";
 
 export type Side = Color | "random";
@@ -23,7 +23,7 @@ interface Props {
 
 export default function NewGame({ side, setSide, onStart }: Props) {
   const [rating] = useState(knownRating);
-  const [level, setLevel] = useState<LevelName>(() => suggestedLevel(rating));
+  const [level, setLevel] = useState<LevelName>(() => yourLevel(rating));
   const levels = coachLevels(rating);
 
   const start = () => {
@@ -61,9 +61,9 @@ export default function NewGame({ side, setSide, onStart }: Props) {
           detail: String(elo),
         }))}
         hint={
-          (rating ?? 0) < levels.Easy
-            ? `Even on Easy I play at about ${levels.Easy}, which is tough if you're new. Take back as many moves as you like.`
-            : undefined
+          rating
+            ? `${yourLevel(rating)} is about your level. These are Chess.com rapid ratings.`
+            : "New to chess? Start on Easy. These are Chess.com rapid ratings."
         }
       />
 
