@@ -1,6 +1,7 @@
 import { Stack, useMediaQuery, useTheme } from "@mui/material";
 import { atom, useAtomValue } from "jotai";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Arrow, Square } from "react-chessboard/dist/chessboard/types";
 import Board from "@/components/board";
 import { asset } from "@/lib/asset";
 import { COACH_NAME } from "@/lib/playCoach";
@@ -9,13 +10,16 @@ import PlayPanel from "@/sections/play/playPanel";
 import { usePlayBoardSize } from "@/sections/play/usePlayBoardSize";
 import { Color } from "@/types/enums";
 import CoachSays from "./coachSays";
-import GameControls from "./gameControls";
+import GameControls, { StopChoices } from "./gameControls";
 import MoveList from "./moveList";
 import NewGame, { Side } from "./newGame";
 import { coachBoardAtom, coachGameAtom, matchAtom } from "./states";
 import { useCoachGame } from "./useCoachGame";
 
 const showBadgeAtom = atom(true);
+
+const arrow = (uci: string, color: string) =>
+  [uci.slice(0, 2), uci.slice(2, 4), color] as Arrow;
 
 export default function PlayCoach() {
   const match = useAtomValue(matchAtom);
@@ -32,6 +36,15 @@ export default function PlayCoach() {
     avatarUrl: asset("coach/happy.jpg"),
   };
 
+  // The danger in red while he warns you, or the last step of a hint in green.
+  const { hint, stopped } = coach;
+  const threat = stopped ? match?.talk.threat : undefined;
+  const shown = threat ?? (hint?.step === 3 ? hint.uci : undefined);
+  const arrows = useMemo(
+    () => (shown ? [arrow(shown, threat ? "#d9483b" : "#5fa84a")] : undefined),
+    [shown, threat]
+  );
+
   const board = (
     <Board
       id="CoachBoard"
@@ -44,6 +57,10 @@ export default function PlayCoach() {
       currentPositionAtom={coachBoardAtom}
       showPlayerMoveIconAtom={showBadgeAtom}
       hidePlayers={isPhone}
+      extraArrows={arrows}
+      ringSquare={
+        hint?.step === 2 ? (hint.uci.slice(0, 2) as Square) : undefined
+      }
     />
   );
 
@@ -61,7 +78,11 @@ export default function PlayCoach() {
       <Stack alignItems="stretch" gap={1.25} width={boardSize}>
         <CoachSays talk={match.talk} />
         {board}
-        <GameControls coach={coach} />
+        {stopped ? (
+          <StopChoices coach={coach} />
+        ) : (
+          <GameControls coach={coach} />
+        )}
       </Stack>
     ) : (
       <PlayPanel>{newGame}</PlayPanel>
@@ -73,7 +94,9 @@ export default function PlayCoach() {
       <PlayPanel height={boardSize}>
         {match ? (
           <>
-            <CoachSays talk={match.talk} />
+            <CoachSays talk={match.talk}>
+              {stopped && <StopChoices coach={coach} />}
+            </CoachSays>
             <MoveList game={coach.game} />
             <GameControls coach={coach} />
           </>

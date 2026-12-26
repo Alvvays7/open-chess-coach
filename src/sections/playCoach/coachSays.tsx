@@ -1,4 +1,4 @@
-// The coach and what he's saying.
+// The coach and what he's saying: one bubble about your move, and one about his.
 import { Box, Stack, Typography } from "@mui/material";
 import Image from "next/image";
 import { ReactNode } from "react";
@@ -7,42 +7,64 @@ import SpeechBubble from "@/components/speechBubble";
 import { asset } from "@/lib/asset";
 import { CoachTalk } from "./states";
 
-export default function CoachSays({ talk }: { talk: CoachTalk }) {
+// The words flow in one after another, as if he's speaking.
+const WORD_MS = 30;
+
+interface Props {
+  talk: CoachTalk;
+  children?: ReactNode; // your answers, right under his words
+}
+
+export default function CoachSays({ talk, children }: Props) {
   return (
-    // Room for the usual three lines, so nothing below moves when he talks.
+    // Room for two bubbles, so nothing below moves when he talks.
     <Stack
       direction="row"
       spacing={1.5}
       alignItems="flex-start"
       width="100%"
-      minHeight={{ xs: 100, md: 116 }}
+      minHeight={{ xs: 128, md: 140 }}
     >
       <CoachAvatar mood={talk.mood} meme={talk.meme} size={76} />
-      <SpeechBubble fit aria-live="polite">
-        <Stack spacing={0.75} px={0.5}>
-          <Line key={talk.text}>
-            {talk.icon && (
-              <Image
-                src={asset(`icons/${talk.icon}.png`)}
-                alt=""
-                width={18}
-                height={18}
-                style={{ verticalAlign: "-4px", marginRight: 7 }}
-              />
-            )}
-            {talk.text}
-          </Line>
-          {talk.note && <Line key={talk.note}>{talk.note}</Line>}
+      <Stack spacing={1.25} flex={1} minWidth={0}>
+        <Stack spacing={0.75} alignItems="flex-start" aria-live="polite">
+          <Bubble key={talk.text} text={talk.text} icon={talk.icon} />
+          {talk.note && <Bubble key={talk.note} text={talk.note} />}
         </Stack>
-      </SpeechBubble>
+        {children}
+      </Stack>
     </Stack>
   );
 }
 
-const Line = ({ children }: { children: ReactNode }) => (
-  <Box sx={{ animation: "occRise 260ms ease-out" }}>
-    <Typography fontSize={{ xs: "0.92rem", md: "1rem" }} lineHeight={1.45}>
-      {children}
-    </Typography>
+const Bubble = ({ text, icon }: { text: string; icon?: string }) => (
+  <Box sx={{ animation: "occRise 220ms ease-out" }}>
+    <SpeechBubble fit p={1.25}>
+      <Typography
+        px={0.5}
+        fontSize={{ xs: "0.92rem", md: "1rem" }}
+        lineHeight={1.4}
+      >
+        {icon && (
+          <Image
+            src={asset(`icons/${icon}.png`)}
+            alt=""
+            width={18}
+            height={18}
+            style={{ verticalAlign: "-4px", marginRight: 7 }}
+          />
+        )}
+        {text.split(" ").map((word, i) => (
+          <Box
+            key={i}
+            component="span"
+            sx={{ animation: "occFade 200ms ease-out backwards" }}
+            style={{ animationDelay: `${i * WORD_MS}ms` }}
+          >
+            {word}{" "}
+          </Box>
+        ))}
+      </Typography>
+    </SpeechBubble>
   </Box>
 );

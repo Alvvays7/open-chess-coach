@@ -1,5 +1,5 @@
 // What you can do during and after a game.
-import { Button, Stack, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 import { Icon } from "@iconify/react";
 import { useEffect, useState } from "react";
 import { COACH_NAME } from "@/lib/playCoach";
@@ -21,61 +21,40 @@ export default function GameControls({
   );
   if (!match) return null;
 
-  if (stopped)
-    return (
-      <Stack direction="row" spacing={1} key="stopped" sx={APPEAR}>
-        <Button
-          variant="contained"
-          fullWidth
-          onClick={coach.takeBack}
-          startIcon={<Icon icon="mdi:undo" />}
-        >
-          Take it back
-        </Button>
-        <Button variant="outlined" fullWidth onClick={coach.playOn}>
-          Play on
-        </Button>
-      </Stack>
-    );
-
   if (playing) {
-    const status = !coach.ready
-      ? tooLong
-        ? "Still loading. A slow connection can take a while."
-        : "Getting ready…"
-      : yourTurn
-        ? "Your move"
-        : tooLong
-          ? "I got stuck. Reload the page: your game is saved."
-          : "Thinking…";
-    const waiting = !yourTurn || !coach.ready;
+    const waiting = !coach.ready
+      ? "Loading…"
+      : !yourTurn && !stopped && "Thinking…";
     return (
-      <Stack direction="row" alignItems="center" spacing={0.5} minHeight={40}>
-        <Typography
-          fontSize="0.9rem"
-          fontWeight={waiting ? 400 : 600}
-          color={waiting ? "text.secondary" : "text.primary"}
-          sx={{
-            flex: 1,
-            transition: "color 200ms",
-            animation:
-              waiting && !tooLong
-                ? "occShimmer 1.4s ease-in-out infinite"
-                : undefined,
-          }}
-        >
-          {status}
-        </Typography>
-        <Button
-          size="small"
-          color="inherit"
-          disabled={!coach.canTakeBack}
-          onClick={coach.takeBack}
-          startIcon={<Icon icon="mdi:undo" />}
-        >
-          Take back
-        </Button>
-        <ResignButton onResign={coach.resign} />
+      <Stack spacing={1}>
+        {tooLong && (
+          <Typography fontSize="0.9rem" color="text.secondary">
+            {coach.ready
+              ? "I got stuck. Reload the page: your game is saved."
+              : "Still loading. A slow connection can take a while."}
+          </Typography>
+        )}
+        <Box display="grid" gridTemplateColumns="repeat(3, 1fr)" gap={1}>
+          <Button
+            variant="outlined"
+            sx={SMALL}
+            disabled={!coach.canTakeBack}
+            onClick={coach.takeBack}
+            startIcon={<Icon icon="mdi:undo" />}
+          >
+            Take back
+          </Button>
+          <Button
+            variant="contained"
+            sx={SMALL}
+            disabled={!coach.canHint}
+            onClick={coach.askHint}
+            startIcon={!waiting && <Icon icon="mdi:lightbulb-on-outline" />}
+          >
+            {waiting || "Hint"}
+          </Button>
+          <ResignButton onResign={coach.resign} />
+        </Box>
       </Stack>
     );
   }
@@ -106,6 +85,28 @@ export default function GameControls({
   );
 }
 
+// Your two choices when he stops the game.
+export const StopChoices = ({
+  coach,
+}: {
+  coach: ReturnType<typeof useCoachGame>;
+}) => (
+  <Stack direction="row" spacing={1} sx={APPEAR}>
+    <Button
+      variant="contained"
+      fullWidth
+      onClick={coach.takeBack}
+      startIcon={<Icon icon="mdi:undo" />}
+    >
+      Take it back
+    </Button>
+    <Button variant="outlined" fullWidth onClick={coach.playOn}>
+      Play on
+    </Button>
+  </Stack>
+);
+
+const SMALL = { px: 0.5, minHeight: 42, whiteSpace: "nowrap" };
 const APPEAR = { animation: "occRise 220ms ease-out", minHeight: 40 };
 
 // Asks once more, so a stray tap doesn't end the game.
@@ -113,8 +114,10 @@ function ResignButton({ onResign }: { onResign: () => void }) {
   const [asking, setAsking] = useState(false);
   return (
     <Button
-      size="small"
-      color={asking ? "error" : "inherit"}
+      variant="outlined"
+      sx={SMALL}
+      color={asking ? "error" : "primary"}
+      startIcon={!asking && <Icon icon="mdi:flag-outline" />}
       onClick={() => (asking ? onResign() : setAsking(true))}
       onBlur={() => setAsking(false)}
     >

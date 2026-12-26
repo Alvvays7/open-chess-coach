@@ -33,7 +33,7 @@ const vary = (game: Chess, ...options: string[]) =>
 const and = (names: string[]) => names.join(" and ");
 
 // The most valuable piece of `owner` that the last move put in danger.
-const newlyAttacked = (move: Move, owner: Color) => {
+export const newlyAttacked = (move: Move, owner: Color) => {
   const before = new Chess(move.before);
   const after = new Chess(move.after);
   return after
@@ -50,7 +50,7 @@ const newlyAttacked = (move: Move, owner: Color) => {
 };
 
 // A piece of the mover's that was in danger, stayed put, and is now safe.
-const newlySafe = (move: Move) => {
+export const newlySafe = (move: Move, worth = 3) => {
   const before = new Chess(move.before);
   const after = new Chess(move.after);
   return before
@@ -59,17 +59,24 @@ const newlySafe = (move: Move) => {
     .flatMap((p) => (p && p.color === move.color ? [p] : []))
     .find(
       (p) =>
-        PIECE_VALUE[p.type] >= 3 &&
+        PIECE_VALUE[p.type] >= worth &&
         p.square !== move.from &&
         danger(before, p.square, move.color) > 0 &&
         danger(after, p.square, move.color) === 0
     );
 };
 
-const openingName = (fen: string) => {
-  const board = fen.split(" ")[0];
-  return openings.find((o) => o.fen === board)?.name;
-};
+const openingNames = new Map(openings.map((o) => [o.fen, o.name]));
+
+const openingName = (fen: string) => openingNames.get(fen.split(" ")[0]);
+
+// The last opening the game went through, for the top of the move list.
+export const currentOpening = (game: Chess): string | undefined =>
+  game
+    .history({ verbose: true })
+    .map((m) => openingName(m.after))
+    .filter(Boolean)
+    .at(-1);
 
 // The opening's name, the first time it comes up. The first two moves have
 // names too, but nobody needs to hear about the King's Pawn Game every time.
@@ -82,7 +89,8 @@ const newOpening = (game: Chess): string | undefined => {
   return names.length > 2 && isNew ? name : undefined;
 };
 
-const castles = (m: Move) => m.isKingsideCastle() || m.isQueensideCastle();
+export const castles = (m: Move) =>
+  m.isKingsideCastle() || m.isQueensideCastle();
 
 // What a good move of yours does.
 const whatItDoes = (
@@ -218,7 +226,53 @@ export const aboutYourMove = (game: Chess, m: CommentaryInput): Commentary => {
   };
 };
 
-// What he adds after his own move, if there's something worth your attention.
+// Why he made his own move, in a few words.
+const whyIMoved = (game: Chess, move: Move): string => {
+  const mine = PIECE_NAME[move.piece];
+  const ply = game.history().length;
+
+  const opening = newOpening(game);
+  if (opening) return `That's the ${opening}.`;
+  if (castles(move)) return "Time to get my king safe.";
+  if (
+    move.piece !== "p" &&
+    danger(new Chess(move.before), move.from, move.color) > 0
+  )
+    return `You were after my ${mine}, so I moved it.`;
+  const safe = newlySafe(move, 1);
+  if (safe)
+    return `I'm looking after my ${PIECE_NAME[safe.type]} on ${safe.square}.`;
+
+  const early = ply <= 24;
+  const homeRank = move.color === "w" ? "1" : "8";
+  if (early && "nb".includes(move.piece) && move.from[1] === homeRank)
+    return vary(
+      game,
+      `I'm bringing my ${mine} out.`,
+      `My ${mine} wants to join in.`
+    );
+  if (early && "c5 f5 c4 f4".split(" ").includes(move.to) && move.piece === "p")
+    return "I'm fighting for the center from the side.";
+  if (move.piece === "p")
+    return early && "de".includes(move.to[0]) && "45".includes(move.to[1])
+      ? "I want some space in the center."
+      : vary(
+          game,
+          "Just a pawn move. What's your plan?",
+          "A quiet pawn move. Your turn!",
+          "I'm gaining a little space."
+        );
+  if (move.piece === "q") return "Keep an eye on my queen.";
+  if (move.piece === "k") return "I'm moving my king. Your turn.";
+  return vary(
+    game,
+    `I like my ${mine} better on ${move.to}.`,
+    `My ${mine} goes to ${move.to}. What would you do now?`,
+    `I'm giving my ${mine} a new square.`
+  );
+};
+
+// What he says about his own move.
 export const aboutMyMove = (
   game: Chess,
   slipped: boolean
@@ -234,7 +288,6 @@ export const aboutMyMove = (
     );
 
   const yours = game.history({ verbose: true }).at(-2);
-  const threat = newlyAttacked(move, move.color === "w" ? "b" : "w");
   const parts: string[] = [];
   if (move.captured)
     parts.push(
@@ -242,7 +295,13 @@ export const aboutMyMove = (
         ? "I take back."
         : `I'll take that ${PIECE_NAME[move.captured]}.`
     );
-  if (game.inCheck()) parts.push("Check!");
+  const fork = forkTargets(move.after, move.to);
+  const threat = newlyAttacked(move, move.color === "w" ? "b" : "w");
+  if (fork.length >= 2)
+    parts.push(
+      `That's a fork: I'm attacking your ${and(fork.map((p) => PIECE_NAME[p]))}.`
+    );
+  else if (game.inCheck()) parts.push("Check!");
   else if (threat)
     parts.push(
       vary(
@@ -251,6 +310,5 @@ export const aboutMyMove = (
         `I'm after your ${PIECE_NAME[threat.type]} on ${threat.square} now.`
       )
     );
-  else if (castles(move)) parts.push("Time to get my king safe.");
-  return parts.length ? parts.join(" ") : undefined;
+  return parts.length ? parts.join(" ") : whyIMoved(game, move);
 };

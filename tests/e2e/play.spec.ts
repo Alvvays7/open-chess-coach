@@ -10,7 +10,7 @@ const move = async (page: Page, from: string, to: string) => {
 };
 
 const yourTurn = (page: Page) =>
-  expect(page.getByText("Your move", { exact: true })).toBeVisible({
+  expect(button(page, "Hint")).toBeEnabled({
     timeout: 60_000,
   });
 
@@ -35,9 +35,9 @@ test("the coach stops you before a costly mistake counts", async ({ page }) => {
   await fastEngine(page);
   await resumeGame(page, "w", ["e4", "d6"]);
 
-  // The queen goes where the bishop takes it: he asks, but doesn't tell.
+  // The queen goes where the bishop takes it: he shows the danger.
   await move(page, "d1", "g4");
-  await expect(coach(page)).toContainText("What can I take now?", {
+  await expect(coach(page)).toContainText("I can take your queen there.", {
     timeout: 60_000,
   });
   await button(page, "Take it back").click();
@@ -64,6 +64,39 @@ test("the coach stops you before a costly mistake counts", async ({ page }) => {
   // Reviewed: Play is ready for a new game.
   await page.goto("/play");
   await expect(button(page, "Start game")).toBeVisible();
+});
+
+test("he stops a named blunder too, and shows the threat", async ({ page }) => {
+  await fastEngine(page);
+  await resumeGame(page, "w", ["e4", "e5", "Nf3", "Nc6"]);
+  await move(page, "f3", "e5"); // the Irish Gambit
+  await expect(coach(page)).toContainText("I can take your knight there.", {
+    timeout: 60_000,
+  });
+  await button(page, "Play on").click();
+  await expect(coach(page)).toContainText("I can just take your knight");
+  await yourTurn(page);
+});
+
+test("a hint goes from an idea, to the piece, to the move", async ({
+  page,
+}) => {
+  await fastEngine(page);
+  // His pawn on e5 is free.
+  await resumeGame(page, "w", ["e4", "e5", "Nf3", "a6"]);
+  await button(page, "Hint").click();
+  await expect(coach(page)).toContainText("I left something you can take.");
+  await expect(coach(page)).not.toContainText("f3");
+  await button(page, "Hint").click();
+  await expect(coach(page)).toContainText("Look at your knight on f3.");
+  await button(page, "Hint").click();
+  await expect(coach(page)).toContainText("I'd play Nxe5.");
+  await expect(button(page, "Hint")).toBeDisabled();
+
+  // The next turn starts fresh.
+  await move(page, "f3", "e5");
+  await expect(coach(page)).toContainText("pawn", { timeout: 60_000 });
+  await yourTurn(page);
 });
 
 test("he doesn't repeat himself after a take-back", async ({ page }) => {
