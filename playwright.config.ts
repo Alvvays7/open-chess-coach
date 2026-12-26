@@ -1,6 +1,6 @@
 // Browser tests of the main journeys, run against the built site.
-// Locally: npm run build && npm run test:e2e
-import { defineConfig } from "@playwright/test";
+// Locally: npm run build && npm run test:e2e (Chrome, then iPhone Safari)
+import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -10,10 +10,19 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: "http://localhost:4173",
-    // Your installed Chrome here; Playwright's own Chromium on GitHub.
-    channel: process.env.CI ? undefined : "chrome",
-    viewport: { width: 1280, height: 900 },
   },
+  projects: [
+    {
+      name: "chrome",
+      use: {
+        // Your installed Chrome here; Playwright's own Chromium on GitHub.
+        channel: process.env.CI ? undefined : "chrome",
+        viewport: { width: 1280, height: 900 },
+      },
+    },
+    // Safari's engine on an iPhone screen. Every iPhone browser uses it.
+    { name: "iphone", use: { ...devices["iPhone 15"] } },
+  ],
   webServer: {
     command: "node tests/serve-static.mjs",
     url: "http://localhost:4173",

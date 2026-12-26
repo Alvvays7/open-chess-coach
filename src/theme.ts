@@ -106,6 +106,13 @@ export const buildTheme = (mode: PaletteMode) => {
           outlined: { borderColor: t.border },
         },
       },
+      // iPhone Safari zooms the page in when you tap a field with text under
+      // 16px, and leaves it zoomed.
+      MuiInputBase: {
+        styleOverrides: {
+          input: { "@media (pointer: coarse)": { fontSize: 16 } },
+        },
+      },
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
