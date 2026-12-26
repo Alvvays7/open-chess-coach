@@ -11,7 +11,6 @@ import {
 import { CLASSIFICATION_COLORS } from "@/constants";
 import { boardHueAtom } from "./states";
 import { areObjectsEqual, isObject } from "@/lib/object";
-import { useMediaQuery } from "@mui/material";
 
 export interface Props {
   currentPositionAtom: PrimitiveAtom<CurrentPosition>;
@@ -19,6 +18,7 @@ export interface Props {
   playableSquaresAtom: PrimitiveAtom<Square[]>;
   showPlayerMoveIconAtom?: PrimitiveAtom<boolean>;
   boardSize: number;
+  whiteAtBottom: boolean;
 }
 
 export function getSquareRenderer({
@@ -27,6 +27,7 @@ export function getSquareRenderer({
   playableSquaresAtom,
   showPlayerMoveIconAtom = atom(false),
   boardSize,
+  whiteAtBottom,
 }: Props) {
   const squareRenderer = memo(
     forwardRef<HTMLDivElement, CustomSquareProps>((props, ref) => {
@@ -98,12 +99,12 @@ export function getSquareRenderer({
         [isClicked, isFromSquare, isToSquare, moveClassification]
       );
 
-      const isLgOrGreater = useMediaQuery((theme) =>
-        theme.breakpoints.up("lg")
-      );
-
-      const isBorderColumn = square[0] === "a" || square[0] === "h";
-      const iconOffset = isBorderColumn && !isLgOrGreater ? 8 : 0;
+      // The badge sits on the square's top-right corner, half outside it,
+      // except on the board's top row and right-hand file, where that half
+      // would be cut off.
+      const overhang = Math.max(-13.5, boardSize * -0.03);
+      const onTopRow = square[1] === (whiteAtBottom ? "8" : "1");
+      const onRightFile = square[0] === (whiteAtBottom ? "h" : "a");
 
       return (
         <div
@@ -125,8 +126,8 @@ export function getSquareRenderer({
               height={Math.min(40, boardSize * 0.06)}
               style={{
                 position: "absolute",
-                top: Math.max(-13.5, boardSize * -0.03) + iconOffset + "px",
-                right: Math.max(-13.5, boardSize * -0.03) + iconOffset + "px",
+                top: onTopRow ? 1 : overhang,
+                right: onRightFile ? 1 : overhang,
                 zIndex: 100,
               }}
             />

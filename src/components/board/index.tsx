@@ -259,6 +259,7 @@ export default function Board({
       playableSquaresAtom,
       showPlayerMoveIconAtom,
       boardSize: boardSize || 400,
+      whiteAtBottom: boardOrientation === Color.White,
     });
   }, [
     currentPositionAtom,
@@ -266,6 +267,7 @@ export default function Board({
     playableSquaresAtom,
     showPlayerMoveIconAtom,
     boardSize,
+    boardOrientation,
   ]);
 
   const customPieces = useMemo(

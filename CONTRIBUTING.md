@@ -53,7 +53,7 @@ button". Check the open issues first so it isn't a duplicate.
 
 5. If you changed the engine, depth or move labels, rerun the accuracy check
    at `http://localhost:3000/bench` and put the before and after numbers in
-   the pull request. See [BENCHMARK.md](BENCHMARK.md).
+   the pull request. See [BENCHMARK.md](docs/BENCHMARK.md).
 6. Open a pull request explaining what changed and why, with a screenshot if
    it changes how something looks.
 
