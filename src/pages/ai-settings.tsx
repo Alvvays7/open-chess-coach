@@ -124,7 +124,7 @@ export default function AiSettingsPage() {
     <Box sx={{ maxWidth: 640, mx: "auto", px: 2, pb: 6 }}>
       <PageTitle title={`${APP_NAME} · AI Settings`} />
 
-      <Typography variant="h4" gutterBottom>
+      <Typography variant="h4" component="h1" gutterBottom>
         AI Coach settings
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>

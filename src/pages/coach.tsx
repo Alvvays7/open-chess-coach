@@ -9,7 +9,7 @@ import PatternsCard from "@/components/patternsCard";
 import CoachChat from "@/components/coachChat";
 import { loadAnyEval } from "@/lib/evalCache";
 import { CoachMood } from "@/lib/commentary";
-import { PageTitle } from "@/components/pageTitle";
+import { PageTitle, VISUALLY_HIDDEN } from "@/components/pageTitle";
 import BackupCard from "@/components/backupCard";
 import StartHere from "@/sections/loadGame/startHere";
 import { CurrentRating, currentRating } from "@/lib/coachLevel";
@@ -257,7 +257,7 @@ export default function CoachPage() {
 
   return (
     <Box sx={{ maxWidth: 960, mx: "auto", px: 2, pb: 8 }}>
-      <PageTitle title={`${APP_NAME} · Your Coach`} />
+      <PageTitle title={`${APP_NAME} · Your Coach`} heading="Your coach" />
 
       <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 3 }}>
         <CoachAvatar mood={says.mood} size={88} />
@@ -358,7 +358,7 @@ export default function CoachPage() {
                       <Chip
                         label="weakest"
                         size="small"
-                        color="warning"
+                        variant="outlined"
                         sx={{ ml: 1, height: 20 }}
                       />
                     )}
@@ -368,6 +368,7 @@ export default function CoachPage() {
                   </Typography>
                 </Stack>
                 <LinearProgress
+                  aria-hidden // the percentage above says the same
                   variant="determinate"
                   value={stats.phaseShare[p] * 100}
                   color={p === stats.weakestPhase ? "warning" : "primary"}
@@ -635,7 +636,9 @@ export default function CoachPage() {
                     >
                       Opening
                     </TableCell>
-                    <TableCell />
+                    <TableCell>
+                      <span style={VISUALLY_HIDDEN}>Remove</span>
+                    </TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>

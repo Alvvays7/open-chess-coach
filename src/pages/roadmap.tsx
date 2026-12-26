@@ -299,6 +299,7 @@ export default function RoadmapPage() {
     <Box sx={{ maxWidth: 860, mx: "auto", px: 2, pb: 8 }}>
       <PageTitle
         title={`${APP_NAME} · Roadmap 500 to ${ROADMAP[ROADMAP.length - 1].to}`}
+        heading={`Roadmap: 500 to ${ROADMAP[ROADMAP.length - 1].to}`}
       />
 
       <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 3 }}>
@@ -436,6 +437,7 @@ export default function RoadmapPage() {
             expanded={expanded === stage.id}
             onChange={(_, open) => setExpanded(open ? stage.id : false)}
             disableGutters
+            slotProps={{ heading: { component: "h2" } }}
             sx={{
               mb: 1.5,
               borderLeft: 4,
@@ -455,7 +457,11 @@ export default function RoadmapPage() {
                   gap={1}
                   flexWrap="wrap"
                 >
-                  <Typography variant="subtitle1" fontWeight={600}>
+                  <Typography
+                    variant="subtitle1"
+                    component="span"
+                    fontWeight={600}
+                  >
                     {i + 1}. {stage.title}
                   </Typography>
                   <Typography color="text.secondary" fontSize="0.9rem">
@@ -506,7 +512,7 @@ export default function RoadmapPage() {
                 {stage.why}
               </Typography>
 
-              <Typography variant="subtitle2" gutterBottom>
+              <Typography variant="subtitle2" component="h3" gutterBottom>
                 {isPast
                   ? "Skills"
                   : `Skills: tick each one off when you've got it (${doneCount}/${stage.skills.length})`}
@@ -619,7 +625,12 @@ export default function RoadmapPage() {
                 );
               })}
 
-              <Typography variant="subtitle2" sx={{ mt: 2 }} gutterBottom>
+              <Typography
+                variant="subtitle2"
+                component="h3"
+                sx={{ mt: 2 }}
+                gutterBottom
+              >
                 {isPast
                   ? "This stage's goals"
                   : i === ROADMAP.length - 1

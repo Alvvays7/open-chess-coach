@@ -7,7 +7,6 @@ import { useMemo } from "react";
 import Image from "next/image";
 import { capitalize } from "@/lib/helpers";
 import { useChessActions } from "@/hooks/useChessActions";
-import { CLASSIFICATION_COLORS } from "@/constants";
 
 interface Props {
   classification: MoveClassification;
@@ -75,7 +74,6 @@ export default function ClassificationRow({ classification }: Props) {
       justifyContent="space-evenly"
       alignItems="center"
       wrap="nowrap"
-      color={CLASSIFICATION_COLORS[classification]}
       size={12}
     >
       <Grid
@@ -100,7 +98,7 @@ export default function ClassificationRow({ classification }: Props) {
       >
         <Image
           src={asset(`icons/${classification}.png`)}
-          alt="move-icon"
+          alt="" // the label beside it says what it is
           width={18}
           height={18}
           style={{

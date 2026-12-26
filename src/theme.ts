@@ -61,6 +61,13 @@ export const buildTheme = (mode: PaletteMode) => {
       button: { textTransform: "none", fontWeight: 550, letterSpacing: 0 },
     },
     components: {
+      // Card titles are the page's section headings, so they follow its one
+      // h1 as h2s; subtitle2 is used for plain text.
+      MuiTypography: {
+        defaultProps: {
+          variantMapping: { h6: "h2", subtitle1: "h2", subtitle2: "p" },
+        },
+      },
       MuiCssBaseline: {
         styleOverrides: {
           body: {

@@ -13,7 +13,10 @@ export default function Play() {
 
   return (
     <Grid container gap={4} justifyContent="space-evenly" alignItems="start">
-      <PageTitle title={`${APP_NAME} · Play vs Stockfish`} />
+      <PageTitle
+        title={`${APP_NAME} · Play vs Stockfish`}
+        heading="Play against Stockfish"
+      />
 
       <Board />
 

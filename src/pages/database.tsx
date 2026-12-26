@@ -158,7 +158,7 @@ export default function GameDatabase() {
       gap={4}
       marginTop={6}
     >
-      <PageTitle title={`${APP_NAME} · Saved games`} />
+      <PageTitle title={`${APP_NAME} · Saved games`} heading="Saved games" />
 
       {gamesLoaded && !games.length && (
         <Stack

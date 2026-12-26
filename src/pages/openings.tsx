@@ -238,7 +238,10 @@ export default function OpeningsPage() {
 
   return (
     <Box sx={{ maxWidth: 1040, mx: "auto", px: 2, pb: 8 }}>
-      <PageTitle title={`${APP_NAME} · Your openings`} />
+      <PageTitle
+        title={`${APP_NAME} · Your openings`}
+        heading="Your openings"
+      />
 
       <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 4 }}>
         <CoachAvatar mood={says.mood} size={88} />
