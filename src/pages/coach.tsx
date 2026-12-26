@@ -4,6 +4,7 @@ import { friendlyDateOf, friendlyDay } from "@/lib/gameDate";
 import { APP_NAME } from "@/branding";
 import CoachText from "@/components/coachText";
 import CoachAvatar from "@/components/coachAvatar";
+import SpeechBubble from "@/components/speechBubble";
 import ProgressCharts from "@/components/progressCharts";
 import PatternsCard from "@/components/patternsCard";
 import CoachChat from "@/components/coachChat";
@@ -261,18 +262,7 @@ export default function CoachPage() {
 
       <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 3 }}>
         <CoachAvatar mood={says.mood} size={88} />
-        <Box
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            p: 2,
-            borderRadius: "16px",
-            borderTopLeftRadius: "4px",
-            bgcolor: "action.hover",
-            border: 1,
-            borderColor: "divider",
-          }}
-        >
+        <SpeechBubble p={2}>
           <Typography fontWeight={600} fontSize="1.05rem" mb={0.5}>
             {says.title}
           </Typography>
@@ -293,7 +283,7 @@ export default function CoachPage() {
             </Link>
             .
           </Typography>
-        </Box>
+        </SpeechBubble>
       </Stack>
 
       {remindBackup && (

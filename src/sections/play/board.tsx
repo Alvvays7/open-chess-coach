@@ -7,9 +7,9 @@ import {
   gameDataAtom,
   enginePlayNameAtom,
 } from "./states";
+import { usePlayBoardSize } from "./usePlayBoardSize";
 import { useChessActions } from "@/hooks/useChessActions";
-import { useEffect, useMemo } from "react";
-import { useScreenSize } from "@/hooks/useScreenSize";
+import { useEffect } from "react";
 import { useEngine } from "@/hooks/useEngine";
 import { uciMoveParams } from "@/lib/chess";
 import Board from "@/components/board";
@@ -18,7 +18,6 @@ import { usePlayersData } from "@/hooks/usePlayersData";
 import { sleep } from "@/lib/helpers";
 
 export default function BoardContainer() {
-  const screenSize = useScreenSize();
   const engineName = useAtomValue(enginePlayNameAtom);
   const engine = useEngine(engineName);
   const game = useAtomValue(gameAtom);
@@ -53,19 +52,10 @@ export default function BoardContainer() {
     return () => {
       engine?.stopAllCurrentJobs();
     };
-  }, [gameFen, isGameInProgress]); // eslint-disable-line react-hooks/exhaustive-deps
+    // The engine is in the list so a move made while it loads gets its reply.
+  }, [engine, gameFen, isGameInProgress]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const boardSize = useMemo(() => {
-    const width = screenSize.width;
-    const height = screenSize.height;
-
-    // 900 is the md layout breakpoint
-    if (window?.innerWidth < 900) {
-      return Math.min(width, height - 150);
-    }
-
-    return Math.min(width - 300, height * 0.83);
-  }, [screenSize]);
+  const boardSize = usePlayBoardSize();
 
   useGameData(gameAtom, gameDataAtom);
 

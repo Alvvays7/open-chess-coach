@@ -8,6 +8,7 @@ import {
   includeRecord,
   removeRecord,
 } from "@/lib/coachHistory";
+import { isCoachGame } from "@/lib/playCoach";
 import { Icon } from "@iconify/react";
 import { Box, Button, Link, Stack, Typography } from "@mui/material";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -35,6 +36,13 @@ export default function MyGameToggle() {
   }, [id]);
 
   if (!gameEval || !id) return null;
+
+  if (isCoachGame(game))
+    return (
+      <Typography fontSize="0.85rem" color="text.secondary" px={0.5}>
+        A game against your coach. It doesn&apos;t count in your stats.
+      </Typography>
+    );
 
   const h = game.getHeaders();
   const white = playerName(h.White, "White");

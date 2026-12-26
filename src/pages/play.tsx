@@ -4,45 +4,52 @@ import Board from "@/sections/play/board";
 import GameInProgress from "@/sections/play/gameInProgress";
 import GameRecap from "@/sections/play/gameRecap";
 import GameSettingsButton from "@/sections/play/gameSettings/gameSettingsButton";
-import { isGameInProgressAtom } from "@/sections/play/states";
-import { Grid2 as Grid } from "@mui/material";
+import OpponentPicker from "@/sections/play/opponentPicker";
+import PlayPanel from "@/sections/play/playPanel";
+import {
+  gameAtom,
+  isGameInProgressAtom,
+  opponentAtom,
+} from "@/sections/play/states";
+import PlayCoach from "@/sections/playCoach";
+import { Grid2 as Grid, useMediaQuery, useTheme } from "@mui/material";
 import { useAtomValue } from "jotai";
 
 export default function Play() {
-  const isGameInProgress = useAtomValue(isGameInProgressAtom);
+  const opponent = useAtomValue(opponentAtom);
 
   return (
-    <Grid container gap={4} justifyContent="space-evenly" alignItems="start">
+    <Grid
+      container
+      gap={{ xs: 1.5, md: 4 }}
+      justifyContent="space-evenly"
+      alignItems="start"
+    >
       <PageTitle
-        title={`${APP_NAME} · Play vs Stockfish`}
-        heading="Play against Stockfish"
+        title={`${APP_NAME} · Play`}
+        heading={
+          opponent === "coach" ? "Play the coach" : "Play against Stockfish"
+        }
       />
+      {opponent === "coach" ? <PlayCoach /> : <PlayStockfish />}
+    </Grid>
+  );
+}
 
-      <Board />
+function PlayStockfish() {
+  const isGameInProgress = useAtomValue(isGameInProgressAtom);
+  const isPhone = useMediaQuery(useTheme().breakpoints.down("md"));
+  const started = useAtomValue(gameAtom).history().length > 0;
 
-      <Grid
-        container
-        marginTop={{ xs: 0, md: "2.5em" }}
-        justifyContent="center"
-        alignItems="center"
-        borderRadius={3}
-        border={1}
-        borderColor="divider"
-        size={{
-          xs: 12,
-          md: "grow",
-        }}
-        sx={{ backgroundColor: "background.paper" }}
-        padding={3}
-        rowGap={3}
-        style={{
-          maxWidth: "400px",
-        }}
-      >
+  return (
+    <>
+      {(isGameInProgress || started || !isPhone) && <Board />}
+      <PlayPanel>
+        {!isGameInProgress && <OpponentPicker />}
         <GameInProgress />
         {!isGameInProgress && <GameSettingsButton />}
         <GameRecap />
-      </Grid>
-    </Grid>
+      </PlayPanel>
+    </>
   );
 }

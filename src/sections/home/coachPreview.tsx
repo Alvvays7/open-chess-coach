@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import CoachAvatar from "@/components/coachAvatar";
+import SpeechBubble from "@/components/speechBubble";
 import { asset } from "@/lib/asset";
 import { CoachMeme, CoachMood } from "@/lib/commentary";
 import { MoveClassification } from "@/types/enums";
@@ -142,19 +143,7 @@ export default function CoachPreview() {
           size={60}
           bounceKey={String(i)}
         />
-        <Box
-          aria-live="off"
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            p: 1.5,
-            borderRadius: "14px",
-            borderTopLeftRadius: "4px",
-            bgcolor: "action.hover",
-            border: 1,
-            borderColor: "divider",
-          }}
-        >
+        <SpeechBubble aria-live="off">
           {/* Every slide sits in the same grid cell, so the card is always as
               tall as the longest one and the page below never jumps. */}
           <Box sx={{ display: "grid" }}>
@@ -229,7 +218,7 @@ export default function CoachPreview() {
               </Box>
             ))}
           </Box>
-        </Box>
+        </SpeechBubble>
       </Stack>
 
       <Stack direction="row" justifyContent="center" mt={1.5}>

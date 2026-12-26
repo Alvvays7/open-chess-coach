@@ -3,6 +3,7 @@
 // AI's words when one is set up) and a walk through the key moments.
 import { asset } from "@/lib/asset";
 import CoachAvatar from "@/components/coachAvatar";
+import SpeechBubble from "@/components/speechBubble";
 import CoachText from "@/components/coachText";
 import { useChessActions } from "@/hooks/useChessActions";
 import {
@@ -680,20 +681,7 @@ export default function CoachBubble() {
           bounceKey={`${board.fen()}|${mood}`}
           size={isPhone ? 52 : 72}
         />
-        <Box
-          aria-live="polite"
-          sx={{
-            position: "relative",
-            flex: 1,
-            minWidth: 0,
-            p: 1.5,
-            borderRadius: "14px",
-            borderTopLeftRadius: "4px",
-            bgcolor: "action.hover",
-            border: 1,
-            borderColor: "divider",
-          }}
-        >
+        <SpeechBubble aria-live="polite">
           <Box
             // A line keeps one bubble while it plays: re-animating every step
             // would flicker the controls and drop the keyboard focus.
@@ -808,7 +796,7 @@ export default function CoachBubble() {
               </Stack>
             )}
           </Box>
-        </Box>
+        </SpeechBubble>
       </Stack>
     </>
   );

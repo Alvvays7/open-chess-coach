@@ -6,6 +6,7 @@ import {
   PositionEval,
 } from "@/types/eval";
 import {
+  finishedEval,
   getResultProperty,
   parseEvaluationResults,
 } from "./helpers/parseResults";
@@ -35,6 +36,13 @@ const VERIFY_MAX_POSITIONS = 6;
 // Capped by work, not time: a time cap gives different answers on a busy or
 // slow computer, so the same move could get a different label.
 const VERIFY_MAX_NODES = 2_500_000;
+
+// Stockfish's own scale from Elo to skill level.
+export const skillLevelForElo = (elo: number): number =>
+  Math.min(
+    20,
+    Math.round(Math.pow(Math.max(0, (elo - 1346.6) / 143.4), 1 / 0.806))
+  );
 
 export class UciEngine {
   public readonly name: EngineName;
@@ -127,8 +135,14 @@ export class UciEngine {
       "readyok"
     );
 
+    // Stockfish 11 has no Elo setting, only skill levels 0 to 20. The others
+    // go by the Elo and ignore the level.
     await this.sendCommandsToEachWorker(
-      [`setoption name UCI_Elo value ${elo}`, "isready"],
+      [
+        `setoption name UCI_Elo value ${elo}`,
+        `setoption name Skill Level value ${skillLevelForElo(elo)}`,
+        "isready",
+      ],
       "readyok"
     );
 
@@ -311,16 +325,7 @@ export class UciEngine {
       fens.map(async (fen, i) => {
         const whoIsCheckmated = getWhoIsCheckmated(fen);
         if (whoIsCheckmated) {
-          updateEval(i, {
-            lines: [
-              {
-                pv: [],
-                depth: 0,
-                multiPv: 1,
-                mate: whoIsCheckmated === "w" ? -1 : 1,
-              },
-            ],
-          });
+          updateEval(i, finishedEval(whoIsCheckmated));
           return;
         }
 
@@ -329,16 +334,7 @@ export class UciEngine {
           getIsStalemate(fen) ||
           (i === fens.length - 1 && !!isDrawByRuleAt(fens, i));
         if (isStalemate) {
-          updateEval(i, {
-            lines: [
-              {
-                pv: [],
-                depth: 0,
-                multiPv: 1,
-                cp: 0,
-              },
-            ],
-          });
+          updateEval(i, finishedEval());
           return;
         }
 
@@ -517,5 +513,24 @@ export class UciEngine {
     }
 
     return move === "(none)" ? undefined : move;
+  }
+
+  // For playing with the coach: one search gives both the position judged at
+  // full strength and the move a player of this rating would make here.
+  // Stockfish weakens only the move it picks, not the lines it reports.
+  public async judgeAndPick(
+    fen: string,
+    { elo, depth, nodes }: { elo: number; depth: number; nodes: number }
+  ): Promise<{ position: PositionEval; pick?: string }> {
+    this.throwErrorIfNotReady();
+    await this.setElo(elo);
+
+    const results = await this.sendCommands(
+      [`position fen ${fen}`, `go depth ${depth} nodes ${nodes}`],
+      "bestmove"
+    );
+
+    const { lines, bestMove } = parseEvaluationResults(results, fen);
+    return { position: { lines, bestMove: lines[0]?.pv[0] }, pick: bestMove };
   }
 }

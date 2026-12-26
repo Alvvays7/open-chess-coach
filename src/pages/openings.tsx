@@ -2,6 +2,7 @@ import { useGetStarted } from "@/hooks/useGetStarted";
 import StartHere from "@/sections/loadGame/startHere";
 import { APP_NAME } from "@/branding";
 import CoachAvatar from "@/components/coachAvatar";
+import SpeechBubble from "@/components/speechBubble";
 import { PageTitle } from "@/components/pageTitle";
 import { HISTORY_EVENT, loadHistory } from "@/lib/coachHistory";
 import {
@@ -245,18 +246,7 @@ export default function OpeningsPage() {
 
       <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ mb: 4 }}>
         <CoachAvatar mood={says.mood} size={88} />
-        <Box
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            p: 2,
-            borderRadius: "16px",
-            borderTopLeftRadius: "4px",
-            bgcolor: "action.hover",
-            border: 1,
-            borderColor: "divider",
-          }}
-        >
+        <SpeechBubble p={2}>
           <Typography fontWeight={600} fontSize="1.05rem" mb={0.5}>
             {says.title}
           </Typography>
@@ -287,7 +277,7 @@ export default function OpeningsPage() {
           {(groups.length === 0 || started) && (
             <StartHere onStart={() => setStarted(true)} />
           )}
-        </Box>
+        </SpeechBubble>
       </Stack>
 
       {section("w")}
