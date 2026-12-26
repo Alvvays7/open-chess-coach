@@ -25,6 +25,17 @@ const tokens = {
   },
 } as const;
 
+// Clickable cards rise a little under the mouse (not on touch screens).
+export const LIFT_ON_HOVER = {
+  transition: "transform 150ms ease-out, box-shadow 150ms, border-color 150ms",
+  "@media (hover: hover)": {
+    "&:hover": {
+      transform: "translateY(-2px)",
+      boxShadow: "0 6px 20px rgba(0, 0, 0, 0.07)",
+    },
+  },
+} as const;
+
 export const BOARD_LIGHT = "#EEEED5";
 export const BOARD_DARK = "#7C9A5E";
 
@@ -74,6 +85,41 @@ export const buildTheme = (mode: PaletteMode) => {
             WebkitFontSmoothing: "antialiased",
             MozOsxFontSmoothing: "grayscale",
           },
+          // The app's few animations, short and used for one thing each.
+          "@keyframes occFade": { from: { opacity: 0 }, to: { opacity: 1 } },
+          "@keyframes occPop": {
+            "0%": { transform: "scale(0.4)", opacity: 0 },
+            "70%": { transform: "scale(1.12)", opacity: 1 },
+            "100%": { transform: "scale(1)" },
+          },
+          "@keyframes occShake": {
+            "0%, 100%": { transform: "translateX(0)" },
+            "20%": { transform: "translateX(-6px)" },
+            "40%": { transform: "translateX(6px)" },
+            "60%": { transform: "translateX(-4px)" },
+            "80%": { transform: "translateX(4px)" },
+          },
+          "@keyframes occGlow": {
+            from: { boxShadow: "0 0 0 0 rgba(47, 125, 91, 0.55)" },
+            to: { boxShadow: "0 0 0 16px rgba(47, 125, 91, 0)" },
+          },
+          "@keyframes occPulse": {
+            "0%, 100%": { transform: "scale(1)" },
+            "40%": { transform: "scale(1.15)" },
+          },
+          "@keyframes occShimmer": {
+            "0%, 100%": { opacity: 1 },
+            "50%": { opacity: 0.45 },
+          },
+          // Less motion asked for: everything moves instantly instead.
+          "@media (prefers-reduced-motion: reduce)": {
+            "*, *::before, *::after": {
+              animationDuration: "0.01ms !important",
+              animationIterationCount: "1 !important",
+              transitionDuration: "0.01ms !important",
+              scrollBehavior: "auto !important",
+            },
+          },
         },
       },
       // A clear ring on whatever the keyboard is on (Tab), never on clicks.
@@ -108,7 +154,14 @@ export const buildTheme = (mode: PaletteMode) => {
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
-          root: { borderRadius: 8, paddingInline: 14 },
+          // A small press-in when clicked.
+          root: {
+            borderRadius: 8,
+            paddingInline: 14,
+            transition:
+              "background-color 150ms, border-color 150ms, color 150ms, transform 100ms",
+            "&:active": { transform: "scale(0.97)" },
+          },
           sizeLarge: { paddingBlock: 10, fontSize: "0.95rem" },
           outlined: { borderColor: t.border },
         },

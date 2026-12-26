@@ -144,12 +144,11 @@ export default function GameSummary() {
   return (
     <>
       <Button
-        variant="outlined"
         color="inherit"
         fullWidth
         startIcon={<Icon icon="mdi:text-box-outline" />}
         onClick={() => setOpen(true)}
-        sx={{ py: 1, borderColor: "divider" }}
+        sx={{ py: 1 }}
       >
         Game summary
       </Button>

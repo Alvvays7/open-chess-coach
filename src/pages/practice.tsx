@@ -12,12 +12,14 @@ import { pickEngine } from "@/hooks/useEngine";
 import { UciEngine } from "@/lib/engine/uciEngine";
 import { countPracticeDone, GOAL_OPTIONS, setDailyGoal } from "@/lib/habit";
 import { useHabit } from "@/components/streakChip";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import {
   duePuzzles,
   nextDueAt,
   Puzzle,
   puzzlesFrom,
   recordAttempt,
+  moveBefore,
 } from "@/lib/practice";
 import { moveLineUciToSan, uciMoveParams } from "@/lib/chess";
 import { playSoundFromMove } from "@/lib/sounds";
@@ -26,7 +28,7 @@ import { Icon } from "@iconify/react";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { Chess } from "chess.js";
 import { CurrentPosition } from "@/types/eval";
-import { atom, useAtom } from "jotai";
+import { atom, useAtom, useSetAtom } from "jotai";
 import NextLink from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +61,30 @@ export default function PracticePage() {
   // The board needs a stable position atom, or it re-renders forever.
   const positionAtom = useMemo(() => atom<CurrentPosition>({}), []);
   const [game, setGame] = useAtom(gameAtom);
+  const setPosition = useSetAtom(positionAtom);
+  const boardBoxRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
+  // A green glow around the board when you find the move, a shake when not.
+  const flash = (good: boolean) => {
+    const board =
+      boardBoxRef.current?.querySelector("[data-boardid]")?.parentElement;
+    if (!board || reducedMotion) return;
+    if (good) {
+      const base = getComputedStyle(board).boxShadow;
+      const ring = (spread: number, alpha: number) =>
+        `0 0 0 ${spread}px rgba(47, 125, 91, ${alpha})` +
+        (base && base !== "none" ? `, ${base}` : "");
+      board.animate([{ boxShadow: ring(0, 0.6) }, { boxShadow: ring(18, 0) }], {
+        duration: 750,
+        easing: "ease-out",
+      });
+    } else {
+      board.animate(
+        [0, -7, 7, -5, 5, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 380, easing: "ease-in-out" }
+      );
+    }
+  };
   const [queue, setQueue] = useState<Puzzle[] | null>(null);
   // All puzzles done for now: when the next one comes back.
   const [nextDue, setNextDue] = useState<number | undefined>();
@@ -120,6 +146,16 @@ export default function PracticePage() {
     setAltOf(null);
   }, [puzzle, setGame]);
 
+  // Highlight the last move: the opponent's, then yours once you play.
+  const lastMoveBefore = useMemo(
+    () => (puzzle ? moveBefore(puzzle) : undefined),
+    [puzzle]
+  );
+  useEffect(() => {
+    const yours = game.history({ verbose: true }).at(-1);
+    setPosition({ lastMove: yours ?? lastMoveBefore });
+  }, [game, lastMoveBefore, setPosition]);
+
   // Check the student's move.
   useEffect(() => {
     if (!puzzle || (status !== "solving" && status !== "wrong")) return;
@@ -129,6 +165,7 @@ export default function PracticePage() {
     const e = puzzle.error;
     const solve = (alt: boolean) => {
       setStatus("solved");
+      flash(true);
       setAltOf(alt && e.goodMoves[0] ? e.goodMoves[0] : null);
       recordAttempt(puzzle.id, !missed);
       countPracticeDone();
@@ -138,6 +175,7 @@ export default function PracticePage() {
     let done = false;
     const fail = () => {
       setStatus("wrong");
+      flash(false);
       setMissed(true);
       timer = setTimeout(() => setGame(new Chess(e.fenBefore)), 650);
     };
@@ -277,7 +315,7 @@ export default function PracticePage() {
         justifyContent="center"
       >
         {puzzle && (
-          <Box sx={{ width: boardSize, flexShrink: 0 }}>
+          <Box ref={boardBoxRef} sx={{ width: boardSize, flexShrink: 0 }}>
             <Board
               id="PracticeBoard"
               boardSize={boardSize}

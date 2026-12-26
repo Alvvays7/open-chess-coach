@@ -1,3 +1,4 @@
+import { VISUALLY_HIDDEN } from "@/components/pageTitle";
 // Your recent games from Chess.com and Lichess, one click to review.
 // Asks for your usernames the first time.
 import { findRecord, getGameId, HISTORY_EVENT } from "@/lib/coachHistory";
@@ -18,7 +19,7 @@ import {
   Box,
   Button,
   ButtonBase,
-  CircularProgress,
+  Skeleton,
   Stack,
   TextField,
   Typography,
@@ -264,11 +265,29 @@ export default function MyGames({ onPick }: Props) {
       </Stack>
 
       {query.isLoading && (
-        <Stack direction="row" alignItems="center" gap={1} py={2}>
-          <CircularProgress size={16} />
-          <Typography fontSize="0.85rem" color="text.secondary">
-            Loading your games…
-          </Typography>
+        // Rows shaped like the games about to appear, instead of a spinner.
+        <Stack aria-busy role="status">
+          <span style={VISUALLY_HIDDEN}>Loading your games…</span>
+          {[0, 1, 2].map((i) => (
+            <Stack
+              key={i}
+              direction="row"
+              alignItems="center"
+              gap={1.25}
+              px={1}
+              py={0.9}
+              aria-hidden
+            >
+              <Skeleton variant="rounded" width={22} height={22} />
+              <Box sx={{ flex: 1 }}>
+                <Skeleton
+                  width={`${48 - i * 8}%`}
+                  sx={{ fontSize: "0.88rem" }}
+                />
+                <Skeleton width="30%" sx={{ fontSize: "0.75rem" }} />
+              </Box>
+            </Stack>
+          ))}
         </Stack>
       )}
       {query.isError && games && (

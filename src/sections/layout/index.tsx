@@ -6,7 +6,8 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { storageBlocked } from "@/lib/safeStorage";
-import { PropsWithChildren, useMemo } from "react";
+import { PropsWithChildren, useEffect, useMemo, useState } from "react";
+import Router, { useRouter } from "next/router";
 import NavBar from "./NavBar";
 import SiteFooter from "@/components/siteFooter";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -15,6 +16,17 @@ import { buildTheme } from "@/theme";
 type ThemeChoice = "system" | "light" | "dark";
 
 export default function Layout({ children }: PropsWithChildren) {
+  // A page you move to fades in; the first page shows at once, and the page
+  // you're leaving doesn't animate.
+  const router = useRouter();
+  const [leaving, setLeaving] = useState<string | null>(null);
+  useEffect(() => {
+    const mark = () => setLeaving(Router.pathname);
+    router.events.on("routeChangeStart", mark);
+    return () => router.events.off("routeChangeStart", mark);
+  }, [router.events]);
+  const fadeIn = leaving !== null && leaving !== router.pathname;
+
   // Follows the device (light by day, dark at night) until the user picks one.
   const prefersDark = useMediaQuery("(prefers-color-scheme: dark)", {
     noSsr: true,
@@ -52,7 +64,12 @@ export default function Layout({ children }: PropsWithChildren) {
               them, allow cookies and site data for this site.
             </Alert>
           )}
-          {children}
+          <Box
+            key={router.pathname}
+            sx={fadeIn ? { animation: "occFade 180ms ease-out" } : undefined}
+          >
+            {children}
+          </Box>
         </main>
         <SiteFooter />
       </Box>

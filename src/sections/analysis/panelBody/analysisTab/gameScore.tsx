@@ -4,6 +4,7 @@ import { gameAtom, gameEvalAtom } from "../../states";
 import { usePlayersData } from "@/hooks/usePlayersData";
 import { MoveClassification } from "@/types/enums";
 import { startsFromSetup } from "@/lib/chess";
+import { useCountUp } from "@/hooks/useCountUp";
 
 // A rating guess needs real decisions: book and forced moves don't count.
 const MIN_MOVES_FOR_RATING = 10;
@@ -58,10 +59,8 @@ export default function GameScore() {
         display: "grid",
         gridTemplateColumns: "1fr 1px 1fr",
         alignItems: "stretch",
-        border: 1,
-        borderColor: "divider",
         borderRadius: "12px",
-        bgcolor: "background.default",
+        bgcolor: "action.hover",
       }}
     >
       {sides.map((side, i) => (
@@ -99,7 +98,7 @@ export default function GameScore() {
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {side.accuracy.toFixed(1)}
+              <CountUp value={side.accuracy} />
               <Typography
                 component="span"
                 sx={{ fontSize: "1rem", fontWeight: 500, ml: 0.25 }}
@@ -118,4 +117,9 @@ export default function GameScore() {
       ))}
     </Box>
   );
+}
+
+// The accuracy counts up when the review opens.
+function CountUp({ value }: { value: number }) {
+  return <>{useCountUp(value).toFixed(1)}</>;
 }

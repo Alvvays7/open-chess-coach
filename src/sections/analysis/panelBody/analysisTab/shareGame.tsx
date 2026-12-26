@@ -229,11 +229,9 @@ export default function ShareGame() {
     <>
       <Button
         size="small"
-        variant="outlined"
         color="inherit"
         startIcon={<Icon icon="mdi:share-variant" />}
         onClick={() => setOpen(true)}
-        sx={{ borderColor: "divider" }}
       >
         Share this game
       </Button>

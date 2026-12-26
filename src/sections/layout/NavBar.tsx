@@ -31,7 +31,13 @@ export function Wordmark() {
         component="img"
         src={asset("favicon.svg")}
         alt=""
-        sx={{ width: 26, height: 26, display: "block" }}
+        sx={(theme) => ({
+          width: 26,
+          height: 26,
+          display: "block",
+          // The dark tile would vanish into the dark bar: light tile instead.
+          filter: theme.palette.mode === "dark" ? "invert(1)" : undefined,
+        })}
       />
       <Typography
         component="span"

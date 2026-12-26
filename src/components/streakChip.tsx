@@ -5,7 +5,7 @@ import { puzzlesFrom } from "@/lib/practice";
 import { Icon } from "@iconify/react";
 import { ButtonBase, Tooltip, Typography } from "@mui/material";
 import NextLink from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const useHabit = (): HabitStatus | null => {
   const [habit, setHabit] = useState<HabitStatus | null>(null);
@@ -37,6 +37,14 @@ const useHasPuzzles = () => {
 export default function StreakChip() {
   const habit = useHabit();
   const hasPuzzles = useHasPuzzles();
+  // A short pulse the moment today's goal is reached (not on every page).
+  const reached = habit?.doneToday ?? false;
+  const wasReached = useRef<boolean | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  useEffect(() => {
+    if (wasReached.current === false && reached) setCelebrate(true);
+    if (habit) wasReached.current = reached;
+  }, [habit, reached]);
   if (!habit) return null;
   const { goal, today, doneToday, streak } = habit;
   // Nothing to practice and no streak yet: the chip would only confuse.
@@ -61,7 +69,9 @@ export default function StreakChip() {
             ? `Practice streak: ${streak} days. Today ${today} of ${goal} puzzles.`
             : `Practice: ${today} of ${goal} puzzles today. Start a streak.`
         }
+        onAnimationEnd={() => setCelebrate(false)}
         sx={{
+          animation: celebrate ? "occPulse 600ms ease-out 2" : undefined,
           display: "flex",
           alignItems: "center",
           gap: 0.75,

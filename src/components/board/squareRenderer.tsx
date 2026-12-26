@@ -8,7 +8,7 @@ import {
   CustomSquareProps,
   Square,
 } from "react-chessboard/dist/chessboard/types";
-import { CLASSIFICATION_COLORS } from "@/constants";
+import { CLASSIFICATION_COLORS, moveClassificationLabels } from "@/constants";
 import { boardHueAtom } from "./states";
 import { areObjectsEqual, isObject } from "@/lib/object";
 
@@ -121,7 +121,7 @@ export function getSquareRenderer({
           {moveClassification && showPlayerMoveIcon && isToSquare && (
             <Image
               src={asset(`icons/${moveClassification}.png`)}
-              alt="move-icon"
+              alt={moveClassificationLabels[moveClassification]}
               width={Math.min(40, boardSize * 0.06)}
               height={Math.min(40, boardSize * 0.06)}
               style={{
@@ -129,6 +129,7 @@ export function getSquareRenderer({
                 top: onTopRow ? 1 : overhang,
                 right: onRightFile ? 1 : overhang,
                 zIndex: 100,
+                animation: "occPop 220ms ease-out", // pops in on each move
               }}
             />
           )}

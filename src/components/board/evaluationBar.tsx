@@ -45,7 +45,7 @@ export default function EvaluationBar({
         sx={{
           backgroundColor:
             boardOrientation === Color.White ? "#262624" : "white",
-          transition: "height 1s",
+          transition: "height 300ms ease-out",
         }}
         height={`${
           boardOrientation === Color.White
@@ -77,7 +77,7 @@ export default function EvaluationBar({
         sx={{
           backgroundColor:
             boardOrientation === Color.White ? "white" : "#262624",
-          transition: "height 1s",
+          transition: "height 300ms ease-out",
         }}
         height={`${
           boardOrientation === Color.White
