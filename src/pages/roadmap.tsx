@@ -431,6 +431,8 @@ export default function RoadmapPage() {
             slotProps={{ heading: { component: "h2" } }}
             sx={{
               mb: 1.5,
+              borderRadius: "14px !important",
+              overflow: "hidden",
               borderLeft: 4,
               borderColor: isCurrent
                 ? "primary.main"

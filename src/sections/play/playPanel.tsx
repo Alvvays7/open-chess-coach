@@ -15,7 +15,7 @@ export default function PlayPanel({ children, height }: Props) {
       padding={{ xs: 1.5, md: 3 }}
       border={1}
       borderColor="divider"
-      borderRadius={3}
+      borderRadius="14px"
       sx={{ backgroundColor: "background.paper" }}
       style={{ maxWidth: 480, height }}
     >

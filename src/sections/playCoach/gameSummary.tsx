@@ -66,7 +66,7 @@ export default function GameSummary({ coach }: Props) {
 }
 
 const Tile = ({ value, label }: { value: string | number; label: string }) => (
-  <Box bgcolor="action.hover" borderRadius={2} px={1.5} py={1.25}>
+  <Box bgcolor="action.hover" borderRadius={1} px={1.5} py={1.25}>
     <Typography fontSize="1.15rem" fontWeight={600} noWrap>
       {value}
     </Typography>
