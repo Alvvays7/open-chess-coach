@@ -30,7 +30,7 @@ import {
 import { useChessActions } from "@/hooks/useChessActions";
 import { useEffect, useState } from "react";
 import { isEngineSupported } from "@/lib/engine/shared";
-import { Stockfish16_1 } from "@/lib/engine/stockfish16_1";
+import { Stockfish18 } from "@/lib/engine/stockfish18";
 import { DEFAULT_ENGINE, ENGINE_LABELS, STRONGEST_ENGINE } from "@/constants";
 import { getGameFromPgn } from "@/lib/chess";
 import { Chess } from "chess.js";
@@ -112,8 +112,8 @@ export default function GameSettingsDialog({ open, onClose }: Props) {
 
   useEffect(() => {
     if (!isEngineSupported(engineName)) {
-      if (Stockfish16_1.isSupported()) {
-        setEngineName(EngineName.Stockfish16_1Lite);
+      if (Stockfish18.isSupported()) {
+        setEngineName(EngineName.Stockfish18Lite);
       } else {
         setEngineName(EngineName.Stockfish11);
       }
