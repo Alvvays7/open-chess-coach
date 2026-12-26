@@ -1,8 +1,15 @@
 // A hint in three steps while you play the coach: an idea to look for, then
 // the piece, then the move. It only says what's true of the engine's best move.
 import { Chess } from "chess.js";
-import { forkTargets, moverMate, PIECE_NAME, playUci } from "@/lib/commentary";
-import { castles, newlyAttacked, newlySafe } from "@/lib/coachVoice";
+import {
+  castles,
+  forkTargets,
+  newlyAttacked,
+  newlySafe,
+  PIECE_NAME,
+  playUci,
+} from "@/lib/boardFacts";
+import { moverMate } from "@/lib/commentary";
 import { danger } from "@/lib/humanMoves";
 import { LineEval } from "@/types/eval";
 

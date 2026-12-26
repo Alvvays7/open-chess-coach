@@ -1,10 +1,31 @@
 // Instant, free coach commentary for every move. Built only from the engine's
 // evaluation and the board, so it needs no AI key and never invents tactics.
-import { Chess, Move, PieceSymbol, Square } from "chess.js";
-import { LineEval } from "@/types/eval";
+import { Chess, Move, Square } from "chess.js";
+import { LineEval, PositionEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { getLineWinPercentage } from "@/lib/engine/helpers/winPercentage";
 import { getLineEvalLabel, uciMoveParams } from "@/lib/chess";
+import {
+  cap,
+  castles,
+  forkTargets,
+  materialOf,
+  newlyAttacked,
+  PIECE_NAME,
+  playUci,
+  toDo,
+  VALUE,
+} from "@/lib/boardFacts";
+import {
+  GameNotes,
+  newNotes,
+  NOD,
+  point,
+  allowed,
+  Say,
+  sayer,
+  whatItDid,
+} from "@/lib/reviewVoice";
 
 export type CoachMood =
   | "excited"
@@ -29,12 +50,12 @@ export interface CommentaryInput {
   classification?: MoveClassification;
   linesBefore: LineEval[]; // engine lines before the move, best first
   lineAfter?: LineEval; // engine's main line after the move
-  opening?: string;
+  newOpening?: string; // the opening's name, when this move is the first in it
   isStudent: boolean; // speak as "you" or by color
   // The game ended with this move in a draw by rule (third repetition or the
   // 50-move rule). The position alone doesn't show it.
   drawRule?: "repetition" | "fifty";
-  // "advanced" (2000+): shorter, with the evaluation and the engine's line.
+  // "advanced" (2000+): with the evaluation and the engine's line.
   level?: "club" | "advanced";
   // The same player's previous move, when it was a mistake or a blunder, as
   // "16... Nxc4": the move that may have caused the trouble here.
@@ -42,24 +63,8 @@ export interface CommentaryInput {
   // The coach is the opponent in this game, so he says "I" and "my", and
   // leaves out the grade and the engine's line (Play the coach).
   coachPlays?: boolean;
+  notes?: GameNotes; // what happened and was said earlier in this game
 }
-
-export const PIECE_NAME: Record<PieceSymbol, string> = {
-  p: "pawn",
-  n: "knight",
-  b: "bishop",
-  r: "rook",
-  q: "queen",
-  k: "king",
-};
-const VALUE: Record<PieceSymbol, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 100,
-};
 
 export const MOOD_BY_CLASS: Record<MoveClassification, CoachMood> = {
   [MoveClassification.Splendid]: "excited",
@@ -80,49 +85,6 @@ export const ERROR_CLASSES = [
   MoveClassification.Blunder,
 ];
 
-export const playUci = (fen: string, uci?: string): Move | undefined => {
-  if (!uci) return undefined;
-  try {
-    return new Chess(fen).move(uciMoveParams(uci));
-  } catch {
-    return undefined;
-  }
-};
-
-// Pieces worth more than the attacker (or the king) that the piece on `square`
-// attacks right after it moves: two or more is a fork.
-export const forkTargets = (
-  fenAfter: string,
-  square: Square
-): PieceSymbol[] => {
-  try {
-    const parts = fenAfter.split(" ");
-    parts[1] = parts[1] === "w" ? "b" : "w"; // let the mover "move again"
-    parts[3] = "-";
-    const c = new Chess(parts.join(" "), { skipValidation: true });
-    const attacker = c.get(square);
-    if (!attacker) return [];
-    const targets = c
-      .moves({ square, verbose: true })
-      .filter((m) => m.captured)
-      .map((m) => m.captured as PieceSymbol);
-    // the king can't be "captured" by chess.js, so check for it separately
-    const kingSq = c
-      .board()
-      .flat()
-      .find((p) => p && p.type === "k" && p.color !== attacker.color)?.square;
-    if (kingSq && c.attackers(kingSq, attacker.color).includes(square)) {
-      targets.push("k");
-    }
-    const worth = targets.filter(
-      (t) => t === "k" || VALUE[t] > VALUE[attacker.type]
-    );
-    return Array.from(new Set(worth));
-  } catch {
-    return [];
-  }
-};
-
 // Mover's point of view: positive = good for the side that just moved.
 const moverWin = (line: LineEval | undefined, color: "w" | "b") => {
   if (!line) return 50;
@@ -138,17 +100,6 @@ export const moverMate = (line: LineEval | undefined, color: "w" | "b") => {
   return color === "w" ? line.mate : -line.mate;
 };
 
-// Same move → same phrase, but varied across the game so it doesn't feel canned.
-// Material for `color` minus the other side's, in pawns (kings left out).
-const materialOf = (fen: string, color: "w" | "b") => {
-  let sum = 0;
-  for (const row of new Chess(fen).board())
-    for (const sq of row)
-      if (sq && sq.type !== "k")
-        sum += sq.color === color ? VALUE[sq.type] : -VALUE[sq.type];
-  return sum;
-};
-
 // Plays an engine line from `fen` and returns what it does to `color`'s
 // material once the captures are over: the line is cut after the last
 // capture or check, at most `max` plies, so a trade half-done doesn't count.
@@ -157,11 +108,11 @@ const playLine = (
   pv: string[] | undefined,
   color: "w" | "b",
   max = 8
-): { sans: string[]; gain: number } | undefined => {
+): { moves: Move[]; gain: number } | undefined => {
   if (!pv?.length) return undefined;
   const start = materialOf(fen, color);
   const game = new Chess(fen);
-  const sans: string[] = [];
+  const moves: Move[] = [];
   let quiet = start;
   let quietAt = 0;
   for (const uci of pv.slice(0, max)) {
@@ -171,14 +122,14 @@ const playLine = (
     } catch {
       break;
     }
-    sans.push(mv.san);
+    moves.push(mv);
     if (mv.captured || mv.promotion || mv.san.includes("+")) continue;
     // a quiet move: the position is settled here
     quiet = materialOf(game.fen(), color);
-    quietAt = sans.length;
+    quietAt = moves.length;
   }
   if (!quietAt) return undefined; // the line never settled
-  return { sans: sans.slice(0, quietAt), gain: quiet - start };
+  return { moves: moves.slice(0, quietAt), gain: quiet - start };
 };
 
 // Could the reply's capture already have been made before the move? Then the
@@ -217,34 +168,58 @@ const materialName = (n: number) =>
 const reasonFromLines = (
   m: CommentaryInput,
   played: Move,
-  best: LineEval | undefined,
-  bestSan: string | undefined,
+  better: Move | undefined,
   S: string,
-  you: boolean
+  P: string,
+  O: string,
+  say: Say
 ): string | undefined => {
+  const you = m.isStudent;
   const color = played.color;
-  const bestLine = playLine(m.fenBefore, best?.pv, color);
+  const bestLine = playLine(m.fenBefore, m.linesBefore[0]?.pv, color);
   const playedLine = playLine(
     m.fenBefore,
     m.lineAfter?.pv ? [m.uci, ...m.lineAfter.pv] : undefined,
     color
   );
-  if (!bestSan || !bestLine || !playedLine) return undefined;
+  if (!better || !bestLine || !playedLine) return undefined;
   if (bestLine.gain - playedLine.gain < 1) return undefined;
   if (bestLine.gain >= 1 && playedLine.gain <= 0) {
     const won = materialName(bestLine.gain);
     return you
-      ? `${bestSan} would have won ${won}.`
-      : `${S} could have won ${won} with ${bestSan}.`;
+      ? say([
+          `You could have won ${won} here. The first step: ${toDo(better)}.`,
+          `It was better to ${toDo(better)}. That wins ${won}.`,
+        ])
+      : say([
+          `${S} could have won ${won} here.`,
+          `${S} missed ${won} there.`,
+          `${S} could have had ${won} there. Lucky you.`,
+        ]);
   }
-  if (playedLine.gain <= -1 && bestLine.gain >= playedLine.gain + 1) {
-    const replies = playedLine.sans.slice(1, 5).join(" ");
+  if (playedLine.gain <= -1) {
     const loss = materialName(-playedLine.gain);
     if (m.coachPlays)
-      return `That loses ${loss} in a few moves. ${bestSan} was safer.`;
+      return `That loses ${loss} in a few moves. It was safer to ${toDo(better)}.`;
+    // One capture and nothing back: he can point at what falls.
+    const captures = playedLine.moves.filter((mv) => mv.captured);
+    const falls = captures.length === 1 ? captures[0] : undefined;
+    const there = falls && new Chess(played.after).get(falls.to);
+    if (falls && there && there.color === color) {
+      const what = `${P} ${PIECE_NAME[there.type]} on ${falls.to}`;
+      const lost =
+        playedLine.moves[1] === falls
+          ? `${cap(O)} can take ${what} now.`
+          : `${cap(what)} is going to fall in a few moves.`;
+      return you ? `${lost} It was safer to ${toDo(better)}.` : lost;
+    }
     return you
-      ? `This loses ${loss} after ${replies}. ${bestSan} was safer.`
-      : `This loses ${S} ${loss} after ${replies}.`;
+      ? `This ends up costing you ${loss}. It was safer to ${toDo(better)}.`
+      : say([
+          `This ends up costing ${S} ${loss}.`,
+          `${S} is going to lose ${loss} over this.`,
+          `That's not free: ${S} loses ${loss} in the end.`,
+        ]);
   }
   return undefined;
 };
@@ -269,54 +244,57 @@ const queensOff = (fen: string, pv: string[] | undefined, plies: number) => {
 };
 
 const reasonFromIdeas = (
-  fenBefore: string,
+  m: CommentaryInput,
   played: Move,
-  bestMove: Move | undefined,
-  bestPv: string[] | undefined,
-  afterPv: string[] | undefined,
-  you: boolean
+  better: Move,
+  P: string,
+  say: Say
 ): string | undefined => {
-  if (!bestMove) return undefined;
-  const moveNo = Number(fenBefore.split(" ")[5]) || 1;
-  const P = you ? "your" : played.color === "w" ? "White's" : "Black's";
+  const { color } = played;
+  const before = new Chess(m.fenBefore);
+  const moveNo = Number(m.fenBefore.split(" ")[5]) || 1;
   // Trading queens while your king is still in the middle.
-  const homeKing = played.color === "w" ? "e1" : "e8";
-  const kingHome = new Chess(fenBefore).get(homeKing as Square);
+  const home = before.get(color === "w" ? "e1" : "e8");
+  const kingHome = home?.type === "k" && home.color === color;
   if (
-    kingHome?.type === "k" &&
-    kingHome.color === played.color &&
-    queensOff(fenBefore, bestPv, 3) &&
-    !queensOff(fenBefore, [played.lan, ...(afterPv ?? [])], 3)
+    kingHome &&
+    queensOff(m.fenBefore, m.linesBefore[0]?.pv, 3) &&
+    !queensOff(m.fenBefore, [played.lan, ...(m.lineAfter?.pv ?? [])], 3)
   )
-    return `${bestMove.san} trades queens and takes the heat off ${P} king.`;
-  if (bestMove.isKingsideCastle() || bestMove.isQueensideCastle())
-    return `Castling with ${bestMove.san} would have tucked ${P} king away.`;
+    return say(
+      [
+        `Trading queens was a good idea here, with ${P} king still in the middle.`,
+      ],
+      1
+    );
+  if (castles(better))
+    return say(
+      [
+        `It was time to castle: ${P} king is still in the middle.`,
+        `Castling was still the thing to do. ${cap(P)} king needs a home.`,
+        `${cap(P)} king would like to castle first.`,
+      ],
+      1
+    );
   if (
     played.piece === "k" &&
-    !played.isKingsideCastle() &&
-    !played.isQueensideCastle() &&
+    !castles(played) &&
     moveNo <= 20 &&
-    new Chess(fenBefore).getCastlingRights(played.color).k
+    before.getCastlingRights(color).k
   )
-    return `Moving the king gives up castling. ${bestMove.san} was better.`;
-  const backRank = played.color === "w" ? "1" : "8";
-  if (
-    moveNo <= 12 &&
-    (bestMove.piece === "n" || bestMove.piece === "b") &&
-    bestMove.from.endsWith(backRank) &&
-    !(
-      (played.piece === "n" || played.piece === "b") &&
-      played.from.endsWith(backRank)
-    )
-  )
-    return `${bestMove.san} develops a piece, which matters more in the opening.`;
+    return `Now ${P} king can't castle anymore. It was better to ${toDo(better)}.`;
+  const backRank = color === "w" ? "1" : "8";
+  const fromHome = (mv: Move) =>
+    "nb".includes(mv.piece) && mv.from.endsWith(backRank);
+  if (moveNo <= 12 && fromHome(better) && !fromHome(played))
+    return say(
+      [
+        `${cap(P)} ${PIECE_NAME[better.piece]} on ${better.from} is still at home. It could have come to ${better.to}.`,
+        `First get everyone into the game: the ${PIECE_NAME[better.piece]} on ${better.from} could go to ${better.to}.`,
+      ],
+      1
+    );
   return undefined;
-};
-
-const pick = (options: string[], seed: string) => {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  return options[Math.abs(h) % options.length];
 };
 
 const list = (items: string[]) =>
@@ -363,21 +341,24 @@ export const getCommentary = (m: CommentaryInput): Commentary | undefined => {
 };
 
 const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
-  const adv = m.level === "advanced";
   const played = playUci(m.fenBefore, m.uci);
   if (!played) return undefined;
 
   const color = played.color;
   const you = m.isStudent;
-  const S = you ? "You" : color === "w" ? "White" : "Black"; // subject
-  const P = you ? "your" : color === "w" ? "White's" : "Black's"; // possessive
-  const opp = color === "w" ? "Black" : "White";
-  // The other side, as a sentence subject: the student is "you".
-  const other = you ? opp : "you";
-  const Other = you ? opp : "You";
   const coachPlays = you && !!m.coachPlays;
-  const seed = m.fenBefore + m.uci;
+  const Mover = color === "w" ? "White" : "Black";
+  const Rival = color === "w" ? "Black" : "White";
+  const S = you ? "You" : Mover; // the side that moved
+  const P = you ? "your" : `${Mover}'s`;
+  const O = coachPlays ? "I" : you ? Rival : "you"; // the other side
   const cls = m.classification;
+  const notes = m.notes ?? newNotes();
+  const ply =
+    notes.moves.length ||
+    Number(m.fenBefore.split(" ")[5]) * 2 - (color === "w" ? 1 : 0);
+  const say = sayer(notes, ply);
+  const explain = sayer(notes, ply, true); // for what can't be left out
   // The coach is on the student's side: an opponent's blunder is good news.
   const mood: CoachMood = !cls
     ? "neutral"
@@ -391,368 +372,553 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
             ? "thinking"
             : "neutral";
 
-  const after = new Chess(played.after);
-  if (after.isCheckmate() && !you) {
-    return {
-      mood: "worried",
-      text: `Checkmate. ${S} wins this one. Let's see where it went wrong.`,
-    };
-  }
-  if (after.isCheckmate()) {
-    return {
-      mood: "excited",
-      meme: "cool",
-      text: pick(
-        [
-          "Checkmate! What a finish.",
-          "Checkmate! Game over.",
-          "And that's checkmate!",
-        ],
-        seed
-      ),
-    };
-  }
-
-  if (cls === MoveClassification.Opening) {
-    return {
-      mood,
-      text: m.opening
-        ? `Standard theory. This is the ${m.opening}.`
-        : pick(
-            [
-              "A solid book move.",
-              "Standard opening theory.",
-              "A known opening move.",
-            ],
-            seed
-          ),
-    };
-  }
-  if (cls === MoveClassification.Forced) {
-    return { mood, text: "The only legal move here." };
-  }
-
   const best = m.linesBefore[0];
   const bestMove = playUci(m.fenBefore, best?.pv[0]);
-  const playedBest = best?.pv[0] === m.uci;
-  const bestSan = bestMove?.san;
-
   const mateAfter = moverMate(m.lineAfter, color);
   const mateBefore = moverMate(best, color);
   const winBefore = moverWin(best, color);
   const winAfter = moverWin(m.lineAfter, color);
+  const forStudent = (win: number) => (you ? win : 100 - win);
+  const lowest = notes.lowest;
+  if (best) notes.lowest = Math.min(lowest, forStudent(winBefore));
 
-  const fork = forkTargets(played.after, played.to as Square);
-  const reply = playUci(played.after, m.lineAfter?.pv[0]);
+  // --- the game ends ----------------------------------------------------------
+  const after = new Chess(played.after);
+  if (after.isCheckmate())
+    return you
+      ? {
+          mood: "excited",
+          meme: "cool",
+          text:
+            lowest <= 20
+              ? "Checkmate! And you were losing earlier. What a comeback."
+              : `Checkmate! Your ${PIECE_NAME[played.piece]} finishes it.`,
+        }
+      : {
+          mood: "worried",
+          text: "That's checkmate. It happens to all of us. Let's go back and find where it turned.",
+        };
 
-  // --- the game ends in a draw ------------------------------------------------
-  if (after.isStalemate()) {
-    const noMoves = coachPlays
+  const drawn = after.isStalemate()
+    ? coachPlays
       ? "Stalemate! I have no legal moves and I'm not in check, so the game is a draw."
-      : `Stalemate! ${Other} ${you ? "has" : "have"} no legal moves and ${you ? "isn't" : "aren't"} in check, so the game is a draw.`;
-    if (winBefore >= 65) {
+      : `Stalemate! ${cap(O)} ${you ? "has" : "have"} no legal moves and ${you ? "isn't" : "aren't"} in check, so the game is a draw.`
+    : m.drawRule === "repetition"
+      ? "That's the same position for the third time, so the game is a draw by repetition."
+      : m.drawRule === "fifty"
+        ? "Fifty moves in a row without a capture or a pawn move, so the game is a draw."
+        : undefined;
+  if (drawn) {
+    if (winBefore >= 65)
       return {
         mood: you ? "worried" : "happy",
-        text: `${noMoves} ${you ? "You were" : `${S} was`} winning here${
-          bestSan ? `: ${bestSan} would have kept the win` : ""
-        }${mateBefore && mateBefore > 0 ? `, with checkmate in ${mateBefore}` : ""}.`,
+        text: `${drawn} ${you ? "You were" : `${S} was`} ${after.isStalemate() ? "winning" : "better"} here.${
+          bestMove
+            ? ` The way to keep ${mateBefore && mateBefore > 0 ? `the checkmate in ${mateBefore}` : "it that way"} was to ${toDo(bestMove)}.`
+            : ""
+        }`,
       };
-    }
-    if (winBefore <= 35) {
+    if (winBefore <= 35)
       return {
         mood: you ? "excited" : "worried",
-        text: `${noMoves} ${you ? "A great save from a lost position." : `${S} escapes with a draw.`}`,
+        text: `${drawn} ${you ? "You were losing, so that's a great save." : `${S} was losing, and gets away with it.`}`,
       };
-    }
-    return { mood: "neutral", text: noMoves };
+    return { mood: "neutral", text: drawn };
   }
-  if (m.drawRule) {
-    const why =
-      m.drawRule === "repetition"
-        ? "That's the same position for the third time, so the game is a draw by repetition."
-        : "Fifty moves in a row without a capture or a pawn move, so the game is a draw.";
-    if (winBefore >= 65) {
-      return {
-        mood: you ? "worried" : "happy",
-        text: `${why} ${you ? "You were" : `${S} was`} better here${
-          bestSan ? `: ${bestSan} would have kept playing for the win` : ""
-        }.`,
-      };
-    }
-    if (winBefore <= 35) {
-      return {
-        mood: you ? "excited" : "worried",
-        text: `${why} ${you ? "A good escape from a worse position." : `${S} escapes with a draw.`}`,
-      };
-    }
-    return { mood: "neutral", text: why };
-  }
-  if (after.isInsufficientMaterial()) {
+  if (after.isInsufficientMaterial())
     return {
       mood: "neutral",
       text: "Neither side has enough pieces left to checkmate, so the game is a draw.",
     };
-  }
 
-  // --- good moves -----------------------------------------------------------
+  const reply = playUci(played.after, m.lineAfter?.pv[0]);
+  const next = reply && playUci(reply.after, m.lineAfter?.pv[1]);
+
+  // --- good moves -------------------------------------------------------------
   if (!cls || !ERROR_CLASSES.includes(cls)) {
-    const parts: string[] = [];
-    if (cls === MoveClassification.Splendid) {
+    const splendid = cls === MoveClassification.Splendid;
+    const facts = {
+      move: played,
+      yours: you,
+      reply,
+      next,
+      gain:
+        playLine(m.fenBefore, [m.uci, ...(m.lineAfter?.pv ?? [])], color)
+          ?.gain ?? 0,
+      mateIn: mateAfter && mateAfter > 0 ? mateAfter : undefined,
+      nearlyOver: !!mateAfter && Math.abs(mateAfter) <= 3,
+      win: forStudent(winAfter),
+      opening: m.newOpening,
+    };
+    const parts: (string | undefined)[] = [];
+    if (splendid) {
+      notes.offered = { ply, square: played.to };
+      const given =
+        reply?.captured && VALUE[reply.captured] >= 3
+          ? `the ${PIECE_NAME[reply.captured]}`
+          : "material";
       parts.push(
         you
-          ? pick(["Brilliant!", "Wow, brilliant!", "A brilliant idea!"], seed)
-          : `A brilliant move by ${S}!`
-      );
-      parts.push(
-        played.captured && VALUE[played.captured] >= VALUE[played.piece]
-          ? "It looks risky, but it works."
-          : `${S === "You" ? "You give" : `${S} gives`} up material, and it pays off.`
-      );
-    } else if (cls === MoveClassification.Perfect) {
-      parts.push(
-        you
-          ? pick(
-              [
-                "You found it! Every other move gives something away.",
-                "Great find. Nothing else works here.",
-              ],
-              seed
-            )
-          : `${S} found the only good move here.`
-      );
-    } else if (cls === MoveClassification.Best) {
-      parts.push(
-        you
-          ? pick(
-              ["Spot on.", "Exactly right.", "That's what I'd play too."],
-              seed
-            )
-          : pick(
-              [
-                `${S} finds the best move.`,
-                `A strong reply by ${S}.`,
-                `${S} plays it well.`,
-              ],
-              seed
-            )
-      );
-    } else if (cls === MoveClassification.Excellent) {
-      parts.push(
-        you
-          ? pick(["Very strong.", "Nicely played.", "Great choice."], seed)
-          : pick([`A good move by ${S}.`, `Solid play by ${S}.`], seed)
-      );
-    } else if (cls === MoveClassification.Okay) {
-      parts.push(
-        bestSan && !playedBest
-          ? `A fine move${you ? "" : ` by ${S}`}, though ${bestSan} was a bit better.`
-          : `A fine move${you ? "" : ` by ${S}`}.`
+          ? say([
+              `Wow. You offer ${given}, and it works!`,
+              `You let ${given} go on purpose. That takes courage, and it's right.`,
+            ])
+          : say([`Ouch, that's clever. ${S} offers ${given}, and it works.`])
       );
     }
-
-    if (mateAfter && mateAfter > 0) {
+    if (
+      you &&
+      mateBefore === 1 &&
+      bestMove &&
+      facts.win >= 90 &&
+      !played.san.includes("#")
+    )
       parts.push(
-        mateAfter === 1
-          ? "Checkmate is coming next move."
-          : `There's a forced checkmate in ${mateAfter} now.`
+        say(
+          [
+            `There was a checkmate right here: ${toDo(bestMove)}. No harm done, you're still winning.`,
+          ],
+          1
+        )
       );
-    } else if (fork.length >= 2) {
-      parts.push(`It forks the ${list(fork.map((p) => PIECE_NAME[p]))}.`);
-    } else if (
-      played.captured &&
-      VALUE[played.captured] >= 3 &&
-      cls !== MoveClassification.Okay
-    ) {
+    if (!parts.some(Boolean) || (splendid && !played.captured))
+      parts.push(whatItDid(facts, notes, say));
+    if (cls === MoveClassification.Perfect)
       parts.push(
-        reply?.to === played.to
-          ? `Trading on ${played.to} is the right call.`
-          : `Taking the ${PIECE_NAME[played.captured]} on ${played.to} is right.`
+        you
+          ? say(
+              [
+                "Good that you saw it: everything else gave something away.",
+                "Any other move would have cost you.",
+                "Not easy to find, and you needed it.",
+              ],
+              1
+            )
+          : say([`${S} really had to find that.`], 1)
       );
-    } else if (
-      !adv &&
-      (played.isKingsideCastle() || played.isQueensideCastle())
-    ) {
-      parts.push("Castling tucks the king away safely.");
-    } else if (!adv && after.inCheck() && winAfter >= 60) {
-      // Only when there's pressure to keep: not in a level position.
-      parts.push("Check, and it keeps the pressure on.");
+    if (cls === MoveClassification.Forced && !parts.some(Boolean))
+      parts.push(
+        say([`${S} had no other legal move.`], 1) ?? say(["No choice there."])
+      );
+    if (
+      cls === MoveClassification.Okay &&
+      bestMove &&
+      best.pv[0] !== m.uci &&
+      !parts.some(Boolean)
+    )
+      parts.push(
+        you
+          ? say(
+              [
+                `That works. I was thinking you'd ${toDo(bestMove)}.`,
+                `Fine by me, though I'd maybe ${toDo(bestMove)}.`,
+                `You could also ${toDo(bestMove)}, but this is okay.`,
+              ],
+              1
+            )
+          : undefined
+      );
+    // Nothing to tell: a word now and then, and otherwise he lets you play.
+    if (!parts.some(Boolean) && ply - (notes.nodded ?? -99) >= 12) {
+      parts.push(say(NOD[you ? "yours" : "theirs"], 3));
+      notes.nodded = ply;
     }
     return {
       mood,
-      meme:
-        you && cls === MoveClassification.Splendid ? "mindblown" : undefined,
-      text: parts.join(" "),
+      meme: you && splendid ? "mindblown" : undefined,
+      text: parts.filter(Boolean).join(" "),
     };
   }
 
-  // --- errors ---------------------------------------------------------------
-  const lead = !you
-    ? cls === MoveClassification.Blunder
-      ? pick([`${S} blundered!`, `A blunder by ${S}!`], seed)
-      : cls === MoveClassification.Mistake
-        ? pick([`${S} made a mistake.`, `A mistake by ${S}.`], seed)
-        : `A small inaccuracy by ${S}.`
-    : coachPlays
-      ? cls === MoveClassification.Blunder
-        ? pick(["Ouch.", "Oh no.", "Oops."], seed)
-        : cls === MoveClassification.Mistake
-          ? pick(["Hmm.", "Not quite."], seed)
-          : ""
-      : adv
-        ? cls === MoveClassification.Blunder
-          ? "A blunder."
-          : cls === MoveClassification.Mistake
-            ? "A mistake."
-            : "An inaccuracy."
-        : cls === MoveClassification.Blunder
-          ? pick(
-              [
-                "Ouch, that's a blunder.",
-                "Oh no, a blunder.",
-                "That's a blunder.",
-              ],
-              seed
-            )
-          : cls === MoveClassification.Mistake
-            ? pick(
-                [
-                  "That's a mistake.",
-                  "Hmm, a mistake.",
-                  "Not the best, that's a mistake.",
-                ],
-                seed
-              )
-            : pick(
-                [
-                  "A small inaccuracy.",
-                  "Slightly inaccurate.",
-                  "An inaccuracy.",
-                ],
-                seed
-              );
-
-  let why: string | undefined;
-
-  if (mateAfter && mateAfter < 0) {
-    why = `${winBefore < 15 ? "It was already lost, but this" : "This"} lets ${coachPlays ? "me" : other} force checkmate${
-      Math.abs(mateAfter) > 1 ? ` in ${Math.abs(mateAfter)}` : ""
-    }.`;
-  } else if (mateBefore && mateBefore > 0 && !(mateAfter && mateAfter > 0)) {
-    why = `${S} missed a checkmate in ${mateBefore}, starting with ${bestSan}.`;
-  } else if (
-    reply?.captured &&
-    VALUE[reply.captured] >= 3 &&
-    // a recapture after an even trade isn't a hanging piece
-    !(played.captured && VALUE[played.captured] >= VALUE[reply.captured])
-  ) {
-    const lost = PIECE_NAME[reply.captured];
-    const already =
-      reply.to !== played.to && wasAlreadyHanging(m.fenBefore, reply);
-    // Even the engine's best move loses material: there was no full rescue,
-    // so this move only made a bad situation a little worse.
-    const bestGain = already
-      ? playLine(m.fenBefore, best?.pv, color)?.gain
-      : undefined;
-    const noRescue =
-      bestGain !== undefined &&
-      bestGain < 0 &&
-      -bestGain < VALUE[reply.captured] &&
-      !!bestSan &&
-      !playedBest;
-    const taker = `my ${PIECE_NAME[reply.piece]}`;
-    why =
-      coachPlays && reply.to === played.to
-        ? `I can just take your ${lost} with ${taker}.`
-        : reply.to === played.to
-          ? `The ${lost} on ${reply.to} can just be taken with ${reply.san}.`
-          : coachPlays
-            ? already
-              ? `Your ${lost} on ${reply.to} is still in danger. I can take it with ${taker}.`
-              : `That leaves your ${lost} on ${reply.to} open. I can take it with ${taker}.`
-            : already
-              ? `It doesn't save ${P} ${lost} on ${reply.to}, which is still hanging: ${other} can play ${reply.san}.${
-                  noRescue
-                    ? ` There was no way to save everything here: even ${bestSan} loses ${materialName(-bestGain)}, but less than this.${
-                        m.earlierError
-                          ? ` The real mistake came a move earlier, with ${m.earlierError}.`
-                          : ""
-                      }`
-                    : ""
-                }`
-              : `It leaves ${P} ${lost} on ${reply.to} hanging. ${Other} can play ${reply.san}.`;
-  } else if (reply) {
-    const replyFork = forkTargets(reply.after, reply.to as Square);
-    if (replyFork.length >= 2) {
-      why = `It allows ${reply.san}, forking the ${list(replyFork.map((p) => PIECE_NAME[p]))}.`;
-    }
-  }
-
-  if (!why && bestMove) {
-    const bestFork = forkTargets(bestMove.after, bestMove.to as Square);
-    // Only "won" if the line really ends up ahead: Nxd4 exd4 is just a trade.
-    const bestGain = playLine(m.fenBefore, best?.pv, color)?.gain ?? 0;
-    if (
-      bestMove.captured &&
-      VALUE[bestMove.captured] >= 3 &&
-      bestGain >= VALUE[bestMove.captured]
-    ) {
-      why = `${S} could have won the ${PIECE_NAME[bestMove.captured]} with ${bestSan}.`;
-    } else if (bestFork.length >= 2) {
-      why = `${bestSan} was a fork of the ${list(bestFork.map((p) => PIECE_NAME[p]))}.`;
-    }
-  }
-
-  if (!why) why = reasonFromLines(m, played, best, bestSan, S, you);
-  if (!why)
-    why = reasonFromIdeas(
-      m.fenBefore,
-      played,
-      bestMove,
-      best?.pv,
-      m.lineAfter?.pv,
-      you
-    );
-
-  if (!why) {
-    if (winBefore > 65 && winAfter < 55) {
-      why = `This lets the advantage slip. ${bestSan} would have kept it.`;
-    } else if (winBefore > 40 && winAfter < 25) {
-      why = `Now ${coachPlays ? "I'm" : you ? `${opp} is` : "you are"} clearly better. ${bestSan} was the move.`;
-    } else if (bestSan) {
-      why =
-        cls === MoveClassification.Inaccuracy
-          ? coachPlays
-            ? [
-                `I'd have liked ${bestSan} more.`,
-                `${bestSan} was a bit better.`,
-                `Not bad, but ${bestSan} was stronger.`,
-              ][Number(m.fenBefore.split(" ")[5]) % 3]
-            : `${bestSan} was more accurate.`
-          : `${bestSan} was much better.`;
-    }
-  }
-
+  // --- errors -----------------------------------------------------------------
   const bigError =
     cls === MoveClassification.Mistake || cls === MoveClassification.Blunder;
-  if (!you) {
-    // Nothing to punish once the game is over (no reply line).
-    const canPunish = bigError && !!m.lineAfter?.pv.length;
-    const text = [lead, why, canPunish ? "Your chance: can you punish it?" : ""]
-      .filter(Boolean)
-      .join(" ");
-    return { mood, text };
+  // Nothing to use once the game is over (no reply line).
+  const yourChance = !you && bigError && !!m.lineAfter?.pv.length;
+  const better = bestMove && best.pv[0] !== m.uci ? bestMove : undefined;
+  const bestGain = playLine(m.fenBefore, best?.pv, color)?.gain ?? 0;
+  const already =
+    !!reply?.captured &&
+    reply.to !== played.to &&
+    wasAlreadyHanging(m.fenBefore, reply);
+  const line = playLine(
+    m.fenBefore,
+    [m.uci, ...(m.lineAfter?.pv ?? [])],
+    color
+  );
+  const hangs =
+    !!reply?.captured &&
+    VALUE[reply.captured] >= 3 &&
+    // a trade isn't a hanging piece: it has to cost something in the end
+    !(played.captured && VALUE[played.captured] >= VALUE[reply.captured]) &&
+    !(line && line.moves.length > 1 && line.gain > -2);
+
+  let why: string | undefined;
+  let extra: string | undefined; // one more thought, when there's a good one
+
+  if (mateAfter && mateAfter < 0) {
+    const n = -mateAfter;
+    const me = coachPlays ? "me" : O;
+    why =
+      winBefore < 15
+        ? `${you ? "This was a lost game already" : `${S} was losing anyway`}, but now ${me} can force checkmate${n > 1 ? ` in ${n}` : ""}.`
+        : coachPlays || !reply
+          ? `This lets ${me} force checkmate${n > 1 ? ` in ${n}` : ""}.`
+          : yourChance
+            ? n > 1
+              ? `Now you can force checkmate, in ${n} moves.`
+              : "Now there's a checkmate for you, right away."
+            : n > 1
+              ? `Now ${O} can force checkmate in ${n}. The first step is to ${toDo(reply)}.`
+              : `Now ${O} can ${toDo(reply)}, and that's checkmate.`;
+  } else if (
+    mateBefore &&
+    mateBefore > 0 &&
+    !(mateAfter && mateAfter > 0) &&
+    bestMove
+  ) {
+    why = you
+      ? mateBefore === 1
+        ? `You could ${toDo(bestMove)} here, and that's checkmate.`
+        : `You had a checkmate in ${mateBefore} here. The first step was to ${toDo(bestMove)}.`
+      : `${S} had a checkmate${mateBefore > 1 ? ` in ${mateBefore}` : ""} and didn't see it.`;
+    if (!you) extra = say(["Lucky escape!", "You got away with one."], 1);
+  } else if (hangs && reply?.captured) {
+    const lost = PIECE_NAME[reply.captured];
+    const taker = `${coachPlays ? "my" : you ? "the" : "your"} ${PIECE_NAME[reply.piece]}`;
+    const can = `${cap(O)} can take it with ${taker}.`;
+    const hung = ++notes.hung[color];
+    if (yourChance)
+      why = explain([
+        already
+          ? `The ${lost} on ${reply.to} was in danger, and it still is.`
+          : reply.to === played.to
+            ? `The ${lost} isn't safe on ${reply.to}.`
+            : `That leaves the ${lost} on ${reply.to} without enough protection.`,
+        already
+          ? `${S} forgot about the ${lost} on ${reply.to}.`
+          : `Look at the ${lost} on ${reply.to}. Is anyone looking after it?`,
+      ]);
+    else if (reply.to === played.to)
+      why = coachPlays
+        ? `I can just take your ${lost} with ${taker}.`
+        : explain([
+            `${cap(O)} can just take ${P} ${lost} with ${taker}.`,
+            `${cap(P)} ${lost} isn't safe on ${reply.to}: ${O} can take it with ${taker}.`,
+          ]);
+    else
+      why = already
+        ? `${cap(P)} ${lost} on ${reply.to} is still in danger. ${can}`
+        : `That leaves ${P} ${lost} on ${reply.to} open. ${can}`;
+    // Even the engine's best move loses material: there was no full rescue,
+    // so this move only made a bad situation a little worse.
+    if (
+      already &&
+      !coachPlays &&
+      better &&
+      bestGain < 0 &&
+      -bestGain < VALUE[reply.captured]
+    )
+      extra = `Nothing saves everything here. ${you ? `If you ${toDo(better)}, you still lose` : "Even the best move loses"} ${materialName(-bestGain)}, but that's less than this.${
+        m.earlierError
+          ? ` The real trouble started a move earlier, with ${m.earlierError}.`
+          : ""
+      }`;
+    else if (you && !coachPlays && hung > 1)
+      extra = say(
+        [
+          hung === 2
+            ? "That's the second time a piece was left open."
+            : `That's ${hung} times now that a piece was left open.`,
+          "Same story as before: check what can be taken before you move.",
+          "Before you let go of a piece, look at what your opponent can take.",
+        ],
+        1
+      );
+    notes.loose = { ply, square: reply.to };
+  } else if (reply) {
+    const fork = forkTargets(reply.after, reply.to);
+    if (fork.length >= 2) {
+      const both = list(fork.map((p) => PIECE_NAME[p]));
+      why = coachPlays
+        ? `It allows ${reply.san}, forking the ${both}.`
+        : yourChance
+          ? `Now there's a square for your ${PIECE_NAME[reply.piece]} where it attacks the ${both} together.`
+          : `Now ${O} can ${toDo(reply)} and attack your ${both} together.`;
+    }
   }
+
+  if (!why && better) {
+    const fork = forkTargets(better.after, better.to);
+    // "The pawn" is no help when both were pawns.
+    const other =
+      better.piece === played.piece
+        ? `${PIECE_NAME[better.piece]} on ${better.from}`
+        : PIECE_NAME[better.piece];
+    // The right idea with the wrong piece.
+    if (better.captured && played.captured && better.to === played.to)
+      why = you
+        ? explain([
+            `Right idea, but take with the ${other} next time.`,
+            `Taking there is right. I'd just use the ${other}.`,
+          ])
+        : `It was better for ${S} to take with the ${other}.`;
+    // Only "won" if the line really ends up ahead: Nxd4 exd4 is just a trade.
+    else if (
+      better.captured &&
+      VALUE[better.captured] >= 3 &&
+      bestGain >= VALUE[better.captured]
+    ) {
+      const prize = `${PIECE_NAME[better.captured]} on ${better.to}`;
+      why = you
+        ? say([
+            `You could have won the ${prize} with your ${PIECE_NAME[better.piece]}.`,
+            `There was a ${prize} waiting for you. Your ${PIECE_NAME[better.piece]} could take it.`,
+          ])
+        : `${S} could have won your ${prize}.`;
+      if (!you) extra = say(["You got away with one.", "Lucky escape!"], 1);
+    } else if (fork.length >= 2) {
+      const both = list(fork.map((p) => PIECE_NAME[p]));
+      why = you
+        ? `You could ${toDo(better)} here and attack the ${both} together.`
+        : `${S} could have attacked your ${both} together.`;
+    }
+  }
+
+  why ??= reasonFromLines(m, played, better, S, P, O, explain);
+  why ??= better && reasonFromIdeas(m, played, better, P, say);
+
+  if (!why && better) {
+    const other = toDo(better);
+    const answer = playUci(better.after, best.pv[1]);
+    const idea = point(
+      better,
+      you,
+      answer && playUci(answer.after, best.pv[2])
+    );
+    // The same idea only counts when the piece could stay there.
+    const same =
+      !!idea && reply?.to !== played.to && idea === point(played, you);
+    const because = same ? undefined : idea;
+    // What the other side can do now, and couldn't have after the better move.
+    const problem = allowed(reply, better, {
+      name: coachPlays ? "I" : O,
+      your: you ? P : "the",
+    });
+    // Your opponent's small slips need no lesson.
+    if (coachPlays && !bigError)
+      why = explain([
+        `Not bad, but I'd ${other}.`,
+        `I'd rather ${other} there.`,
+        `It was a bit better to ${other}.`,
+      ]);
+    else if (because)
+      why = explain(
+        you
+          ? [
+              `I'd ${other} instead: ${because}.`,
+              `It was a good moment to ${other}: ${because}.`,
+              `What about this idea: ${other}? ${cap(because)}.`,
+              `You had a stronger move here: ${other}. ${cap(because)}.`,
+            ]
+          : [
+              `I thought ${S} would ${other}: ${because}.`,
+              `It was better for ${S} to ${other}: ${because}.`,
+            ]
+      );
+    // When that's you, you get to find it yourself.
+    else if (problem && yourChance)
+      why = `${S} had something to stop here, and didn't.`;
+    else if (problem)
+      why = `Now ${problem}. ${you ? `I'd ${other} instead` : `It was better to ${other}`}.`;
+    else if (same && !/check/.test(idea))
+      why = you
+        ? `That's the right idea, but there was a better way to do it: ${other}.`
+        : `${S} had the right idea, but there was a better way to do it: ${other}.`;
+    // No reason that fits in a sentence: he says so instead of being vague.
+    else
+      why = explain(
+        you
+          ? [
+              ...(line && line.gain >= 0
+                ? [
+                    `Nothing gets lost right away, but the computer likes another move better: ${other}.`,
+                  ]
+                : []),
+              `I can't give you one simple reason here. The computer would ${other}.`,
+              bigError
+                ? `This one is hard to see: the computer would ${other}, and it says that's a lot better.`
+                : `A small thing: the computer would ${other}. Don't worry if you can't see why.`,
+            ]
+          : [
+              `The computer would ${other} here, but the reason is hard to see.`,
+              `Not ${S}'s best, though it's hard to see why. The computer would ${other}.`,
+            ]
+      );
+  }
+
+  // What it does to the game, or a word to the student.
+  if (!extra && !coachPlays) {
+    const from = forStudent(winBefore);
+    const to = forStudent(winAfter);
+    extra = !bigError
+      ? undefined
+      : you
+        ? from >= 75 && to >= 75
+          ? say(["You're still winning, so it's not a disaster."], 1)
+          : from >= 70 && to < 40
+            ? say([`You were winning, and now ${Rival} is better.`], 1)
+            : from >= 70 && to < 60
+              ? say(["You were winning, and now it's about even."], 1)
+              : from >= 40 && to <= 25
+                ? say([`Now ${Rival} has the better game.`], 1)
+                : undefined
+        : !yourChance
+          ? undefined
+          : from <= 25 && to >= 70
+            ? say(
+                ["What a turnaround: you were losing, and now you're winning!"],
+                1
+              )
+            : from <= 25 && to >= 40
+              ? say(["And just like that, you're back in the game."], 1)
+              : from < 60 && to >= 75
+                ? say(["This could be your moment."], 1)
+                : undefined;
+  }
+  if (!extra && yourChance)
+    extra = say(
+      [
+        "What would you play now?",
+        "Can you see how to use it?",
+        "Take a moment here. This is a chance.",
+        "Your chance!",
+      ],
+      1
+    );
+
   const missedWin =
     (!!mateBefore && mateBefore > 0 && !(mateAfter && mateAfter > 0)) ||
     (winBefore >= 70 && winAfter <= 50);
   const meme: CoachMeme | undefined =
-    bigError && missedWin
+    you && bigError && missedWin
       ? "headinhands"
-      : cls === MoveClassification.Blunder
+      : you && cls === MoveClassification.Blunder
         ? "facepalm"
         : undefined;
 
-  return { mood, meme, text: [lead, why].filter(Boolean).join(" ") };
+  const lead = coachPlays
+    ? cls === MoveClassification.Blunder
+      ? say(["Ouch.", "Oh no.", "Oops."])
+      : cls === MoveClassification.Mistake
+        ? say(["Hmm.", "Not quite."])
+        : undefined
+    : undefined;
+  if (why && !coachPlays)
+    why = withIntent(played, notes.moves.at(-2), you, why, say);
+  const text = [lead, why, extra].filter(Boolean).join(" ");
+  return { mood, meme, text: text || (coachPlays ? "" : "Not quite.") };
+};
+
+// Starts an explanation from what the move did or was trying to do, when
+// that's plain to see: "You're going after the rook on a8, but …". What it
+// took comes first; a threat is only worth a word when it took nothing.
+const withIntent = (
+  played: Move,
+  last: Move | undefined,
+  you: boolean,
+  why: string,
+  say: Say
+) => {
+  if (
+    /^(Look|Nothing|I |I'd|What|Right|Taking|Is |A small|That's |Not )|, but /.test(
+      why
+    )
+  )
+    return why;
+  const Mover = you ? "You" : played.color === "w" ? "White" : "Black";
+  const hit = newlyAttacked(played, played.color === "w" ? "b" : "w");
+  const taken = played.captured && PIECE_NAME[played.captured];
+  const back = !!last?.captured && last.to === played.to;
+  let options: string[] = [];
+  if (taken)
+    options = !you
+      ? [
+          `${Mover} takes ${back ? "back" : `your ${taken}`}, but`,
+          `${Mover} gets your ${taken}, but`,
+        ]
+      : back
+        ? ["It's natural to take back, but", "You take back, but"]
+        : taken !== "pawn"
+          ? [
+              `You take the ${taken}, but`,
+              `I see why you took the ${taken}, but`,
+            ]
+          : /could have won/.test(why)
+            ? []
+            : [
+                "That pawn was tempting, but",
+                "I get why you took the pawn, but",
+              ];
+  else if (hit)
+    options = you
+      ? [
+          `You're going after the ${PIECE_NAME[hit.type]} on ${hit.square}, but`,
+          `I see the attack on the ${PIECE_NAME[hit.type]}, but`,
+        ]
+      : [`${Mover} attacks your ${PIECE_NAME[hit.type]} on ${hit.square}, but`];
+  else if (you && played.san.includes("+"))
+    options = ["A check always looks good, but"];
+  const start = say(options, 1);
+  if (!start) return why;
+  // "Black takes back, but could have had a pawn there."
+  if (!you && why.startsWith(`${Mover} `))
+    return `${start} ${why.slice(Mover.length + 1)}`;
+  return `${start} ${/^(White|Black|I)\b/.test(why) ? why : why.charAt(0).toLowerCase() + why.slice(1)}`;
+};
+
+// What he says about every move of a reviewed game, in order: he remembers
+// what happened, and the same review always reads the same.
+export const reviewGame = (g: {
+  moves: Move[];
+  positions: PositionEval[];
+  student: "w" | "b";
+  level?: "club" | "advanced";
+  drawRule?: "repetition" | "fifty"; // how the last move ended the game
+}): (Commentary | undefined)[] => {
+  const notes = newNotes();
+  const named = new Set<string>();
+  return g.moves.map((move, i) => {
+    notes.moves.push(move);
+    const before = g.positions[i];
+    const now = g.positions[i + 1];
+    if (!before || !now) return undefined;
+    // An opening's name, the first time it comes up. The first two moves have
+    // names too, but nobody needs to hear about the King's Pawn Game.
+    const name = now.opening?.split(":")[0];
+    const isNew = !!name && !named.has(name);
+    if (name) named.add(name);
+    const theirLast = g.positions[i - 1]?.moveClassification;
+    const slipped =
+      i >= 2 &&
+      (theirLast === MoveClassification.Mistake ||
+        theirLast === MoveClassification.Blunder);
+    return getCommentary({
+      fenBefore: move.before,
+      uci: move.lan,
+      classification: now.moveClassification,
+      linesBefore: before.lines,
+      lineAfter: now.lines[0],
+      newOpening: isNew && i >= 2 && !/Pawn Game/.test(name) ? name : undefined,
+      isStudent: move.color === g.student,
+      drawRule: i === g.moves.length - 1 ? g.drawRule : undefined,
+      level: g.level,
+      earlierError: slipped
+        ? `${Math.floor((i - 2) / 2) + 1}${i % 2 ? "..." : "."} ${g.moves[i - 2].san}`
+        : undefined,
+      notes,
+    });
+  });
 };
 
 // Is `uci` a good enough answer to a retry? It must be among the engine's top

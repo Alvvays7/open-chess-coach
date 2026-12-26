@@ -2,12 +2,8 @@
 // stops the game to let you think again. Everything here is plain logic; the
 // game itself runs in sections/playCoach.
 import { Chess } from "chess.js";
-import {
-  CommentaryInput,
-  getMistakeTags,
-  PIECE_NAME,
-  playUci,
-} from "@/lib/commentary";
+import { PIECE_NAME, playUci } from "@/lib/boardFacts";
+import { CommentaryInput, getMistakeTags } from "@/lib/commentary";
 import { MoveClassification } from "@/types/enums";
 
 export const COACH_NAME = "Coach";

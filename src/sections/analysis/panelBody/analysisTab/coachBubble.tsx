@@ -11,6 +11,7 @@ import {
   CoachMood,
   ERROR_CLASSES,
   getCommentary,
+  reviewGame,
 } from "@/lib/commentary";
 import { isDrawByRuleAt, uciMoveParams } from "@/lib/chess";
 import { moveClassificationLabels } from "@/constants";
@@ -169,49 +170,40 @@ export default function CoachBubble() {
     }
   }, [game, gameEval, gameMoves.length, student, watching]);
 
-  // The game's last move ended it in a draw by repetition or the 50-move rule.
-  const drawRule = useMemo(() => {
-    if (!gameMoves.length || idx !== gameMoves.length) return undefined;
+  // What he says about each move of the game, and about a move you try out.
+  const comments = useMemo(() => {
+    if (!gameEval || !gameMoves.length) return [];
     const fens = [gameMoves[0].before, ...gameMoves.map((m) => m.after)];
     const rule = isDrawByRuleAt(fens, fens.length - 1);
-    return rule === "repetition" || rule === "fifty" ? rule : undefined;
-  }, [gameMoves, idx]);
-
-  // The same player's previous move, if it was a big error: it may be what
-  // made this position hard. Only on the game's own moves.
-  const earlierError = useMemo(() => {
-    if (idx === undefined || idx < 3 || !gameEval) return undefined;
-    const ply = idx - 2;
-    const c = gameEval.positions[ply]?.moveClassification;
-    if (c !== MoveClassification.Mistake && c !== MoveClassification.Blunder)
-      return undefined;
-    const san = gameMoves[ply - 1]?.san;
-    if (!san) return undefined;
-    return `${Math.ceil(ply / 2)}${ply % 2 === 1 ? "." : "..."} ${san}`;
-  }, [idx, gameEval, gameMoves]);
+    return reviewGame({
+      moves: gameMoves,
+      positions: gameEval.positions,
+      student,
+      level,
+      drawRule: rule === "repetition" || rule === "fifty" ? rule : undefined,
+    });
+  }, [gameEval, gameMoves, student, level]);
 
   const commentary = useMemo(() => {
     if (!lastMove || !position.lastEval || !position.eval) return undefined;
+    if (idx !== undefined) return comments[idx - 1];
     return getCommentary({
       fenBefore: lastMove.before,
       uci: toUci(lastMove),
       classification: position.eval.moveClassification,
       linesBefore: position.lastEval.lines,
       lineAfter: position.eval.lines[0],
-      opening: position.eval.opening,
       isStudent: lastMove.color === student,
-      drawRule,
       level,
-      earlierError,
     });
   }, [
     lastMove,
     position.lastEval,
     position.eval,
+    idx,
+    comments,
     student,
-    drawRule,
     level,
-    earlierError,
   ]);
 
   const goTo = (ply: number) => {
@@ -428,7 +420,7 @@ export default function CoachBubble() {
     if (line.exploring) {
       mood = "thinking";
       title = "You're exploring";
-      text = commentary
+      text = commentary?.text
         ? `${lastMove?.san}: ${commentary.text}`
         : "Play any moves you like. I'll follow along, and the engine lines below show the best moves.";
       actions.push(

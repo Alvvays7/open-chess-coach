@@ -34,7 +34,7 @@ const SLIDES: Slide[] = [
     to: "e5",
     caption: "Falling for the Blackburne Shilling trap",
     title: "Nxe5 is a mistake",
-    text: "That's a mistake. This loses a pawn after Qg5 Bxf7+ Kd8 O-O. Nxd4 was safer.",
+    text: "I get why you took the pawn, but it was better to take the knight on d4 with the knight. That wins a pawn.",
     mood: "worried",
     meme: "facepalm",
     chips: [
@@ -49,7 +49,7 @@ const SLIDES: Slide[] = [
     to: "f6",
     caption: "Walking into Scholar's Mate",
     title: "Nf6 is a blunder",
-    text: "A blunder by Black! This lets you force checkmate. Your chance: can you punish it?",
+    text: "Now there's a checkmate for you, right away. This could be your moment.",
     mood: "happy",
     chips: [
       { label: "Punish it", icon: "mdi:sword", primary: true },
@@ -63,7 +63,7 @@ const SLIDES: Slide[] = [
     to: "b8",
     caption: "Morphy's Opera Game, 1858",
     title: "Qb8+ is brilliant !!",
-    text: "Brilliant! You give up material, and it pays off. Checkmate is coming next move.",
+    text: "You let the queen go on purpose. That takes courage, and it's right. Checkmate is one move away. Do you see it?",
     mood: "excited",
     meme: "mindblown",
     chips: [

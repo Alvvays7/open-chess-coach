@@ -2,7 +2,7 @@
 // its moves the way the app does after the engine finishes.
 import { readFileSync } from "node:fs";
 import { getEvaluateGameParams, getGameFromPgn } from "@/lib/chess";
-import { getCommentary } from "@/lib/commentary";
+import { reviewGame } from "@/lib/commentary";
 import { getMovesClassification } from "@/lib/engine/helpers/moveClassification";
 import { GameEval } from "@/types/eval";
 
@@ -31,18 +31,7 @@ export const load = (name: FixtureName) => {
     student: "w" | "b",
     drawRule?: "repetition" | "fifty",
     level?: "club" | "advanced"
-  ) =>
-    getCommentary({
-      fenBefore: fens[ply - 1],
-      uci: uciMoves[ply - 1],
-      classification: positions[ply].moveClassification,
-      linesBefore: positions[ply - 1].lines,
-      lineAfter: positions[ply].lines[0],
-      opening: positions[ply].opening,
-      isStudent: moves[ply - 1].color === student,
-      drawRule,
-      level,
-    });
+  ) => reviewGame({ moves, positions, student, drawRule, level })[ply - 1];
 
   // The rating of each move, in order.
   const ratings = positions.slice(1).map((p) => p.moveClassification);

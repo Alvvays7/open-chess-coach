@@ -3,25 +3,29 @@ import { getCommentary } from "@/lib/commentary";
 import { MoveClassification } from "@/types/enums";
 import { load } from "./fixtures";
 
+// The ways he hands you a chance after an opponent's error.
+const INVITES =
+  /What would you play now\?|Can you see how to use it\?|This is a chance\.|Your chance!|your moment\./;
+
 describe("the coach's comment on a move", () => {
   it("explains the repetition on the game's last move, with nothing to punish", () => {
     const { moves, commentAt } = load("repetition");
     const c = commentAt(moves.length, "w", "repetition");
     expect(c?.text).toMatch(/third time.*draw by repetition/);
-    expect(c?.text).not.toMatch(/punish/);
+    expect(c?.text).not.toMatch(INVITES);
   });
 
   it("invites you to punish the opponent's mistake mid-game", () => {
     const { commentAt } = load("trapMate");
     // 5. Nxf7 by White, seen from Black's side.
-    expect(commentAt(9, "b")?.text).toMatch(/Your chance: can you punish it\?/);
+    expect(commentAt(9, "b")?.text).toMatch(INVITES);
   });
 
   it("never offers to punish the final move once the game is over", () => {
     const { moves, commentAt } = load("stalemate");
     const c = commentAt(moves.length, "b");
     expect(c?.text).toMatch(/Stalemate!/);
-    expect(c?.text).not.toMatch(/punish/);
+    expect(c?.text).not.toMatch(INVITES);
   });
 
   it("doesn't invite a punish when there's no reply (the game ended there)", () => {
@@ -38,7 +42,7 @@ describe("the coach's comment on a move", () => {
       isStudent: false,
     });
     expect(c?.text).toBeTruthy();
-    expect(c?.text).not.toMatch(/punish/);
+    expect(c?.text).not.toMatch(INVITES);
   });
 
   it("calls a repeated knight move what it is, not opening theory", () => {
@@ -66,19 +70,21 @@ describe("the coach's comment on a move", () => {
 
   it("says when nothing could save the piece, and names the real mistake", () => {
     const text = re8("16... Nxc4")?.text;
-    expect(text).toMatch(/bishop on a5, which is still hanging/);
     expect(text).toMatch(
-      /There was no way to save everything here: even c5 loses a pawn, but less than this\./
+      /bishop on a5 is still in danger\. You can take it with your knight\./
     );
     expect(text).toMatch(
-      /The real mistake came a move earlier, with 16\.\.\. Nxc4\./
+      /Nothing saves everything here\. Even the best move loses a pawn, but that's less than this\./
+    );
+    expect(text).toMatch(
+      /The real trouble started a move earlier, with 16\.\.\. Nxc4\./
     );
   });
 
   it("leaves out the earlier move when it wasn't a big error", () => {
     const text = re8(undefined)?.text;
-    expect(text).toMatch(/There was no way to save everything here/);
-    expect(text).not.toMatch(/real mistake/);
+    expect(text).toMatch(/Nothing saves everything here/);
+    expect(text).not.toMatch(/real trouble/);
   });
 
   it("says nothing of the kind when the best move saves everything", () => {
@@ -92,7 +98,9 @@ describe("the coach's comment on a move", () => {
       isStudent: false,
       earlierError: "16... Nxc4",
     });
-    expect(c?.text).toMatch(/still hanging/);
-    expect(c?.text).not.toMatch(/no way to save everything|real mistake/);
+    expect(c?.text).toMatch(
+      /bishop on a5 was in danger, and it still is|forgot about the bishop on a5/
+    );
+    expect(c?.text).not.toMatch(/Nothing saves everything|real trouble/);
   });
 });

@@ -82,7 +82,7 @@ export const buildGameStory = (
     // no evaluation: treat it as level
   }
   const lossText = byResign
-    ? `You resigned, with ${acc}% accuracy.${endWin >= 40 ? " The position was still playable at that point." : ""}`
+    ? `You resigned, with ${acc}% accuracy.${endWin >= 40 ? " You could have played on, you know. It wasn't lost yet." : ""}`
     : onTime
       ? `You lost on time, with ${acc}% accuracy.${endWin >= 60 ? " You were winning when the clock ran out." : ""}`
       : `You lost this one, with ${acc}% accuracy.`;
@@ -125,8 +125,8 @@ export const buildGameStory = (
     const openingName = opening ? `the ${opening}` : "the opening";
     lines.push(
       report.phaseLoss.opening < 15
-        ? `You came out of ${openingName} in good shape.`
-        : `You lost ground early, in ${openingName}.`
+        ? `The opening went fine for you${opening ? `: that was ${openingName}` : ""}.`
+        : `You had a hard time in the opening${opening ? `, ${openingName}` : ""}.`
     );
   }
 
@@ -148,16 +148,16 @@ export const buildGameStory = (
     const label = formatMoveLabel(worst);
     lines.push(
       tag === "missed-quiet" && worst.bestSan
-        ? `The turning point was ${label}, where ${worst.bestSan} was much stronger.`
+        ? `The move to look at again is ${label}. ${worst.bestSan} was a lot better there.`
         : tag
-          ? `The turning point was ${label}, where you ${lower(TAG_NAMES[tag])}.`
-          : `The turning point was ${label}. ${worst.bestSan ?? "Another move"} was the move.`
+          ? `The move to look at again is ${label}: you ${lower(TAG_NAMES[tag])}.`
+          : `The move to look at again is ${label}. ${worst.bestSan ?? "Another move"} was better there.`
     );
   } else {
     lines.push(
       result === "loss"
-        ? "No big mistakes in the moves you played."
-        : "No big mistakes this game. Nice and clean!"
+        ? "You didn't make one big mistake, so don't be hard on yourself."
+        : "Not one big mistake, and that's something to be proud of."
     );
   }
 
@@ -171,14 +171,14 @@ export const buildGameStory = (
   );
   const missed = report.missedChances.length;
   if (brilliant) {
-    lines.push(`Your best moment: ${formatMoveLabel(brilliant)}, brilliant!`);
+    lines.push(`I loved ${formatMoveLabel(brilliant)}. That was brilliant!`);
   } else if (missed > 0) {
     lines.push(
-      `Your opponent gave you ${missed} chance${missed > 1 ? "s" : ""} you didn't take.`
+      `Your opponent also slipped ${["", "once", "twice"][missed] ?? `${missed} times`} without you noticing. I'll show you where.`
     );
   } else if (great) {
     lines.push(
-      `Great find with ${formatMoveLabel(great)}, the only good move there.`
+      `I liked ${formatMoveLabel(great)}: nothing else was as good there.`
     );
   }
 
@@ -278,15 +278,15 @@ export const buildWatchedStory = (
   if (worst && worst.winLoss >= 10) {
     turningPly = worst.idx;
     lines.push(
-      `The turning point was ${formatMoveLabel(worst)}${
-        worst.bestSan ? `, where ${worst.bestSan} was the move` : ""
-      }.`
+      `It turned with ${formatMoveLabel(worst)}.${
+        worst.bestSan ? ` ${worst.bestSan} was the move there.` : ""
+      }`
     );
   } else {
     lines.push(
       res === "1-0" || res === "0-1"
-        ? "No single big mistake decided it: the winner built up the edge move by move."
-        : "Both sides played cleanly: no big mistakes."
+        ? "Nobody made one big mistake here. The winner got a little better move by move."
+        : "Neither side made a big mistake."
     );
   }
 
@@ -294,7 +294,7 @@ export const buildWatchedStory = (
     (m) => m.classification === MoveClassification.Splendid
   );
   if (brilliant)
-    lines.push(`Look out for ${formatMoveLabel(brilliant)}: brilliant!`);
+    lines.push(`Wait until you see ${formatMoveLabel(brilliant)}. Brilliant!`);
 
   lines.push(
     "Did you play this game? Say which side you were, and I'll make the advice about you."

@@ -53,7 +53,7 @@ describe("advanced comments", () => {
     expect(base?.text).not.toMatch(/Eval|Best line/);
 
     const c = commentAt(9, "w", undefined, "advanced");
-    expect(c?.text).toMatch(/^A (blunder|mistake)\./);
+    expect(c?.text).not.toMatch(/blunder|mistake/i);
     expect(c?.text).toMatch(/Eval [+-]\d+\.\d\d → [+-]\d+\.\d\d\./);
     expect(c?.text).toContain(
       `Best line: ${formatLine(fens[8], gameEval.positions[8].lines[0].pv)}.`
@@ -63,9 +63,7 @@ describe("advanced comments", () => {
 
   it("write engine lines with move numbers", () => {
     const start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    expect(formatLine(start, ["e2e4", "e7e5", "g1f3"])).toBe(
-      "1. e4 e5 2. Nf3"
-    );
+    expect(formatLine(start, ["e2e4", "e7e5", "g1f3"])).toBe("1. e4 e5 2. Nf3");
     const black = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
     expect(formatLine(black, ["e7e5", "g1f3"])).toBe("1... e5 2. Nf3");
   });

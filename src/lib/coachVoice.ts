@@ -1,70 +1,32 @@
 // What the coach says while you play him. He's your opponent, so he talks as
 // "I", in one short thought about what a move does. Everything he says is read
 // off the board or the engine's lines, so it's always true.
-import { Chess, Color, Move, PieceSymbol } from "chess.js";
+import { Chess, Move } from "chess.js";
 import { openings } from "@/data/openings";
 import {
   Commentary,
   CommentaryInput,
   ERROR_CLASSES,
-  forkTargets,
   getCommentary,
   MOOD_BY_CLASS,
   moverMate,
+} from "@/lib/commentary";
+import {
+  castles,
+  forkTargets,
+  newlyAttacked,
+  newlySafe,
   PIECE_NAME,
   playUci,
-} from "@/lib/commentary";
+} from "@/lib/boardFacts";
 import { danger } from "@/lib/humanMoves";
 import { MoveClassification } from "@/types/enums";
-
-const PIECE_VALUE: Record<PieceSymbol, number> = {
-  p: 1,
-  n: 3,
-  b: 3,
-  r: 5,
-  q: 9,
-  k: 0,
-};
 
 // A different wording each time something comes up again soon.
 const vary = (game: Chess, ...options: string[]) =>
   options[Math.floor(game.history().length / 2) % options.length];
 
 const and = (names: string[]) => names.join(" and ");
-
-// The most valuable piece of `owner` that the last move put in danger.
-export const newlyAttacked = (move: Move, owner: Color) => {
-  const before = new Chess(move.before);
-  const after = new Chess(move.after);
-  return after
-    .board()
-    .flat()
-    .flatMap((p) => (p && p.color === owner ? [p] : []))
-    .filter(
-      (p) =>
-        PIECE_VALUE[p.type] >= 3 &&
-        danger(after, p.square, owner) > 0 &&
-        danger(before, p.square, owner) === 0
-    )
-    .sort((a, b) => PIECE_VALUE[b.type] - PIECE_VALUE[a.type])[0];
-};
-
-// A piece of the mover's that was in danger, stayed put, and is now safe.
-export const newlySafe = (move: Move, worth = 3) => {
-  const before = new Chess(move.before);
-  const after = new Chess(move.after);
-  return before
-    .board()
-    .flat()
-    .flatMap((p) => (p && p.color === move.color ? [p] : []))
-    .find(
-      (p) =>
-        PIECE_VALUE[p.type] >= worth &&
-        p.square !== move.from &&
-        danger(before, p.square, move.color) > 0 &&
-        danger(after, p.square, move.color) === 0
-    );
-};
 
 const openingNames = new Map(openings.map((o) => [o.fen, o.name]));
 
@@ -88,9 +50,6 @@ const newOpening = (game: Chess): string | undefined => {
   const isNew = !!name && names.indexOf(name) === names.length - 1;
   return names.length > 2 && isNew ? name : undefined;
 };
-
-export const castles = (m: Move) =>
-  m.isKingsideCastle() || m.isQueensideCastle();
 
 // What a good move of yours does.
 const whatItDoes = (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
 import { hintAnswer, hintIdea } from "@/lib/coachHints";
-import { playUci } from "@/lib/commentary";
+import { playUci } from "@/lib/boardFacts";
 
 const idea = (moves: string, best: string, mate?: number) => {
   const game = new Chess();
