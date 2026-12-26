@@ -25,6 +25,7 @@ import { CLASSIFICATION_COLORS } from "@/constants";
 import CustomDot from "./dot";
 import { MoveClassification } from "@/types/enums";
 import { useChessActions } from "@/hooks/useChessActions";
+import { getPositionWinPercentage } from "@/lib/engine/helpers/winPercentage";
 
 export default function GraphTab(props: GridProps) {
   const gameEval = useAtomValue(gameEvalAtom);
@@ -37,48 +38,24 @@ export default function GraphTab(props: GridProps) {
     [gameEval]
   );
 
-  const bestDotIndices = useMemo(() => {
-    const bestItems = chartData.filter(
-      (item) => item.moveClassification === MoveClassification.Best
-    );
-    const count = Math.ceil(bestItems.length * 0.15);
-    const indices = bestItems.map((item) => item.moveNb);
-    for (let i = indices.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [indices[i], indices[j]] = [indices[j], indices[i]];
-    }
-    return new Set(indices.slice(0, count));
-  }, [chartData]);
-
   const boardMoveColor = currentPosition.eval?.moveClassification
     ? CLASSIFICATION_COLORS[currentPosition.eval.moveClassification]
     : "grey";
 
-  // Render a dot only on selected classifications (always returns an element)
+  // Dots only on the moves that matter: brilliant and only-good moves,
+  // mistakes and blunders.
   const renderDot = useCallback(
     (
       props: DotProps & { payload?: ChartItemData }
     ): ReactElement<SVGElement> => {
-      const payload = props.payload;
-      const moveClass = payload?.moveClassification;
-      if (!moveClass) return <svg key={props.key} />;
-
-      if (
-        [
-          MoveClassification.Splendid,
-          MoveClassification.Perfect,
-          MoveClassification.Blunder,
-          MoveClassification.Mistake,
-        ].includes(moveClass) ||
-        (moveClass === MoveClassification.Best &&
-          bestDotIndices.has(payload.moveNb))
-      ) {
-        return <CustomDot {...props} key={props.key} payload={payload} />;
-      }
-
-      return <svg key={props.key} />;
+      const moveClass = props.payload?.moveClassification;
+      return moveClass && DOT_CLASSES.includes(moveClass) ? (
+        <CustomDot {...props} key={props.key} payload={props.payload} />
+      ) : (
+        <svg key={props.key} />
+      );
     },
-    [bestDotIndices]
+    []
   );
 
   if (!gameEval) return null;
@@ -99,7 +76,10 @@ export default function GraphTab(props: GridProps) {
         height="100%"
         width={{ xs: "100%", md: "90%" }}
         sx={{
-          backgroundColor: "#262624",
+          // Black's share on top, White's below, as on the board's eval bar.
+          backgroundColor: "#403F3B",
+          border: 1,
+          borderColor: "divider",
           borderRadius: "10px",
           overflow: "hidden",
         }}
@@ -121,7 +101,7 @@ export default function GraphTab(props: GridProps) {
             style={{ cursor: "pointer" }}
           >
             <XAxis dataKey="moveNb" hide stroke="red" />
-            <YAxis domain={[0, 20]} hide />
+            <YAxis domain={[0, 100]} hide />
             <Tooltip
               content={<CustomTooltip />}
               isAnimationActive={false}
@@ -135,14 +115,14 @@ export default function GraphTab(props: GridProps) {
               type="monotone"
               dataKey="value"
               stroke="none"
-              fill="#ffffff"
+              fill="#F4F3EF"
               fillOpacity={1}
               dot={renderDot}
               activeDot={<CustomDot />}
               isAnimationActive={false}
             />
             <ReferenceLine
-              y={10}
+              y={50}
               stroke="grey"
               strokeWidth={2}
               strokeOpacity={0.4}
@@ -160,33 +140,25 @@ export default function GraphTab(props: GridProps) {
   );
 }
 
+// Each position as White's chance of winning, 0 to 100, like Lichess and
+// Chess.com graphs: a pawn matters when it's level, little when it's +8.
 const formatEvalToChartData = (
   position: PositionEval,
   index: number
 ): ChartItemData => {
   const line = position.lines[0];
-
-  const chartItem: ChartItemData = {
+  return {
     moveNb: index,
-    value: 10,
+    value: getPositionWinPercentage(position),
     cp: line.cp,
     mate: line.mate,
     moveClassification: position.moveClassification,
   };
-
-  if (line.mate) {
-    return {
-      ...chartItem,
-      value: line.mate > 0 ? 20 : 0,
-    };
-  }
-
-  if (line.cp) {
-    return {
-      ...chartItem,
-      value: Math.max(Math.min(line.cp / 100, 10), -10) + 10,
-    };
-  }
-
-  return chartItem;
 };
+
+const DOT_CLASSES = [
+  MoveClassification.Splendid,
+  MoveClassification.Perfect,
+  MoveClassification.Mistake,
+  MoveClassification.Blunder,
+];

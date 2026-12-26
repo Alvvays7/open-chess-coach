@@ -106,6 +106,7 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
                 bgcolor: isActive(item.href) ? "action.selected" : undefined,
                 fontWeight: 550,
                 px: 1.5,
+                minWidth: 0,
                 "&:hover": { bgcolor: "action.hover", color: "text.primary" },
               }}
             >

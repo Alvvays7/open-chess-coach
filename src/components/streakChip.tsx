@@ -3,13 +3,7 @@ import { getHabit, HABIT_EVENT, HabitStatus } from "@/lib/habit";
 import { HISTORY_EVENT, loadHistory } from "@/lib/coachHistory";
 import { puzzlesFrom } from "@/lib/practice";
 import { Icon } from "@iconify/react";
-import {
-  Box,
-  ButtonBase,
-  CircularProgress,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { ButtonBase, Tooltip, Typography } from "@mui/material";
 import NextLink from "next/link";
 import { useEffect, useState } from "react";
 
@@ -47,7 +41,6 @@ export default function StreakChip() {
   const { goal, today, doneToday, streak } = habit;
   // Nothing to practice and no streak yet: the chip would only confuse.
   if (!hasPuzzles && !streak && !today) return null;
-  const progress = Math.min(today / goal, 1) * 100;
   const lit = streak > 0 || doneToday;
 
   return (
@@ -95,27 +88,14 @@ export default function StreakChip() {
             {streak}
           </Typography>
         )}
-        <Box
-          sx={{ position: "relative", width: 16, height: 16, display: "flex" }}
+        <Typography
+          fontSize="0.8rem"
+          color={doneToday ? "success.main" : "text.secondary"}
+          sx={{ fontVariantNumeric: "tabular-nums" }}
         >
-          <CircularProgress
-            variant="determinate"
-            value={100}
-            size={16}
-            thickness={6}
-            sx={{ color: "divider", position: "absolute" }}
-          />
-          <CircularProgress
-            variant="determinate"
-            value={progress}
-            size={16}
-            thickness={6}
-            sx={{
-              color: doneToday ? "#5B8A3C" : "text.primary",
-              position: "absolute",
-            }}
-          />
-        </Box>
+          {streak > 0 ? "· " : ""}
+          {today}/{goal}
+        </Typography>
       </ButtonBase>
     </Tooltip>
   );
