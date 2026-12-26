@@ -4,6 +4,7 @@ import StartHere from "@/sections/loadGame/startHere";
 import { APP_NAME } from "@/branding";
 import Board from "@/components/board";
 import CoachAvatar from "@/components/coachAvatar";
+import SpeechBubble from "@/components/speechBubble";
 import { PageTitle } from "@/components/pageTitle";
 import { HISTORY_EVENT, loadHistory } from "@/lib/coachHistory";
 import { CoachMood, keepsAlmostAll } from "@/lib/commentary";
@@ -405,19 +406,7 @@ export default function PracticePage() {
               size={72}
               bounceKey={`${index}|${status}`}
             />
-            <Box
-              aria-live="polite"
-              sx={{
-                flex: 1,
-                minWidth: 0,
-                p: 1.75,
-                borderRadius: "16px",
-                borderTopLeftRadius: "4px",
-                bgcolor: "action.hover",
-                border: 1,
-                borderColor: "divider",
-              }}
-            >
+            <SpeechBubble aria-live="polite" p={1.75}>
               <Typography fontWeight={600} mb={0.5}>
                 {title || "Loading your mistakes…"}
               </Typography>
@@ -489,7 +478,7 @@ export default function PracticePage() {
                   <StartHere onStart={() => setStarted(true)} />
                 </Box>
               )}
-            </Box>
+            </SpeechBubble>
           </Stack>
         </Box>
       </Stack>

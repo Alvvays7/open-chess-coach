@@ -24,6 +24,19 @@ const getLegalUciMoves = (fen: string): Set<string> => {
   return moves;
 };
 
+// The evaluation of a finished game, which needs no engine: the loser is
+// checkmated, or it's a draw.
+export const finishedEval = (checkmated?: "w" | "b"): PositionEval => ({
+  lines: [
+    {
+      pv: [],
+      depth: 0,
+      multiPv: 1,
+      ...(checkmated ? { mate: checkmated === "w" ? -1 : 1 } : { cp: 0 }),
+    },
+  ],
+});
+
 export const parseEvaluationResults = (
   results: string[],
   fen: string

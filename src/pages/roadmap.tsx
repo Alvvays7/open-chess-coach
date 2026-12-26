@@ -3,6 +3,7 @@ import StartHere from "@/sections/loadGame/startHere";
 import { APP_NAME } from "@/branding";
 import { PageTitle } from "@/components/pageTitle";
 import CoachAvatar from "@/components/coachAvatar";
+import SpeechBubble from "@/components/speechBubble";
 import { asset } from "@/lib/asset";
 import {
   GraduateTarget,
@@ -308,18 +309,7 @@ export default function RoadmapPage() {
           meme={says.cleared ? "cool" : undefined}
           size={88}
         />
-        <Box
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            p: 2,
-            borderRadius: "16px",
-            borderTopLeftRadius: "4px",
-            bgcolor: "action.hover",
-            border: 1,
-            borderColor: "divider",
-          }}
-        >
+        <SpeechBubble p={2}>
           <Typography fontWeight={600} fontSize="1.05rem" mb={0.5}>
             {says.title}
           </Typography>
@@ -419,7 +409,7 @@ export default function RoadmapPage() {
               <StartHere />
             </Box>
           )}
-        </Box>
+        </SpeechBubble>
       </Stack>
 
       {ROADMAP.map((stage, i) => {

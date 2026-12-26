@@ -1,0 +1,72 @@
+import { Chess } from "chess.js";
+import { atom } from "jotai";
+import { setGameHeaders } from "@/lib/chess";
+import { CoachMeme, CoachMood } from "@/lib/commentary";
+import { COACH_NAME } from "@/lib/playCoach";
+import { Color, MoveClassification } from "@/types/enums";
+import { CurrentPosition } from "@/types/eval";
+
+// What the coach is saying.
+export interface CoachTalk {
+  mood: CoachMood;
+  meme?: CoachMeme;
+  title: string;
+  icon?: MoveClassification;
+  text?: string;
+  note?: string; // added once he has replied: a chance he just gave you
+}
+
+// The coach stopped the game after a costly move, before replying to it.
+export interface Stop {
+  fen: string;
+  fenBefore: string;
+  explained: CoachTalk; // what was wrong, for when you play on
+  answer?: "take back" | "play on";
+}
+
+export interface Match {
+  you: Color;
+  elo: number;
+  talk: CoachTalk;
+  stop?: Stop;
+  over?: boolean;
+}
+
+export const coachGameAtom = atom(new Chess());
+export const coachBoardAtom = atom<CurrentPosition>({});
+export const matchAtom = atom<Match | null>(null); // null: not started
+
+export const newCoachGame = (you: Color, elo: number): Chess => {
+  const coach = { name: COACH_NAME, rating: elo };
+  const student = { name: "You" };
+  return setGameHeaders(new Chess(), {
+    white: you === Color.White ? student : coach,
+    black: you === Color.White ? coach : student,
+  });
+};
+
+// The game survives a reload, or a phone closing the page, until you start
+// the next one or open it in Game Review.
+const SAVED_KEY = "coach-game";
+
+export const saveMatch = (game: Chess, match: Match) =>
+  window.localStorage.setItem(
+    SAVED_KEY,
+    JSON.stringify({ match, moves: game.history() })
+  );
+
+export const forgetMatch = () => window.localStorage.removeItem(SAVED_KEY);
+
+export const loadMatch = (): { game: Chess; match: Match } | undefined => {
+  try {
+    const { match, moves } = JSON.parse(
+      window.localStorage.getItem(SAVED_KEY) ?? ""
+    ) as { match: Match; moves: string[] };
+    if (!match.talk.title) return undefined;
+    const game = newCoachGame(match.you, match.elo);
+    moves.forEach((move) => game.move(move));
+    return { game, match };
+  } catch {
+    return undefined; // nothing saved, or not readable
+  }
+};

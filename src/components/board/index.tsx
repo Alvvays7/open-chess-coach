@@ -38,6 +38,8 @@ export interface Props {
   showEvaluationBar?: boolean;
   // When given, these replace the best-move arrow (the coach's line arrows).
   extraArrows?: Arrow[];
+  // No names above and below: more room on a phone.
+  hidePlayers?: boolean;
 }
 
 export default function Board({
@@ -53,6 +55,7 @@ export default function Board({
   showPlayerMoveIconAtom,
   showEvaluationBar = false,
   extraArrows,
+  hidePlayers = false,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
   // react-chessboard measures itself only once, when it mounts: if the page
@@ -330,12 +333,15 @@ export default function Board({
         paddingLeft={{ xs: 0.5, sm: showEvaluationBar ? 2 : 0 }}
         size="grow"
       >
-        <PlayerHeader
-          color={boardOrientation === Color.White ? Color.Black : Color.White}
-          gameAtom={gameAtom}
-          player={boardOrientation === Color.White ? blackPlayer : whitePlayer}
-        />
-
+        {!hidePlayers && (
+          <PlayerHeader
+            color={boardOrientation === Color.White ? Color.Black : Color.White}
+            gameAtom={gameAtom}
+            player={
+              boardOrientation === Color.White ? blackPlayer : whitePlayer
+            }
+          />
+        )}
         <Grid
           container
           justifyContent="center"
@@ -373,12 +379,15 @@ export default function Board({
             />
           )}
         </Grid>
-
-        <PlayerHeader
-          color={boardOrientation}
-          gameAtom={gameAtom}
-          player={boardOrientation === Color.White ? whitePlayer : blackPlayer}
-        />
+        {!hidePlayers && (
+          <PlayerHeader
+            color={boardOrientation}
+            gameAtom={gameAtom}
+            player={
+              boardOrientation === Color.White ? whitePlayer : blackPlayer
+            }
+          />
+        )}{" "}
       </Grid>
     </Grid>
   );
