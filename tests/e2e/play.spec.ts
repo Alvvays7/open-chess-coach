@@ -57,13 +57,48 @@ test("the coach stops you before a costly mistake counts", async ({ page }) => {
   await button(page, "Really resign?").click();
   await expect(page.getByText("You resigned")).toBeVisible();
   await page.reload(); // a finished game waits for its review
-  await button(page, "Review this game").click();
+  await button(page, "Review").click();
   await expect(page.getByText(/doesn't count in your stats/)).toBeVisible({
     timeout: 60_000,
   });
   // Reviewed: Play is ready for a new game.
   await page.goto("/play");
   await expect(button(page, "Start game")).toBeVisible();
+});
+
+test("the game ends with a summary, and your mistakes go to Practice", async ({
+  page,
+}) => {
+  await fastEngine(page);
+  await resumeGame(page, "w", ["e4", "d6"]);
+  await move(page, "d1", "g4");
+  await button(page, "Play on").click({ timeout: 60_000 });
+  await yourTurn(page);
+  await button(page, "Resign").click();
+  await button(page, "Really resign?").click();
+
+  await expect(coach(page)).toContainText("look at what I can take");
+  await expect(page.getByText("0 of 1")).toBeVisible();
+  await expect(
+    page.getByText("One mistake is saved in Practice")
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Practice", exact: true })
+    .last()
+    .click();
+  await expect(coach(page)).toContainText(
+    "In your game against me you played 2. Qg4, a blunder."
+  );
+  await button(page, "Show answer").click();
+  await expect(coach(page)).toContainText("The move was");
+  await button(page, "Next puzzle").click();
+  await page.getByRole("link", { name: "Back to the game" }).click();
+  await expect(page.getByText("You resigned")).toBeVisible();
+
+  // Practice only: it isn't one of your reviewed games.
+  expect(
+    await page.evaluate(() => localStorage.getItem("coach-history"))
+  ).toBeNull();
 });
 
 test("he stops a named blunder too, and shows the threat", async ({ page }) => {

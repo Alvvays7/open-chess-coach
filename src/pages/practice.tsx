@@ -2,11 +2,12 @@ import { useGetStarted } from "@/hooks/useGetStarted";
 import StartHere from "@/sections/loadGame/startHere";
 // Practice your own mistakes as puzzles, with the coach next to the board.
 import { APP_NAME } from "@/branding";
+import { asset } from "@/lib/asset";
 import Board from "@/components/board";
 import CoachAvatar from "@/components/coachAvatar";
 import SpeechBubble from "@/components/speechBubble";
 import { PageTitle } from "@/components/pageTitle";
-import { HISTORY_EVENT, loadHistory } from "@/lib/coachHistory";
+import { HISTORY_EVENT } from "@/lib/coachHistory";
 import { CoachMood, keepsAlmostAll } from "@/lib/commentary";
 import { DEFAULT_ENGINE } from "@/constants";
 import { pickEngine } from "@/hooks/useEngine";
@@ -18,7 +19,7 @@ import {
   duePuzzles,
   nextDueAt,
   Puzzle,
-  puzzlesFrom,
+  loadPuzzles,
   recordAttempt,
   moveBefore,
 } from "@/lib/practice";
@@ -53,6 +54,12 @@ const CLASS_WORD: Partial<Record<MoveClassification, string>> = {
   [MoveClassification.Mistake]: "a mistake",
   [MoveClassification.Blunder]: "a blunder",
 };
+
+const YOU = { name: "You" };
+const opponentOf = (puzzle: Puzzle) => ({
+  name: puzzle.opponent,
+  avatarUrl: puzzle.live ? asset("coach/happy.jpg") : undefined,
+});
 
 export default function PracticePage() {
   const getStarted = useGetStarted();
@@ -108,15 +115,18 @@ export default function PracticePage() {
   const habit = useHabit();
   const router = useRouter();
   const openingsOnly = router.query.focus === "opening";
+  // Only the mistakes from the game you just played against the coach.
+  const onlyGame = router.query.game;
 
   useEffect(() => {
     if (!router.isReady) return;
     const load = () => {
-      const all = puzzlesFrom(loadHistory()).filter(
+      const all = loadPuzzles().filter(
         (p) =>
-          !openingsOnly ||
-          p.error.phase === "opening" ||
-          p.error.tags.includes("opening")
+          (!onlyGame || p.recordId === onlyGame) &&
+          (!openingsOnly ||
+            p.error.phase === "opening" ||
+            p.error.tags.includes("opening"))
       );
       setQueue(duePuzzles(all));
       setNextDue(nextDueAt(all));
@@ -133,7 +143,7 @@ export default function PracticePage() {
       window.removeEventListener(HISTORY_EVENT, load);
       window.removeEventListener("resize", size);
     };
-  }, [router.isReady, openingsOnly]);
+  }, [router.isReady, openingsOnly, onlyGame]);
 
   const puzzle = queue?.[index];
 
@@ -285,7 +295,7 @@ export default function PracticePage() {
         status === "wrong"
           ? "Not quite. Try again."
           : `Find a better move for ${you}.`;
-      text = `In your game vs ${puzzle.opponent} you played ${e.label}, ${
+      text = `In your game ${puzzle.live ? "against me" : `vs ${puzzle.opponent}`} you played ${e.label}, ${
         (e.classification && CLASS_WORD[e.classification]) ?? "a mistake"
       }.`;
       if (showHint && tag) text += ` Hint: ${HINTS[tag]}`;
@@ -332,12 +342,12 @@ export default function PracticePage() {
               boardOrientation={
                 puzzle.error.color === "w" ? Color.White : Color.Black
               }
-              whitePlayer={{
-                name: puzzle.error.color === "w" ? "You" : puzzle.opponent,
-              }}
-              blackPlayer={{
-                name: puzzle.error.color === "b" ? "You" : puzzle.opponent,
-              }}
+              whitePlayer={
+                puzzle.error.color === "w" ? YOU : opponentOf(puzzle)
+              }
+              blackPlayer={
+                puzzle.error.color === "b" ? YOU : opponentOf(puzzle)
+              }
             />
           </Box>
         )}
@@ -451,15 +461,17 @@ export default function PracticePage() {
                     >
                       Next puzzle
                     </Button>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      color="inherit"
-                      component={NextLink}
-                      href={`/?review=${encodeURIComponent(puzzle.recordId)}&ply=${puzzle.error.ply}`}
-                    >
-                      See it in the game
-                    </Button>
+                    {!puzzle.live && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="inherit"
+                        component={NextLink}
+                        href={`/?review=${encodeURIComponent(puzzle.recordId)}&ply=${puzzle.error.ply}`}
+                      >
+                        See it in the game
+                      </Button>
+                    )}
                   </>
                 )}
                 {queue && !puzzle && (queue.length > 0 || !!nextDue) && (
@@ -467,9 +479,9 @@ export default function PracticePage() {
                     size="small"
                     variant="contained"
                     component={NextLink}
-                    href="/roadmap"
+                    href={onlyGame ? "/play" : "/roadmap"}
                   >
-                    Back to roadmap
+                    {onlyGame ? "Back to the game" : "Back to roadmap"}
                   </Button>
                 )}
               </Stack>

@@ -2,6 +2,7 @@ import { Chess } from "chess.js";
 import { atom } from "jotai";
 import { setGameHeaders } from "@/lib/chess";
 import { Hint } from "@/lib/coachHints";
+import { GameNotes } from "@/lib/coachSummary";
 import { CoachMeme, CoachMood } from "@/lib/commentary";
 import { COACH_NAME } from "@/lib/playCoach";
 import { Color, MoveClassification } from "@/types/enums";
@@ -27,7 +28,7 @@ export interface Stop {
   answer?: "take back" | "play on";
 }
 
-export interface Match {
+export interface Match extends GameNotes {
   you: Color;
   elo: number;
   talk: CoachTalk;

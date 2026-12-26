@@ -240,7 +240,7 @@ export default function CoachPage() {
   const handleClear = () => {
     if (
       window.confirm(
-        "Delete all your reviewed games from your coach, with your plan and the names you told me are yours? Your games on the Saved page stay. This can't be undone."
+        "Delete all your reviewed games and practice puzzles from your coach, with your plan and the names you told me are yours? Your games on the Saved page stay. This can't be undone."
       )
     ) {
       clearHistory();

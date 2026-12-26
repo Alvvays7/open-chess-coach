@@ -1,9 +1,14 @@
 // On-device history of reviewed games, used by the Coach page. Stored in localStorage only.
 import { Chess } from "chess.js";
 import { askToKeepData } from "@/lib/browserLimits";
-import { GameEval } from "@/types/eval";
+import { GameEval, LineEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
-import { buildGameReport, formatMoveLabel, Phase } from "@/lib/gameReport";
+import {
+  buildGameReport,
+  formatMoveLabel,
+  Phase,
+  ReportMove,
+} from "@/lib/gameReport";
 import { getMistakeTags, isGoodRetry, punishDepth } from "@/lib/commentary";
 import {
   convertRating,
@@ -186,8 +191,29 @@ export const includeRecord = (record: CoachGameRecord) => {
   upsertRecord(record);
 };
 
+// Mistakes from live games against the coach. They're for Practice only: those
+// games stay out of your history, and so out of your stats.
+export interface LiveMistakes {
+  id: string;
+  student: "w" | "b";
+  errors: CoachError[];
+  pgn: string;
+}
+const LIVE_KEY = "coach-puzzles";
+const MAX_LIVE = 100;
+
+export const loadLiveMistakes = () => read<LiveMistakes[]>(LIVE_KEY, []);
+
+export const saveLiveMistakes = (game: LiveMistakes) => {
+  const others = loadLiveMistakes().filter((g) => g.id !== game.id);
+  write(LIVE_KEY, [...others, game].slice(-MAX_LIVE));
+  askToKeepData();
+  notify();
+};
+
 export const clearHistory = () => {
   window.localStorage.removeItem(HISTORY_KEY);
+  window.localStorage.removeItem(LIVE_KEY);
   window.localStorage.removeItem(EXCLUDED_KEY);
   window.localStorage.removeItem(PLAN_KEY);
   notify();
@@ -217,6 +243,39 @@ const resultFor = (
   return "unknown";
 };
 
+// A mistake, with what Practice needs to turn it into a puzzle.
+export const toCoachError = (
+  m: Omit<ReportMove, "evalBefore" | "evalAfter" | "bestLine">,
+  uci: string,
+  linesBefore: LineEval[],
+  lineAfter?: LineEval
+): CoachError => {
+  const { fenBefore } = m;
+  const tags: string[] = getMistakeTags({
+    fenBefore,
+    uci,
+    linesBefore,
+    lineAfter,
+  });
+  if (m.phase !== "middlegame") tags.push(m.phase);
+  return {
+    ply: m.idx,
+    label: formatMoveLabel(m),
+    san: m.san,
+    fenBefore,
+    color: m.color,
+    classification: m.classification,
+    phase: m.phase,
+    bestSan: m.bestSan,
+    goodMoves: linesBefore
+      .map((l) => l.pv[0])
+      .filter((u) => u && u !== uci && isGoodRetry(u, linesBefore, m.color)),
+    tags,
+    winLoss: Math.round(m.winLoss),
+    depth: punishDepth({ fenBefore, uci, lineAfter }),
+  };
+};
+
 export const buildRecord = (
   game: Chess,
   gameEval: GameEval,
@@ -243,39 +302,14 @@ export const buildRecord = (
     )
     .sort((a, b) => b.winLoss - a.winLoss)
     .slice(0, 10)
-    .map((m) => {
-      const lines = gameEval.positions[m.idx - 1]?.lines ?? [];
-      const mv = history[m.idx - 1];
-      const uci = mv ? mv.from + mv.to + (mv.promotion ?? "") : "";
-      const tags: string[] = getMistakeTags({
-        fenBefore: m.fenBefore,
-        uci,
-        linesBefore: lines,
-        lineAfter: gameEval.positions[m.idx]?.lines[0],
-      });
-      if (m.phase !== "middlegame") tags.push(m.phase);
-      const depth = punishDepth({
-        fenBefore: m.fenBefore,
-        uci,
-        lineAfter: gameEval.positions[m.idx]?.lines[0],
-      });
-      return {
-        ply: m.idx,
-        label: formatMoveLabel(m),
-        san: m.san,
-        fenBefore: m.fenBefore,
-        color: m.color,
-        classification: m.classification,
-        phase: m.phase,
-        bestSan: m.bestSan,
-        goodMoves: lines
-          .map((l) => l.pv[0])
-          .filter((u) => u && u !== uci && isGoodRetry(u, lines, m.color)),
-        tags,
-        winLoss: Math.round(m.winLoss),
-        depth,
-      };
-    });
+    .map((m) =>
+      toCoachError(
+        m,
+        history[m.idx - 1]?.lan ?? "",
+        gameEval.positions[m.idx - 1]?.lines ?? [],
+        gameEval.positions[m.idx]?.lines[0]
+      )
+    );
 
   return {
     id: getGameId(game),

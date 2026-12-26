@@ -1,7 +1,13 @@
 // Practice your own mistakes: every mistake or blunder from your counted games
 // becomes a puzzle. Spaced repetition: solved puzzles come back later and
 // later, missed ones come back soon. Stored on this device only.
-import { CoachError, CoachGameRecord } from "@/lib/coachHistory";
+import {
+  CoachError,
+  CoachGameRecord,
+  loadHistory,
+  loadLiveMistakes,
+} from "@/lib/coachHistory";
+import { COACH_NAME } from "@/lib/playCoach";
 import { Chess, Move } from "chess.js";
 
 export interface Puzzle {
@@ -9,6 +15,7 @@ export interface Puzzle {
   recordId: string;
   opponent: string;
   error: CoachError;
+  live?: boolean; // from a game against the coach
   pgn?: string; // the whole game, to show the move that led to the puzzle
 }
 
@@ -42,6 +49,22 @@ export const puzzlesFrom = (records: CoachGameRecord[]): Puzzle[] =>
         pgn: r.pgn,
       }))
   );
+
+// Every puzzle you have: from your reviewed games, and your games against the
+// coach.
+export const loadPuzzles = (): Puzzle[] => [
+  ...puzzlesFrom(loadHistory()),
+  ...loadLiveMistakes().flatMap((g) =>
+    g.errors.map((e) => ({
+      id: `${g.id}:${e.ply}`,
+      recordId: g.id,
+      opponent: COACH_NAME,
+      error: e,
+      live: true,
+      pgn: g.pgn,
+    }))
+  ),
+];
 
 // Puzzles to do now: missed or due ones first, then new ones, worst first.
 export const duePuzzles = (puzzles: Puzzle[], now = Date.now()): Puzzle[] => {

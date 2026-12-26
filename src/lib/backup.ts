@@ -67,6 +67,7 @@ export const readLocalData = (): Record<string, string> => {
 // plan, or saved games. Settings alone don't count.
 const PROGRESS_KEYS = [
   "coach-history",
+  "coach-puzzles",
   "roadmap-rating",
   "roadmap-done",
   "coach-goal",
