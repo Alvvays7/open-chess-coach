@@ -253,3 +253,35 @@ test("ask about this game: Stop and a dropped connection keep what was written; 
   await expect(box).toHaveValue("Last one?");
   await expect(answer).toHaveCount(2);
 });
+
+test("Show why plays the line out, and Retry judges the move you try", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("coach-my-names", JSON.stringify(["Gus"]))
+  );
+  await review(page, TRAP);
+  for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
+  await expect(coach(page)).toContainText("Nxf7");
+
+  // Show why: the engine's line plays by itself to the end.
+  await page.getByRole("button", { name: "Show why" }).click();
+  await expect(coach(page)).toContainText("Why Nxf7 is");
+  await expect(
+    page.getByRole("button", { name: "Replay the line" })
+  ).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Back to game" }).click();
+  await expect(coach(page)).toContainText("Nxf7");
+
+  // Retry: the same blunder again is wrong, and the position goes back.
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(coach(page)).toContainText("Your turn");
+  await page.locator('[data-square="e5"]').click();
+  await page.locator('[data-square="f7"]').click();
+  await expect(coach(page)).toContainText("Not quite. Try again.");
+  await expect(page.locator('[data-square="e5"] [data-piece]')).toHaveCount(1);
+
+  // Show answer plays the best move's line.
+  await page.getByRole("button", { name: "Show answer" }).click();
+  await expect(coach(page)).toContainText("was the best move");
+});

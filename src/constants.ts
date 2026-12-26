@@ -1,6 +1,5 @@
 import { EngineName, MoveClassification } from "./types/enums";
 
-export const MAIN_THEME_COLOR = "#3B9AC6";
 export const LINEAR_PROGRESS_BAR_COLOR = "#3B9AC6";
 
 export const CLASSIFICATION_COLORS: Record<MoveClassification, string> = {
@@ -123,3 +122,17 @@ export const PIECE_SETS = [
   "tatiana",
   "xkcd",
 ] as const satisfies string[];
+
+// How the coach names a move: "Nf3 is the best move".
+export const moveClassificationLabels: Record<MoveClassification, string> = {
+  [MoveClassification.Opening]: "an opening move",
+  [MoveClassification.Forced]: "forced",
+  [MoveClassification.Splendid]: "brilliant !!",
+  [MoveClassification.Perfect]: "the only good move",
+  [MoveClassification.Best]: "the best move",
+  [MoveClassification.Excellent]: "excellent",
+  [MoveClassification.Okay]: "an okay move",
+  [MoveClassification.Inaccuracy]: "an inaccuracy",
+  [MoveClassification.Mistake]: "a mistake",
+  [MoveClassification.Blunder]: "a blunder",
+};

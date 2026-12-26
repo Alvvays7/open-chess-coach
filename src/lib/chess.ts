@@ -410,11 +410,6 @@ const getPieceValue = (piece: PieceSymbol): number => {
   }
 };
 
-export const isCheck = (fen: string): boolean => {
-  const game = new Chess(fen);
-  return game.inCheck();
-};
-
 export const getCapturedPieces = (
   fen: string,
   color: Color
