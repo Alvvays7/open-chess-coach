@@ -56,6 +56,8 @@ export const buildTheme = (mode: PaletteMode) => {
       h4: { fontWeight: 600, letterSpacing: "-0.02em" },
       h5: { fontWeight: 600, letterSpacing: "-0.015em" },
       h6: { fontWeight: 600, letterSpacing: "-0.01em" },
+      // Card titles.
+      subtitle1: { fontWeight: 600, letterSpacing: "-0.01em" },
       button: { textTransform: "none", fontWeight: 550, letterSpacing: 0 },
     },
     components: {
@@ -149,6 +151,17 @@ export const buildTheme = (mode: PaletteMode) => {
       MuiLinearProgress: {
         styleOverrides: {
           root: { borderRadius: 4, backgroundColor: t.subtle },
+        },
+      },
+      // Info boxes in the page's own neutrals, not MUI's blue.
+      MuiAlert: {
+        styleOverrides: {
+          root: { borderRadius: 10, alignItems: "center" },
+          standardInfo: {
+            backgroundColor: t.subtle,
+            color: t.text,
+            "& .MuiAlert-icon": { color: t.muted },
+          },
         },
       },
       MuiDrawer: {

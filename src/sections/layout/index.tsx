@@ -1,5 +1,6 @@
 import {
   Alert,
+  Box,
   CssBaseline,
   ThemeProvider,
   useMediaQuery,
@@ -36,21 +37,25 @@ export default function Layout({ children }: PropsWithChildren) {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <NavBar
-        darkMode={mode === "dark"}
-        switchDarkMode={() => setChoice(mode === "dark" ? "light" : "dark")}
-      />
-      <main style={{ padding: "24px clamp(12px, 3vw, 40px) 48px" }}>
-        {storageBlocked && (
-          <Alert severity="warning" sx={{ mb: 2, maxWidth: 900, mx: "auto" }}>
-            This browser blocks this site from saving anything, so your reviews
-            and settings will be gone when you close the tab. To keep them,
-            allow cookies and site data for this site.
-          </Alert>
-        )}
-        {children}
-      </main>
-      <SiteFooter />
+      <Box
+        sx={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}
+      >
+        <NavBar
+          darkMode={mode === "dark"}
+          switchDarkMode={() => setChoice(mode === "dark" ? "light" : "dark")}
+        />
+        <main style={{ flex: 1, padding: "24px clamp(12px, 3vw, 40px) 48px" }}>
+          {storageBlocked && (
+            <Alert severity="warning" sx={{ mb: 2, maxWidth: 900, mx: "auto" }}>
+              This browser blocks this site from saving anything, so your
+              reviews and settings will be gone when you close the tab. To keep
+              them, allow cookies and site data for this site.
+            </Alert>
+          )}
+          {children}
+        </main>
+        <SiteFooter />
+      </Box>
     </ThemeProvider>
   );
 }

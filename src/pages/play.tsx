@@ -22,19 +22,14 @@ export default function Play() {
         marginTop={{ xs: 0, md: "2.5em" }}
         justifyContent="center"
         alignItems="center"
-        borderRadius={2}
+        borderRadius={3}
         border={1}
-        borderColor={"secondary.main"}
+        borderColor="divider"
         size={{
           xs: 12,
           md: "grow",
         }}
-        sx={{
-          backgroundColor: "secondary.main",
-          borderColor: "primary.main",
-          borderWidth: 2,
-          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.5)",
-        }}
+        sx={{ backgroundColor: "background.paper" }}
         padding={3}
         rowGap={3}
         style={{

@@ -18,7 +18,6 @@ import {
 import { useAtomValue } from "jotai";
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
-import EngineSettingsButton from "@/sections/engineSettings/engineSettingsButton";
 import GraphTab from "@/sections/analysis/panelBody/graphTab";
 import { PageTitle } from "@/components/pageTitle";
 import Hero from "@/sections/home/hero";
@@ -223,8 +222,6 @@ export default function GameAnalysis() {
           </Box>
         )}
       </Grid>
-
-      {isLgOrGreater && <EngineSettingsButton />}
     </Grid>
   );
 }

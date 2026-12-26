@@ -47,8 +47,6 @@ export default function PanelToolBar({ part = "all" }: Props) {
   }, [undoBoardMove, boardHistory, resetBoard, board, handlesKeys]);
 
   const isSmOrGreater = useMediaQuery((theme) => theme.breakpoints.up("sm"));
-  // Below md the floating settings button is gone: it lives in the toolbar.
-  const isMdOrGreater = useMediaQuery((theme) => theme.breakpoints.up("md"));
   const showMoves = part !== "tools" || isSmOrGreater;
   const showTools = !isSmOrGreater && part !== "moves";
   if (part === "tools" && isSmOrGreater) return null;
@@ -95,7 +93,7 @@ export default function PanelToolBar({ part = "all" }: Props) {
             <>
               <CopyPgnButton />
               <SaveButton />
-              {!isMdOrGreater && <EngineSettingsButton asToolbar />}
+              <EngineSettingsButton />
             </>
           )}
         </Stack>
@@ -111,7 +109,7 @@ export default function PanelToolBar({ part = "all" }: Props) {
           <FlipBoardButton />
           <CopyPgnButton />
           <SaveButton />
-          <EngineSettingsButton asToolbar />
+          <EngineSettingsButton />
         </Stack>
       )}
     </>
