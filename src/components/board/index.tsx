@@ -38,6 +38,8 @@ export interface Props {
   showEvaluationBar?: boolean;
   // When given, these replace the best-move arrow (the coach's line arrows).
   extraArrows?: Arrow[];
+  // A ring around one square (the coach's hint).
+  ringSquare?: Square;
   // No names above and below: more room on a phone.
   hidePlayers?: boolean;
 }
@@ -55,6 +57,7 @@ export default function Board({
   showPlayerMoveIconAtom,
   showEvaluationBar = false,
   extraArrows,
+  ringSquare,
   hidePlayers = false,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
@@ -255,6 +258,14 @@ export default function Board({
     return [];
   }, [position, showBestMoveArrow, boardHue, extraArrows]);
 
+  const ringStyles = useMemo(
+    () =>
+      ringSquare && {
+        [ringSquare]: { boxShadow: `inset 0 0 0 4px ${RING_COLOR}` },
+      },
+    [ringSquare]
+  );
+
   const SquareRenderer: CustomSquareRenderer = useMemo(() => {
     return getSquareRenderer({
       currentPositionAtom: currentPositionAtom,
@@ -365,6 +376,7 @@ export default function Board({
               customLightSquareStyle={{ backgroundColor: BOARD_LIGHT }}
               customDarkSquareStyle={{ backgroundColor: BOARD_DARK }}
               customArrows={customArrows}
+              customSquareStyles={ringStyles}
               isDraggablePiece={isPiecePlayable}
               customSquare={SquareRenderer}
               onSquareClick={handleSquareLeftClick}
@@ -392,6 +404,8 @@ export default function Board({
     </Grid>
   );
 }
+
+const RING_COLOR = "#3b82d6";
 
 export const PIECE_CODES = [
   "wP",

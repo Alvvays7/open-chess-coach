@@ -7,10 +7,11 @@ import { DEFAULT_ENGINE } from "@/constants";
 import { useChessActions } from "@/hooks/useChessActions";
 import { useEngine } from "@/hooks/useEngine";
 import { uciMoveParams } from "@/lib/chess";
+import { hintAnswer, hintIdea } from "@/lib/coachHints";
 import { aboutMyMove, aboutYourMove } from "@/lib/coachVoice";
 import { isEngineSupported } from "@/lib/engine/shared";
 import { sleep } from "@/lib/helpers";
-import { stopQuestion } from "@/lib/playCoach";
+import { stopWarning } from "@/lib/playCoach";
 import { Color, EngineName, MoveClassification } from "@/types/enums";
 import { createCoachEyes } from "./coachEyes";
 import {
@@ -94,8 +95,8 @@ export const useCoachGame = () => {
         ...aboutYourMove(game, verdict.move),
         icon: verdict.classification,
       };
-      const question = stopQuestion(verdict.move);
-      if (!question) {
+      const warning = stopWarning(verdict.move);
+      if (!warning) {
         update({ talk: explained });
         return true;
       }
@@ -103,10 +104,15 @@ export const useCoachGame = () => {
       update((m) => ({
         stop: { fen, fenBefore, explained },
         talk:
-          // A second slip in the same spot: explain it instead of asking.
+          // A second slip in the same spot: explain it in full.
           m.stop?.fenBefore === fenBefore
-            ? { ...explained, mood: "worried", meme: undefined }
-            : { mood: "worried", text: question },
+            ? {
+                ...explained,
+                mood: "worried",
+                meme: undefined,
+                threat: warning.threat,
+              }
+            : { mood: "worried", ...warning },
       }));
       return false;
     };
@@ -136,7 +142,9 @@ export const useCoachGame = () => {
           verdict.classification === MoveClassification.Mistake;
         const note = aboutMyMove(game, slipped);
         if (note)
-          update((m) => (m.talk.tookBack ? {} : { talk: { ...m.talk, note } }));
+          update((m) =>
+            m.talk.tookBack || m.talk.hint ? {} : { talk: { ...m.talk, note } }
+          );
         return;
       }
 
@@ -178,6 +186,27 @@ export const useCoachGame = () => {
         : {}
     );
 
+  // An idea first, then the piece, then the move.
+  const hint = match?.talk.hint?.fen === fen ? match.talk.hint : undefined;
+  const askHint = async () => {
+    if (hint) {
+      const next = { ...hint, step: hint.step === 1 ? 2 : 3 } as const;
+      return update((m) => ({
+        talk: { ...m.talk, hint: next, note: hintAnswer(next) },
+      }));
+    }
+    const best = (await eyes?.look(fen))?.position.lines[0];
+    const idea = best && hintIdea(game, best);
+    if (idea)
+      update({
+        talk: {
+          mood: "thinking",
+          text: idea,
+          hint: { fen, uci: best.pv[0], step: 1 },
+        },
+      });
+  };
+
   // Back to your previous turn: only your move if he hasn't replied yet.
   const takeBack = () => {
     update((m) => ({
@@ -214,6 +243,9 @@ export const useCoachGame = () => {
     playing,
     yourTurn,
     stopped,
+    hint,
+    canHint: yourTurn && !!eyes && hint?.step !== 3 && !game.isGameOver(),
+    askHint,
     canTakeBack: yourTurn && moves >= 2,
     start,
     playOn,

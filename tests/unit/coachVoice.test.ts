@@ -100,10 +100,25 @@ describe("what he adds after his own move", () => {
     expect(aboutMyMove(play("e4 e5 a3 Qh4 a4 Qxf2+"), false)).toMatch(/Check!/);
   });
 
-  it("owns up to a slip, and otherwise stays quiet", () => {
+  it("owns up to a slip, and otherwise says why he moved", () => {
     expect(aboutMyMove(play("e4 f6 d4 g5"), true)).toMatch(
       /slipped|missed|sure/
     );
-    expect(aboutMyMove(play("e4 e5"), false)).toBeUndefined();
+    expect(aboutMyMove(play("e4 e5"), false)).toMatch(/space in the center/);
+    expect(aboutMyMove(play("e4 e5 Nf3 Nc6"), false)).toMatch(
+      /looking after my pawn on e5|Opening|Defense/
+    );
+  });
+
+  it("always has something to say, and never as White or Black", () => {
+    const game =
+      "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6 f3 Be7 Qd2 O-O O-O-O Nbd7 g4 b5 g5 b4 Ne2 Ne8 f4 a5".split(
+        " "
+      );
+    for (let n = 1; n <= game.length; n++) {
+      const text = aboutMyMove(play(game.slice(0, n).join(" ")), false);
+      expect(text).toBeTruthy();
+      expect(text).not.toMatch(/White|Black|undefined/);
+    }
   });
 });

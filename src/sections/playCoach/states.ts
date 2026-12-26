@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { atom } from "jotai";
 import { setGameHeaders } from "@/lib/chess";
+import { Hint } from "@/lib/coachHints";
 import { CoachMeme, CoachMood } from "@/lib/commentary";
 import { COACH_NAME } from "@/lib/playCoach";
 import { Color, MoveClassification } from "@/types/enums";
@@ -12,7 +13,9 @@ export interface CoachTalk {
   meme?: CoachMeme;
   icon?: MoveClassification;
   text: string;
-  note?: string; // added once he has replied: a threat, or a slip of his
+  note?: string; // the second bubble: his own move, or the rest of a hint
+  threat?: string; // the move he warns you about, as a red arrow
+  hint?: Hint;
   tookBack?: boolean; // he already spoke about his move here
 }
 

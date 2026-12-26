@@ -5,7 +5,7 @@ import {
   coachLevels,
   isCoachGame,
   stockfishElo,
-  stopQuestion,
+  stopWarning,
   yourLevel,
 } from "@/lib/playCoach";
 import {
@@ -76,10 +76,10 @@ describe("when the coach stops the game", () => {
     isStudent: true,
   };
 
-  it("asks about the danger without giving the answer away", () => {
-    const question = stopQuestion(hangsQueen);
-    expect(question).toBe("Wait a second. What can I take now?");
-    expect(question).not.toMatch(/queen|g4/i);
+  it("shows the danger, but not what to play instead", () => {
+    const warning = stopWarning(hangsQueen);
+    expect(warning?.text).toBe("Careful! I can take your queen there.");
+    expect(warning?.threat).toBe(hangsQueen.lineAfter?.pv[0]);
   });
 
   it("points at the king when a quick checkmate is coming", () => {
@@ -87,13 +87,13 @@ describe("when the coach stops the game", () => {
     const g = new Chess();
     ["f3", "e5"].forEach((m) => g.move(m));
     expect(
-      stopQuestion({
+      stopWarning({
         ...hangsQueen,
         fenBefore: g.fen(),
         uci: "g2g4",
         lineAfter: line(["d8h4"], { mate: -1 }),
-      })
-    ).toMatch(/look at your king/);
+      })?.text
+    ).toBe("Careful! I can checkmate you next move.");
   });
 
   it("lets good moves and small slips go", () => {
@@ -102,10 +102,10 @@ describe("when the coach stops the game", () => {
       MoveClassification.Okay,
       MoveClassification.Inaccuracy,
     ])
-      expect(stopQuestion({ ...hangsQueen, classification })).toBeUndefined();
+      expect(stopWarning({ ...hangsQueen, classification })).toBeUndefined();
     // a mistake with nothing concrete to find
     expect(
-      stopQuestion({
+      stopWarning({
         ...hangsQueen,
         uci: "a2a3",
         classification: MoveClassification.Mistake,
@@ -115,7 +115,7 @@ describe("when the coach stops the game", () => {
   });
 
   it("says so when the move throws a win away as a draw", () => {
-    expect(stopQuestion({ ...hangsQueen, endsInDraw: true })).toMatch(
+    expect(stopWarning({ ...hangsQueen, endsInDraw: true })?.text).toMatch(
       /ends the game in a draw/
     );
   });

@@ -31,8 +31,16 @@ export const getMovesClassification = (
     const opening = repeated
       ? undefined
       : openings.find((opening) => opening.fen === currentFen);
-    if (opening) {
-      currentOpening = opening.name;
+    if (opening) currentOpening = opening.name;
+    // Some blunders have a name too, like the Irish Gambit, which just loses
+    // a knight. Those get rated like any other move.
+    const blunder =
+      getMoveBasicClassification(
+        positionsWinPercentage[index - 1],
+        positionsWinPercentage[index],
+        fens[index - 1].split(" ")[1] === "w"
+      ) === MoveClassification.Blunder;
+    if (opening && !blunder) {
       return {
         ...rawPosition,
         opening: opening.name,

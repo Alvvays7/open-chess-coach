@@ -665,17 +665,21 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
         ? `I can just take your ${lost} with ${taker}.`
         : reply.to === played.to
           ? `The ${lost} on ${reply.to} can just be taken with ${reply.san}.`
-          : already
-            ? `It doesn't save ${P} ${lost} on ${reply.to}, which is still hanging: ${coachPlays ? `I can take it with ${taker}` : `${other} can play ${reply.san}`}.${
-                noRescue
-                  ? ` There was no way to save everything here: even ${bestSan} loses ${materialName(-bestGain)}, but less than this.${
-                      m.earlierError
-                        ? ` The real mistake came a move earlier, with ${m.earlierError}.`
-                        : ""
-                    }`
-                  : ""
-              }`
-            : `It leaves ${P} ${lost} on ${reply.to} hanging. ${coachPlays ? `I can take it with ${taker}` : `${Other} can play ${reply.san}`}.`;
+          : coachPlays
+            ? already
+              ? `Your ${lost} on ${reply.to} is still in danger. I can take it with ${taker}.`
+              : `That leaves your ${lost} on ${reply.to} open. I can take it with ${taker}.`
+            : already
+              ? `It doesn't save ${P} ${lost} on ${reply.to}, which is still hanging: ${other} can play ${reply.san}.${
+                  noRescue
+                    ? ` There was no way to save everything here: even ${bestSan} loses ${materialName(-bestGain)}, but less than this.${
+                        m.earlierError
+                          ? ` The real mistake came a move earlier, with ${m.earlierError}.`
+                          : ""
+                      }`
+                    : ""
+                }`
+              : `It leaves ${P} ${lost} on ${reply.to} hanging. ${Other} can play ${reply.san}.`;
   } else if (reply) {
     const replyFork = forkTargets(reply.after, reply.to as Square);
     if (replyFork.length >= 2) {
