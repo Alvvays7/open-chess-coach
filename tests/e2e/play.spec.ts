@@ -23,7 +23,7 @@ const resumeGame = async (page: Page, you: "w" | "b", moves: string[]) => {
   await page.evaluate(
     (saved) => localStorage.setItem("coach-game", JSON.stringify(saved)),
     {
-      match: { you, elo: 1320, talk: { mood: "happy", title: "Good luck!" } },
+      match: { you, elo: 1320, talk: { mood: "happy", text: "Good luck!" } },
       moves,
     }
   );
@@ -37,7 +37,7 @@ test("the coach stops you before a costly mistake counts", async ({ page }) => {
 
   // The queen goes where the bishop takes it: he asks, but doesn't tell.
   await move(page, "d1", "g4");
-  await expect(coach(page)).toContainText("What can Black take now?", {
+  await expect(coach(page)).toContainText("What can I take now?", {
     timeout: 60_000,
   });
   await button(page, "Take it back").click();
@@ -47,7 +47,7 @@ test("the coach stops you before a costly mistake counts", async ({ page }) => {
   // The same slip again: now he explains it.
   await move(page, "d1", "g4");
   await expect(coach(page)).toContainText(
-    "The queen on g4 can just be taken with Bxg4",
+    "I can just take your queen with my bishop.",
     { timeout: 60_000 }
   );
   await button(page, "Play on").click();
@@ -66,6 +66,19 @@ test("the coach stops you before a costly mistake counts", async ({ page }) => {
   await expect(button(page, "Start game")).toBeVisible();
 });
 
+test("he doesn't repeat himself after a take-back", async ({ page }) => {
+  await fastEngine(page);
+  await resumeGame(page, "w", ["e4", "d5", "exd5", "Qxd5"]);
+  await expect(coach(page)).toContainText("I take back.", { timeout: 60_000 });
+  await move(page, "b1", "c3"); // attacks his queen
+  await expect(coach(page)).toContainText(/my queen/, { timeout: 60_000 });
+  await yourTurn(page);
+  await button(page, "Take back").click();
+  await expect(coach(page)).toContainText("take another look");
+  await page.waitForTimeout(1500);
+  await expect(coach(page)).not.toContainText("I take back.");
+});
+
 test("he comments, replies, and the game survives a reload", async ({
   page,
 }) => {
@@ -75,9 +88,12 @@ test("he comments, replies, and the game survives a reload", async ({
   await expect(button(page, "Take back")).toBeDisabled();
 
   await move(page, "e2", "e4");
-  await expect(coach(page)).toContainText("King's Pawn Game", {
-    timeout: 60_000,
-  });
+  await expect(coach(page)).toContainText(
+    "You're taking space in the center.",
+    {
+      timeout: 60_000,
+    }
+  );
   await yourTurn(page);
   await page.reload();
   await yourTurn(page);
@@ -93,7 +109,7 @@ test("he opens the game when you play Black", async ({ page }) => {
   await page.goto("/play");
   await button(page, "Black").click();
   await button(page, "Start game").click();
-  await expect(coach(page)).toContainText("You have Black, so I start.");
+  await expect(coach(page)).toContainText("You have Black, so I'll go first.");
   await yourTurn(page);
   await expect(button(page, "Take back")).toBeDisabled();
 });

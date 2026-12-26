@@ -78,7 +78,7 @@ describe("when the coach stops the game", () => {
 
   it("asks about the danger without giving the answer away", () => {
     const question = stopQuestion(hangsQueen);
-    expect(question).toBe("What can Black take now?");
+    expect(question).toBe("Wait a second. What can I take now?");
     expect(question).not.toMatch(/queen|g4/i);
   });
 
@@ -93,7 +93,7 @@ describe("when the coach stops the game", () => {
         uci: "g2g4",
         lineAfter: line(["d8h4"], { mate: -1 }),
       })
-    ).toMatch(/^Look at your king/);
+    ).toMatch(/look at your king/);
   });
 
   it("lets good moves and small slips go", () => {
@@ -126,7 +126,7 @@ describe("a game against the coach", () => {
   const match: Match = {
     you: Color.Black,
     elo: 1320,
-    talk: { mood: "happy", title: "Good luck!" },
+    talk: { mood: "happy", text: "Good luck!" },
   };
 
   it("is recognized, so it stays out of your stats", () => {

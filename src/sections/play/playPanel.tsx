@@ -2,19 +2,26 @@ import { Grid2 as Grid, Stack } from "@mui/material";
 import { ReactNode } from "react";
 
 // The card beside the board (below it on a phone).
-export default function PlayPanel({ children }: { children: ReactNode }) {
+interface Props {
+  children: ReactNode;
+  height?: number; // as tall as the board next to it
+}
+
+export default function PlayPanel({ children, height }: Props) {
   return (
     <Grid
       size={{ xs: 12, md: "grow" }}
-      marginTop={{ xs: 0, md: "2.5em" }}
+      marginTop={{ xs: 0, md: height ? "52px" : "2.5em" }}
       padding={{ xs: 1.5, md: 3 }}
       border={1}
       borderColor="divider"
       borderRadius={3}
       sx={{ backgroundColor: "background.paper" }}
-      style={{ maxWidth: 480 }}
+      style={{ maxWidth: 480, height }}
     >
-      <Stack spacing={3}>{children}</Stack>
+      <Stack spacing={3} height="100%">
+        {children}
+      </Stack>
     </Grid>
   );
 }

@@ -3,15 +3,16 @@
 import { Chess } from "chess.js";
 import { useAtom, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
-import { DEFAULT_ENGINE, moveClassificationLabels } from "@/constants";
+import { DEFAULT_ENGINE } from "@/constants";
 import { useChessActions } from "@/hooks/useChessActions";
 import { useEngine } from "@/hooks/useEngine";
 import { uciMoveParams } from "@/lib/chess";
+import { aboutMyMove, aboutYourMove } from "@/lib/coachVoice";
 import { isEngineSupported } from "@/lib/engine/shared";
 import { sleep } from "@/lib/helpers";
 import { stopQuestion } from "@/lib/playCoach";
 import { Color, EngineName, MoveClassification } from "@/types/enums";
-import { createCoachEyes, Verdict } from "./coachEyes";
+import { createCoachEyes } from "./coachEyes";
 import {
   coachBoardAtom,
   coachGameAtom,
@@ -26,16 +27,6 @@ import {
 
 // Long enough to see his reaction before he moves.
 const REPLY_PAUSE_MS = 900;
-
-const talkAbout = ({ san, classification, comment }: Verdict): CoachTalk => ({
-  mood: comment?.mood ?? "neutral",
-  meme: comment?.meme,
-  title: classification
-    ? `${san} is ${moveClassificationLabels[classification]}`
-    : san,
-  icon: classification,
-  text: comment?.text,
-});
 
 export const useCoachGame = () => {
   const [game, setGame] = useAtom(coachGameAtom);
@@ -99,7 +90,10 @@ export const useCoachGame = () => {
         eval: { lines: [], moveClassification: verdict.classification },
       }));
 
-      const explained = talkAbout(verdict);
+      const explained: CoachTalk = {
+        ...aboutYourMove(game, verdict.move),
+        icon: verdict.classification,
+      };
       const question = stopQuestion(verdict.move);
       if (!question) {
         update({ talk: explained });
@@ -111,8 +105,8 @@ export const useCoachGame = () => {
         talk:
           // A second slip in the same spot: explain it instead of asking.
           m.stop?.fenBefore === fenBefore
-            ? { mood: "worried", title: "Not yet", text: explained.text }
-            : { mood: "worried", title: "Wait a second", text: question },
+            ? { ...explained, mood: "worried", meme: undefined }
+            : { mood: "worried", text: question },
       }));
       return false;
     };
@@ -127,24 +121,22 @@ export const useCoachGame = () => {
         const verdict = await eyes.judgeLastMove(game, false);
         if (left) return;
         if (game.isGameOver()) {
-          const { mood, text } = talkAbout(verdict);
           return update({
             over: true,
-            talk: { mood, title: "Good game", text },
+            talk: {
+              mood: "happy",
+              text: game.isCheckmate()
+                ? "Checkmate! Good game. Let's look at where it turned."
+                : "It's a draw. Good game!",
+            },
           });
         }
         const slipped =
           verdict.classification === MoveClassification.Blunder ||
           verdict.classification === MoveClassification.Mistake;
-        if (slipped) {
-          const rival = match.you === Color.White ? "Black" : "White";
-          update((m) => ({
-            talk: {
-              ...m.talk,
-              note: `${rival} just slipped with ${verdict.san}. Can you use it?`,
-            },
-          }));
-        }
+        const note = aboutMyMove(game, slipped);
+        if (note)
+          update((m) => (m.talk.tookBack ? {} : { talk: { ...m.talk, note } }));
         return;
       }
 
@@ -171,11 +163,10 @@ export const useCoachGame = () => {
       elo: level,
       talk: {
         mood: "happy",
-        title: "Good luck!",
         text:
           you === Color.White
-            ? "You have White, so you start."
-            : "You have Black, so I start.",
+            ? "You have White, so you go first. Good luck!"
+            : "You have Black, so I'll go first. Good luck!",
       },
     });
   };
@@ -193,8 +184,8 @@ export const useCoachGame = () => {
       stop: m.stop && { ...m.stop, answer: "take back" },
       talk: {
         mood: "thinking",
-        title: "Your move again",
-        text: "Take your time. What changes after each move you're thinking of?",
+        tookBack: true,
+        text: "Sure, take another look. What could I do after each move you're thinking of?",
       },
     }));
     goToMove(moves - (yourTurn ? 2 : 1), game);
@@ -205,8 +196,7 @@ export const useCoachGame = () => {
       over: true,
       talk: {
         mood: "neutral",
-        title: "Good game",
-        text: "Let's look at where it turned.",
+        text: "Good game! Let's look at where it turned.",
       },
     });
 

@@ -7,11 +7,10 @@ import {
   Typography,
 } from "@mui/material";
 import { ReactNode, useState } from "react";
-import CoachAvatar from "@/components/coachAvatar";
-import SpeechBubble from "@/components/speechBubble";
 import { knownRating } from "@/lib/coachLevel";
 import { coachLevels, LevelName, yourLevel } from "@/lib/playCoach";
 import { Color } from "@/types/enums";
+import CoachSays from "./coachSays";
 
 export type Side = Color | "random";
 
@@ -37,19 +36,13 @@ export default function NewGame({ side, setSide, onStart }: Props) {
   };
 
   return (
-    <Stack spacing={2.5}>
-      <Stack direction="row" spacing={1.25} alignItems="flex-start">
-        <CoachAvatar mood="happy" size={72} />
-        <SpeechBubble>
-          <Typography fontWeight={600} fontSize="0.93rem" mb={0.4}>
-            Let&apos;s play a game
-          </Typography>
-          <Typography fontSize="0.9rem" color="text.secondary">
-            I&apos;ll talk you through your moves and stop you before a costly
-            mistake counts. You can always take a move back.
-          </Typography>
-        </SpeechBubble>
-      </Stack>
+    <Stack spacing={3} useFlexGap flex={1}>
+      <CoachSays
+        talk={{
+          mood: "happy",
+          text: "Let's play! I'll talk you through your moves, and I'll stop you before a costly mistake counts.",
+        }}
+      />
 
       <Choice
         label="How strong should I play?"
@@ -78,7 +71,14 @@ export default function NewGame({ side, setSide, onStart }: Props) {
         ]}
       />
 
-      <Button variant="contained" size="large" fullWidth onClick={start}>
+      <Button
+        variant="contained"
+        size="large"
+        fullWidth
+        onClick={start}
+        // At the bottom of the panel, beside the board.
+        style={{ marginTop: "auto" }}
+      >
         Start game
       </Button>
     </Stack>
