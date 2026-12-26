@@ -7,7 +7,7 @@ import { boardAtom, currentPositionAtom, gameAtom } from "../../../states";
 import { useChessActions } from "@/hooks/useChessActions";
 import { useEffect } from "react";
 import { isInViewport } from "@/lib/helpers";
-import { CLASSIFICATION_COLORS } from "@/constants";
+import { CLASSIFICATION_COLORS, moveClassificationLabels } from "@/constants";
 import PrettyMoveSan from "@/components/prettyMoveSan";
 
 interface Props {
@@ -71,7 +71,11 @@ export default function MoveItem({
       {color && (
         <Image
           src={asset(`icons/${moveClassification}.png`)}
-          alt="move-icon"
+          alt={
+            moveClassification
+              ? moveClassificationLabels[moveClassification]
+              : ""
+          }
           width={14}
           height={14}
           style={{

@@ -265,7 +265,10 @@ export default function PracticePage() {
 
   return (
     <Box sx={{ maxWidth: 1100, mx: "auto", px: 2, pb: 8 }}>
-      <PageTitle title={`${APP_NAME} · Practice your mistakes`} />
+      <PageTitle
+        title={`${APP_NAME} · Practice your mistakes`}
+        heading="Practice your mistakes"
+      />
 
       <Stack
         direction={{ xs: "column-reverse", md: "row" }}

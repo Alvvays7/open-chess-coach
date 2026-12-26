@@ -174,7 +174,7 @@ export default function GameSummary() {
         <DialogContent dividers>
           {/* Which side you played is set once, in the "Your game?" bar. */}
 
-          <Typography variant="subtitle2" gutterBottom>
+          <Typography variant="subtitle2" component="h2" gutterBottom>
             Your mistakes to learn from
           </Typography>
           {report.keyMoments.length ? (

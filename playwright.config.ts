@@ -7,6 +7,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 30_000 },
   retries: process.env.CI ? 1 : 0,
+  // Two browsers at a time locally: as fast, and more start up reliably on
+  // a busy computer.
+  workers: process.env.CI ? undefined : 2,
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: "http://localhost:4173",

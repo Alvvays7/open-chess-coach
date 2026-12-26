@@ -67,7 +67,7 @@ export default function GameAnalysis() {
 
   return (
     <Grid container gap={4} justifyContent="space-evenly" alignItems="start">
-      <PageTitle title={`${APP_NAME} · Game Analysis`} />
+      <PageTitle title={`${APP_NAME} · Game Analysis`} heading="Game review" />
 
       <Board />
 
