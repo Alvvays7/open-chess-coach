@@ -1,4 +1,5 @@
 import { useGetStarted } from "@/hooks/useGetStarted";
+import { clearsUnusedData } from "@/lib/browserLimits";
 import { friendlyDateOf, friendlyDay } from "@/lib/gameDate";
 import { APP_NAME } from "@/branding";
 import CoachText from "@/components/coachText";
@@ -325,7 +326,10 @@ export default function CoachPage() {
           }
         >
           Your {records.length} reviewed games and your progress are saved only
-          in this browser. A backup keeps them safe.
+          in this browser.{" "}
+          {clearsUnusedData()
+            ? "This browser deletes a site's saved data if you don't open the site for about a week, so a backup keeps them safe."
+            : "A backup keeps them safe."}
         </Alert>
       )}
 

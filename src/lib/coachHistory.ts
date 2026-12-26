@@ -1,5 +1,6 @@
 // On-device history of reviewed games, used by the Coach page. Stored in localStorage only.
 import { Chess } from "chess.js";
+import { askToKeepData } from "@/lib/browserLimits";
 import { GameEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel, Phase } from "@/lib/gameReport";
@@ -325,6 +326,7 @@ export const upsertRecord = (record: CoachGameRecord) => {
     HISTORY_KEY,
     [...others, { ...record, savedAt, confirmed: true }].slice(-MAX_RECORDS)
   );
+  askToKeepData();
   notify();
 };
 

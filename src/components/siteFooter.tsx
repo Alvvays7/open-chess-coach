@@ -30,8 +30,11 @@ export default function SiteFooter() {
         </Link>
         <Link
           {...link}
-          href="#"
-          // Built on click, so it carries the page you're on.
+          // A plain new issue if it's tapped before the page has started
+          // up; after that, built on click so it carries the page you're on.
+          href={`${REPO_URL}/issues/new`}
+          target="_blank"
+          rel="noopener noreferrer"
           onClick={(e) => {
             e.preventDefault();
             window.open(

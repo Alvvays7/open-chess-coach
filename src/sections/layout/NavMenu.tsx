@@ -40,7 +40,7 @@ export default function NavMenu({ open, onClose }: Props) {
         >
           <Wordmark />
         </Box>
-        <List sx={{ px: 1 }}>
+        <List component="nav" aria-label="Main menu" sx={{ px: 1 }}>
           {[...NAV_ITEMS, SETTINGS_ITEM].map(({ text, icon, href }) => (
             <ListItemButton
               key={href}

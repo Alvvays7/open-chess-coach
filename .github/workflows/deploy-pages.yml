@@ -31,7 +31,7 @@ jobs:
         run: npm test
       - name: Build the site for the browser tests
         run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - name: Browser tests (main journeys)
         run: npm run test:e2e
       - uses: actions/upload-artifact@v7

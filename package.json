@@ -11,7 +11,7 @@
     "bench:data": "node scripts/bench/fetch-dataset.mjs",
     "test": "vitest run",
     "test:record": "node tests/record-fixtures.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chrome && playwright test --project=iphone",
     "calibrate:data": "node scripts/calibrate/fetch-games.mjs",
     "calibrate": "vitest run --config scripts/calibrate/vitest.config.mts"
   },

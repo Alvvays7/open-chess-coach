@@ -26,7 +26,7 @@ test("unknown pages get the coach's not-found page", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("every page in the menu opens", async ({ page }) => {
+test("every page in the menu opens", async ({ page, isMobile }) => {
   await page.goto("/");
   for (const name of [
     "Saved",
@@ -37,7 +37,12 @@ test("every page in the menu opens", async ({ page }) => {
     "Roadmap",
     "Review",
   ]) {
-    await page.getByRole("navigation").getByRole("link", { name }).click();
+    // On a phone the pages sit in the menu drawer.
+    if (isMobile) await page.getByRole("button", { name: "menu" }).click();
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name, exact: true })
+      .click();
     await expect(page.locator("main")).not.toBeEmpty();
   }
 });
