@@ -74,6 +74,9 @@ test("Report a problem opens a GitHub issue without the game", async ({
     r.fulfill({ status: 200, body: "" })
   );
   await page.goto("/?pgn=zBROKEN");
+  // Wait until the app has handled the broken link: the page redraws then,
+  // and a click during it can miss the footer.
+  await expect(page).toHaveURL(/missing=broken/);
   const [issue] = await Promise.all([
     context.waitForEvent("page"),
     page

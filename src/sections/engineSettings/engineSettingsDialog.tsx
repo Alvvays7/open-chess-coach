@@ -24,7 +24,6 @@ import {
   engineWorkersNbAtom,
 } from "../analysis/states";
 import ArrowOptions from "./arrowOptions";
-import { useAtomLocalStorage } from "@/hooks/useAtomLocalStorage";
 import { useEffect, useState } from "react";
 import {
   ADVANCED_FROM,
@@ -36,7 +35,7 @@ import {
   saveLevelSetting,
 } from "@/lib/coachLevel";
 import { isEngineSupported } from "@/lib/engine/shared";
-import { Stockfish16_1 } from "@/lib/engine/stockfish16_1";
+import { Stockfish18 } from "@/lib/engine/stockfish18";
 import { useAtom } from "jotai";
 import { boardHueAtom, pieceSetAtom } from "@/components/board/states";
 import Image from "next/image";
@@ -54,19 +53,9 @@ interface Props {
 }
 
 export default function EngineSettingsDialog({ open, onClose }: Props) {
-  const [depth, setDepth] = useAtomLocalStorage(
-    // "-v2": the default depth went from 14 to 18; don't keep the old saved default.
-    "engine-depth-v2",
-    engineDepthAtom
-  );
-  const [multiPv, setMultiPv] = useAtomLocalStorage(
-    "engine-multi-pv",
-    engineMultiPvAtom
-  );
-  const [engineName, setEngineName] = useAtomLocalStorage(
-    "engine-name",
-    engineNameAtom
-  );
+  const [depth, setDepth] = useAtom(engineDepthAtom);
+  const [multiPv, setMultiPv] = useAtom(engineMultiPvAtom);
+  const [engineName, setEngineName] = useAtom(engineNameAtom);
   const [boardHue, setBoardHue] = useAtom(boardHueAtom);
   const [pieceSet, setPieceSet] = useAtom(pieceSetAtom);
   const [engineWorkersNb, setEngineWorkersNb] = useAtom(engineWorkersNbAtom);
@@ -89,8 +78,8 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
 
   useEffect(() => {
     if (!isEngineSupported(engineName)) {
-      if (Stockfish16_1.isSupported()) {
-        setEngineName(EngineName.Stockfish16_1Lite);
+      if (Stockfish18.isSupported()) {
+        setEngineName(EngineName.Stockfish18Lite);
       } else {
         setEngineName(EngineName.Stockfish11);
       }

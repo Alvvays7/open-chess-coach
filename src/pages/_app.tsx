@@ -1,4 +1,5 @@
 import "@/lib/safeStorage"; // first: before anything reads storage
+import "@/lib/engine/retiredEngines"; // then: forget removed engine choices
 import "@fontsource-variable/inter";
 import { AppProps } from "next/app";
 import Layout from "@/sections/layout";

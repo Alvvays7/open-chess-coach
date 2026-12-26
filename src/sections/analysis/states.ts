@@ -18,9 +18,28 @@ export const showPlayerMoveIconAtom = atom(true);
 // Arrows the coach draws while it plays a line out on the board.
 export const coachArrowsAtom = atom<Arrow[]>([]);
 
-export const engineNameAtom = atom<EngineName>(DEFAULT_ENGINE);
-export const engineDepthAtom = atom(18);
-export const engineMultiPvAtom = atom(3);
+// Engine settings are read from storage the first time they're used, so a
+// review that starts as the page opens already uses your saved choices.
+const saved = { getOnInit: true };
+export const engineNameAtom = atomWithStorage<EngineName>(
+  "engine-name",
+  DEFAULT_ENGINE,
+  undefined,
+  saved
+);
+// "-v2": the default depth went from 14 to 18; don't keep the old saved default.
+export const engineDepthAtom = atomWithStorage(
+  "engine-depth-v2",
+  18,
+  undefined,
+  saved
+);
+export const engineMultiPvAtom = atomWithStorage(
+  "engine-multi-pv",
+  3,
+  undefined,
+  saved
+);
 export const engineWorkersNbAtom = atomWithStorage(
   "engineWorkersNb",
   getRecommendedWorkersNb()

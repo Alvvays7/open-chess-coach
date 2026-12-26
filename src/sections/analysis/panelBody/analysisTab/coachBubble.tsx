@@ -34,7 +34,6 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import Image from "next/image";
 import NextLink from "next/link";
 import { ReactNode, useEffect, useMemo, useState } from "react";
-import { useAtomLocalStorage } from "@/hooks/useAtomLocalStorage";
 import { closeDeepTip, DEEP_DEPTH, deepTipClosed } from "@/lib/coachLevel";
 import {
   boardAtom,
@@ -72,10 +71,7 @@ export default function CoachBubble() {
   // The review was made with other engine settings than the ones set now:
   // moves you try are then judged differently from the game's own moves.
   const engineName = useAtomValue(engineNameAtom);
-  const [engineDepth, setEngineDepth] = useAtomLocalStorage(
-    "engine-depth-v2",
-    engineDepthAtom
-  );
+  const [engineDepth, setEngineDepth] = useAtom(engineDepthAtom);
   const reviewSettings = gameEval?.settings;
   const outdated =
     !!reviewSettings &&
