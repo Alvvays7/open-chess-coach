@@ -1,7 +1,7 @@
 // Streak + today's practice goal, shown in the top bar. Opens Practice.
 import { getHabit, HABIT_EVENT, HabitStatus } from "@/lib/habit";
-import { HISTORY_EVENT, loadHistory } from "@/lib/coachHistory";
-import { puzzlesFrom } from "@/lib/practice";
+import { HISTORY_EVENT } from "@/lib/coachHistory";
+import { loadPuzzles } from "@/lib/practice";
 import { Icon } from "@iconify/react";
 import { ButtonBase, Tooltip, Typography } from "@mui/material";
 import NextLink from "next/link";
@@ -26,7 +26,7 @@ export const useHabit = (): HabitStatus | null => {
 const useHasPuzzles = () => {
   const [has, setHas] = useState(false);
   useEffect(() => {
-    const refresh = () => setHas(puzzlesFrom(loadHistory()).length > 0);
+    const refresh = () => setHas(loadPuzzles().length > 0);
     refresh();
     window.addEventListener(HISTORY_EVENT, refresh);
     return () => window.removeEventListener(HISTORY_EVENT, refresh);

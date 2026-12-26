@@ -9,6 +9,8 @@ import { useEngine } from "@/hooks/useEngine";
 import { uciMoveParams } from "@/lib/chess";
 import { hintAnswer, hintIdea } from "@/lib/coachHints";
 import { aboutMyMove, aboutYourMove } from "@/lib/coachVoice";
+import { closingAdvice, noteMove } from "@/lib/coachSummary";
+import { getGameId, saveLiveMistakes } from "@/lib/coachHistory";
 import { isEngineSupported } from "@/lib/engine/shared";
 import { sleep } from "@/lib/helpers";
 import { stopWarning } from "@/lib/playCoach";
@@ -74,6 +76,25 @@ export const useCoachGame = () => {
     if (match) saveMatch(game, match);
   }, [game, match]);
 
+  // Your mistakes are ready in Practice once the game is over.
+  const mistakes = (match?.over && match.mistakes) || undefined;
+  const gameId = useMemo(() => getGameId(game), [game]);
+  useEffect(() => {
+    if (!mistakes?.length || !match) return;
+    saveLiveMistakes({
+      id: gameId,
+      student: match.you,
+      errors: mistakes,
+      pgn: game.pgn(),
+    });
+  }, [gameId, mistakes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const finish = (talk?: CoachTalk) =>
+    update((m) => ({
+      over: true,
+      talk: { ...(talk ?? m.talk), note: closingAdvice(game, m.you, m) },
+    }));
+
   // The board shows the last move, plus its badge once it's been rated.
   useEffect(() => {
     setBoard({ lastMove: game.history({ verbose: true }).at(-1) });
@@ -90,6 +111,8 @@ export const useCoachGame = () => {
         ...b,
         eval: { lines: [], moveClassification: verdict.classification },
       }));
+
+      update((m) => noteMove(m, game, verdict.move));
 
       const explained: CoachTalk = {
         ...aboutYourMove(game, verdict.move),
@@ -127,14 +150,11 @@ export const useCoachGame = () => {
         const verdict = await eyes.judgeLastMove(game, false);
         if (left) return;
         if (game.isGameOver()) {
-          return update({
-            over: true,
-            talk: {
-              mood: "happy",
-              text: game.isCheckmate()
-                ? "Checkmate! Good game. Let's look at where it turned."
-                : "It's a draw. Good game!",
-            },
+          return finish({
+            mood: "happy",
+            text: game.isCheckmate()
+              ? "Checkmate! Good game."
+              : "It's a draw. Good game!",
           });
         }
         const slipped =
@@ -150,7 +170,7 @@ export const useCoachGame = () => {
 
       // Your move was just played, or he opens the game.
       if (moves > 0 && !playedOn && !(await rateYourMove())) return;
-      if (game.isGameOver()) return update({ over: true });
+      if (game.isGameOver()) return finish();
       const [reply] = await Promise.all([
         eyes.pickMove(game),
         sleep(REPLY_PAUSE_MS),
@@ -210,6 +230,7 @@ export const useCoachGame = () => {
   // Back to your previous turn: only your move if he hasn't replied yet.
   const takeBack = () => {
     update((m) => ({
+      tookBack: (m.tookBack ?? 0) + 1,
       stop: m.stop && { ...m.stop, answer: "take back" },
       talk: {
         mood: "thinking",
@@ -221,13 +242,7 @@ export const useCoachGame = () => {
   };
 
   const resign = () =>
-    update({
-      over: true,
-      talk: {
-        mood: "neutral",
-        text: "Good game! Let's look at where it turned.",
-      },
-    });
+    finish({ mood: "neutral", text: "Good game! Thanks for playing." });
 
   // Back to the start screen.
   const leave = () => {
@@ -252,5 +267,7 @@ export const useCoachGame = () => {
     takeBack,
     resign,
     leave,
+    gameId,
+    toPractice: mistakes?.length ?? 0,
   };
 };

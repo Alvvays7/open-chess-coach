@@ -23,7 +23,7 @@ import {
   sortByPlayed,
 } from "@/lib/coachHistory";
 import { CoachMood, MistakeTag, TAG_NAMES } from "@/lib/commentary";
-import { duePuzzles, puzzlesFrom } from "@/lib/practice";
+import { duePuzzles, loadPuzzles, Puzzle } from "@/lib/practice";
 import { Icon } from "@iconify/react";
 import {
   Accordion,
@@ -169,13 +169,15 @@ export default function RoadmapPage() {
   const [goal, setGoal] = useState<number | null>(null);
   const [records, setRecords] = useState<CoachGameRecord[]>([]);
   const [expanded, setExpanded] = useState<string | false>(false);
+  const [puzzles, setPuzzles] = useState<Puzzle[]>([]);
   const [dueCount, setDueCount] = useState(0);
 
   useEffect(() => {
     const refresh = () => {
-      const recs = loadHistory();
-      setRecords(recs);
-      setDueCount(duePuzzles(puzzlesFrom(recs)).length);
+      setRecords(loadHistory());
+      const all = loadPuzzles();
+      setPuzzles(all);
+      setDueCount(duePuzzles(all).length);
     };
     // Your typed rating, or your latest game's once you've played since;
     // your goal, and the site it's on (it sits next to your rating on the
@@ -211,7 +213,6 @@ export default function RoadmapPage() {
     () => computeStats(sortByPlayed(records).slice(-GOAL_WINDOW)),
     [records]
   );
-  const puzzles = useMemo(() => puzzlesFrom(records), [records]);
 
   const myErrors: MyError[] = useMemo(
     () =>

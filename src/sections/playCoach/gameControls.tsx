@@ -1,9 +1,9 @@
 // What you can do during and after a game.
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { Icon } from "@iconify/react";
+import NextLink from "next/link";
 import { useEffect, useState } from "react";
-import { COACH_NAME } from "@/lib/playCoach";
-import { resultLabel, useOpenReview } from "@/sections/play/gameResult";
+import { useOpenReview } from "@/sections/play/gameResult";
 import { useCoachGame } from "./useCoachGame";
 
 // Longer than any normal wait.
@@ -59,29 +59,43 @@ export default function GameControls({
     );
   }
 
+  const practice = coach.toPractice > 0;
+  const review = game.history().length > 0;
   return (
-    <Stack spacing={1.25} key="over" sx={APPEAR}>
-      <Typography fontWeight={600} textAlign="center">
-        {resultLabel(game, match.you, COACH_NAME)}
-      </Typography>
-      <Stack direction="row" spacing={1}>
-        {game.history().length > 0 && (
-          <Button
-            variant="contained"
-            fullWidth
-            onClick={async () => {
-              await openReview(game, match.you);
-              coach.leave(); // it's in your saved games now
-            }}
-          >
-            Review this game
-          </Button>
-        )}
-        <Button variant="outlined" fullWidth onClick={coach.leave}>
-          Play again
+    <Box
+      display="grid"
+      gridAutoFlow="column"
+      gridAutoColumns="1fr"
+      gap={1}
+      sx={APPEAR}
+    >
+      {practice && (
+        <Button
+          variant="contained"
+          sx={SMALL}
+          component={NextLink}
+          href={`/practice?game=${coach.gameId}`}
+          startIcon={<Icon icon="mdi:target" />}
+        >
+          Practice
         </Button>
-      </Stack>
-    </Stack>
+      )}
+      {review && (
+        <Button
+          variant={practice ? "outlined" : "contained"}
+          sx={SMALL}
+          onClick={async () => {
+            await openReview(game, match.you);
+            coach.leave(); // it's in your saved games now
+          }}
+        >
+          Review
+        </Button>
+      )}
+      <Button variant="outlined" sx={SMALL} onClick={coach.leave}>
+        Play again
+      </Button>
+    </Box>
   );
 }
 

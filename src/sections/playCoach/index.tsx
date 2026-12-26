@@ -11,6 +11,7 @@ import { usePlayBoardSize } from "@/sections/play/usePlayBoardSize";
 import { Color } from "@/types/enums";
 import CoachSays from "./coachSays";
 import GameControls, { StopChoices } from "./gameControls";
+import GameSummary, { Result } from "./gameSummary";
 import MoveList from "./moveList";
 import NewGame, { Side } from "./newGame";
 import { coachBoardAtom, coachGameAtom, matchAtom } from "./states";
@@ -78,11 +79,13 @@ export default function PlayCoach() {
       <Stack alignItems="stretch" gap={1.25} width={boardSize}>
         <CoachSays talk={match.talk} />
         {board}
+        {match.over && <Result coach={coach} />}
         {stopped ? (
           <StopChoices coach={coach} />
         ) : (
           <GameControls coach={coach} />
         )}
+        {match.over && <GameSummary coach={coach} />}
       </Stack>
     ) : (
       <PlayPanel>{newGame}</PlayPanel>
@@ -97,7 +100,20 @@ export default function PlayCoach() {
             <CoachSays talk={match.talk}>
               {stopped && <StopChoices coach={coach} />}
             </CoachSays>
-            <MoveList game={coach.game} />
+            {match.over ? (
+              <Stack
+                spacing={2}
+                flex={1}
+                pt={2.5}
+                borderTop={1}
+                borderColor="divider"
+              >
+                <Result coach={coach} />
+                <GameSummary coach={coach} />
+              </Stack>
+            ) : (
+              <MoveList game={coach.game} />
+            )}
             <GameControls coach={coach} />
           </>
         ) : (

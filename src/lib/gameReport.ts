@@ -50,7 +50,7 @@ const whiteWin = (pos: PositionEval | undefined, fen: string): number => {
   return 50;
 };
 
-const getPhase = (ply: number, fen: string, isBook: boolean): Phase => {
+export const getPhase = (ply: number, fen: string, isBook: boolean): Phase => {
   if (isBook || ply <= 16) return "opening";
   const pieces = fen
     .split(" ")[0]
