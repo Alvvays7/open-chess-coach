@@ -7,7 +7,7 @@
 **Free chess game review with a coach that talks you through every move.**<br>
 No account, no paywall. Stockfish runs in your browser, and your games stay on your device.
 
-[![Open the app](https://img.shields.io/badge/Open_the_app-18181B?style=for-the-badge)](https://alvvays7.github.io/open-chess-coach/)
+[![Open the app](https://img.shields.io/badge/Open_the_app-5B8A3C?style=for-the-badge)](https://alvvays7.github.io/open-chess-coach/)
 
 [![Deploy](https://github.com/Alvvays7/open-chess-coach/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Alvvays7/open-chess-coach/actions/workflows/deploy-pages.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENCE)
