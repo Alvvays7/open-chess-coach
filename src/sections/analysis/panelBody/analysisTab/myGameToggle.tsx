@@ -59,11 +59,8 @@ export default function MyGameToggle() {
   return (
     <Box
       sx={{
-        px: 1.5,
-        py: 1,
-        borderRadius: "10px",
-        border: 1,
-        borderColor: "divider",
+        px: 0.5,
+        py: 0.25,
       }}
     >
       {side ? (

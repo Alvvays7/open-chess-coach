@@ -2,12 +2,14 @@
 // becomes a puzzle. Spaced repetition: solved puzzles come back later and
 // later, missed ones come back soon. Stored on this device only.
 import { CoachError, CoachGameRecord } from "@/lib/coachHistory";
+import { Chess, Move } from "chess.js";
 
 export interface Puzzle {
   id: string;
   recordId: string;
   opponent: string;
   error: CoachError;
+  pgn?: string; // the whole game, to show the move that led to the puzzle
 }
 
 interface SrsEntry {
@@ -37,6 +39,7 @@ export const puzzlesFrom = (records: CoachGameRecord[]): Puzzle[] =>
         recordId: r.id,
         opponent: r.student === "w" ? r.black : r.white,
         error: e,
+        pgn: r.pgn,
       }))
   );
 
@@ -66,4 +69,21 @@ export const recordAttempt = (id: string, solved: boolean) => {
     : 0;
   srs[id] = { box, due: Date.now() + INTERVALS[box] };
   window.localStorage.setItem(SRS_KEY, JSON.stringify(srs));
+};
+
+// The opponent's move just before the puzzle, to highlight on the board, if
+// the game is there and that move really leads to the puzzle's position.
+export const moveBefore = (puzzle: Puzzle): Move | undefined => {
+  if (!puzzle.pgn || puzzle.error.ply < 2) return undefined;
+  try {
+    const game = new Chess();
+    game.loadPgn(puzzle.pgn);
+    const move = game.history({ verbose: true })[puzzle.error.ply - 2];
+    const board = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
+    return move && board(move.after) === board(puzzle.error.fenBefore)
+      ? move
+      : undefined;
+  } catch {
+    return undefined;
+  }
 };

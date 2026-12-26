@@ -70,10 +70,7 @@ function ChartCard({
       sx={{
         flex: "1 1 280px",
         minWidth: 0,
-        p: 2,
-        borderRadius: "12px",
-        border: 1,
-        borderColor: "divider",
+        pt: 1,
       }}
     >
       <Typography fontSize="0.85rem" color="text.secondary">
@@ -156,7 +153,7 @@ export default function ProgressCharts({
   };
 
   return (
-    <Stack direction="row" gap={2} flexWrap="wrap">
+    <Stack direction="row" columnGap={4} rowGap={2} flexWrap="wrap">
       <ChartCard
         title="Accuracy, last 5 games"
         headline={`${accNow.toFixed(1)}%`}

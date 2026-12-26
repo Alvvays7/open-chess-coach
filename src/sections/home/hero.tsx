@@ -1,3 +1,4 @@
+import { LIFT_ON_HOVER } from "@/theme";
 import {
   Alert,
   Box,
@@ -315,7 +316,7 @@ export default function Hero() {
                 display: "block",
                 color: "inherit",
                 textDecoration: "none",
-                transition: "border-color .15s",
+                ...LIFT_ON_HOVER,
                 "&:hover": { borderColor: "text.secondary" },
               }}
             >

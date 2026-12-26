@@ -1,4 +1,10 @@
-import { Box, Grid2 as Grid, Grid2Props as GridProps } from "@mui/material";
+import {
+  Box,
+  Grid2 as Grid,
+  Grid2Props as GridProps,
+  useTheme,
+} from "@mui/material";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useAtomValue } from "jotai";
 import {
   Area,
@@ -29,6 +35,8 @@ import { getPositionWinPercentage } from "@/lib/engine/helpers/winPercentage";
 
 export default function GraphTab(props: GridProps) {
   const gameEval = useAtomValue(gameEvalAtom);
+  const isDark = useTheme().palette.mode === "dark";
+  const reducedMotion = useReducedMotion();
   const currentPosition = useAtomValue(currentPositionAtom);
   const { goToMove } = useChessActions(boardAtom);
   const game = useAtomValue(gameAtom);
@@ -77,7 +85,7 @@ export default function GraphTab(props: GridProps) {
         width={{ xs: "100%", md: "90%" }}
         sx={{
           // Black's share on top, White's below, as on the board's eval bar.
-          backgroundColor: "#403F3B",
+          backgroundColor: isDark ? "#2E2D2A" : "#403F3B",
           border: 1,
           borderColor: "divider",
           borderRadius: "10px",
@@ -115,11 +123,14 @@ export default function GraphTab(props: GridProps) {
               type="monotone"
               dataKey="value"
               stroke="none"
-              fill="#F4F3EF"
+              fill={isDark ? "#BDBAB2" : "#F4F3EF"}
               fillOpacity={1}
               dot={renderDot}
               activeDot={<CustomDot />}
-              isAnimationActive={false}
+              // Draws in from the left once, when the review is ready.
+              isAnimationActive={!reducedMotion}
+              animationDuration={700}
+              animationEasing="ease-out"
             />
             <ReferenceLine
               y={50}
