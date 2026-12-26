@@ -75,3 +75,59 @@ npm run calibrate:data   # ~10 min, writes scripts/calibrate/games.json
 npm run calibrate        # measures them, writes scripts/calibrate/results.json
 ```
 Then update the `targets` in `src/data/roadmap.ts` and this file.
+
+# How strong the coach plays
+
+When you play the coach, Easy, Medium and Hard sit around your own rating, in
+Chess.com rapid ratings. Stockfish can't play weaker than about 850 on that
+scale, and its weak settings slip at random. So up to 1500 the coach picks his
+moves **the way real players of that rating do**.
+
+## Method (December 2026)
+
+- **Games:** 899 rated rapid games from Lichess, ratings converted as above.
+  No usernames are kept.
+- **Learning:** in about 14,700 positions, the app's engine scored every legal
+  move. Each move is described by 26 simple facts (how much it loses, whether
+  it takes something, gives check, leaves the piece hanging, castles…), and a
+  small model learned how much each one matters at each rating. A fifth of the
+  positions was kept aside to check it. The result is one table of 52 numbers,
+  `src/data/humanMoves.json`.
+- **Playing:** he looks at every legal move for a moment, works out how likely
+  a player of that rating is to choose each one, and draws one.
+- **Checking:** he then played full games against himself, and those were
+  measured like the real ones. "Lost per move" is the win chance given up on
+  an average move while the game was still open.
+
+## Results
+
+| Chess.com rapid | Real players: lost per move | blunders | Coach: lost per move | blunders |
+| --- | ---: | ---: | ---: | ---: |
+| 300 | 4.8 | 5.7% | 4.6 | 4.6% |
+| 600 | 4.6 | 5.3% | 3.9 | 3.6% |
+| 900 | 3.5 | 3.1% | 3.5 | 2.7% |
+| 1500 | 2.9 | 2.1% | 2.9 | 1.4% |
+
+Each level beats the one below it (30 to 40 games each): 600 scored 84%
+against 300, 900 scored 73% against 600, 1200 scored 72% against 900, 1500
+scored 57% against 1200, and 1750 (Stockfish 1900) scored 77% against 1500.
+
+Above 1500 he plays as Stockfish set to an Elo 150 points higher. The 1500
+coach scored 60% against Stockfish 1600 and 33% against Stockfish 1800, which
+puts the two level at about 1680.
+
+## Limits
+
+- He was compared with real players' games, not tested against people. Treat
+  his rating as a guide: it could easily be a couple of hundred points off.
+- Real players blunder a little more often than he does, mostly below 900.
+- He has no plan from one move to the next, so his moves can look less
+  connected than a person's.
+
+## Redo it
+
+```
+node scripts/calibrate/fetch-moves.mjs   # ~10 min, writes moves.json
+npm run calibrate:coach                  # ~6 min, writes src/data/humanMoves.json
+PAIRS="900-600" GAMES=40 npx vitest run --config scripts/calibrate/vitest.config.mts --silent=false play
+```

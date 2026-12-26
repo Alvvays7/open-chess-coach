@@ -152,7 +152,7 @@ export const useCoachGame = () => {
       if (moves > 0 && !playedOn && !(await rateYourMove())) return;
       if (game.isGameOver()) return update({ over: true });
       const [reply] = await Promise.all([
-        eyes.pickMove(fen),
+        eyes.pickMove(game),
         sleep(REPLY_PAUSE_MS),
       ]);
       if (!left && reply) playMove(uciMoveParams(reply));

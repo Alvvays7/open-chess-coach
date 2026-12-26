@@ -4,8 +4,9 @@ import { skillLevelForElo } from "@/lib/engine/uciEngine";
 import {
   coachLevels,
   isCoachGame,
+  stockfishElo,
   stopQuestion,
-  suggestedLevel,
+  yourLevel,
 } from "@/lib/playCoach";
 import {
   forgetMatch,
@@ -30,14 +31,29 @@ const line = (
 describe("how strong the coach plays", () => {
   it("offers three different levels around your rating", () => {
     expect(coachLevels(1804)).toEqual({ Easy: 1550, Medium: 1800, Hard: 2050 });
-    expect(suggestedLevel(1804)).toBe("Medium");
+    expect(coachLevels(620)).toEqual({ Easy: 350, Medium: 600, Hard: 850 });
   });
 
-  it("stays inside what Stockfish can play, and starts beginners on Easy", () => {
-    expect(coachLevels(600)).toEqual({ Easy: 1320, Medium: 1570, Hard: 1820 });
-    expect(coachLevels(3400).Hard).toBe(3190);
-    expect(suggestedLevel(600)).toBe("Easy");
-    expect(suggestedLevel(undefined)).toBe("Easy");
+  it("stays in a sensible range, also for a new player", () => {
+    expect(coachLevels(100)).toEqual({ Easy: 300, Medium: 550, Hard: 800 });
+    expect(coachLevels(3400).Hard).toBe(3000);
+    expect(coachLevels(undefined).Easy).toBeLessThan(500);
+  });
+
+  it("starts you on the level closest to yours", () => {
+    expect(yourLevel(820)).toBe("Medium");
+    expect(yourLevel(250)).toBe("Easy");
+    expect(yourLevel(3100)).toBe("Hard");
+    expect(yourLevel(undefined)).toBe("Easy");
+  });
+
+  it("plays like a person at lower ratings, and as Stockfish above them", () => {
+    expect(stockfishElo(400)).toBeUndefined();
+    expect(stockfishElo(1200)).toBeUndefined();
+    for (const rating of [1600, 2000, 3000]) {
+      expect(stockfishElo(rating)).toBeGreaterThanOrEqual(1320);
+      expect(stockfishElo(rating)).toBeLessThanOrEqual(3190);
+    }
   });
 
   it("gives Stockfish 11, which has no Elo setting, a matching skill level", () => {

@@ -21,24 +21,37 @@ export const isCoachGame = (game: Chess): boolean => {
 
 export type LevelName = "Easy" | "Medium" | "Hard";
 
-const EASIEST = 1320; // the weakest Stockfish can play
-const STRONGEST = 3190;
+// All in Chess.com rapid ratings, like the Roadmap.
+const WEAKEST = 300;
+const STRONGEST = 3000;
 const STEP = 250;
-const DEFAULT_MEDIUM = EASIEST + STEP;
+const NEW_PLAYER = 700; // Medium, when your rating isn't known
 
-// Three levels around your rating, as far as Stockfish's range allows.
-export const coachLevels = (
-  rating = DEFAULT_MEDIUM
-): Record<LevelName, number> => {
+// Three levels around your rating.
+export const coachLevels = (rating = NEW_PLAYER): Record<LevelName, number> => {
   const medium = Math.min(
-    Math.max(Math.round(rating / 10) * 10, EASIEST + STEP),
+    Math.max(Math.round(rating / 50) * 50, WEAKEST + STEP),
     STRONGEST - STEP
   );
   return { Easy: medium - STEP, Medium: medium, Hard: medium + STEP };
 };
 
-export const suggestedLevel = (rating?: number): LevelName =>
-  rating !== undefined && rating >= DEFAULT_MEDIUM ? "Medium" : "Easy";
+// The level closest to yours, or Easy when your rating isn't known.
+export const yourLevel = (rating?: number): LevelName => {
+  if (rating === undefined) return "Easy";
+  const levels = Object.entries(coachLevels(rating)) as [LevelName, number][];
+  const away = (elo: number) => Math.abs(elo - rating);
+  return levels.reduce((a, b) => (away(b[1]) < away(a[1]) ? b : a))[0];
+};
+
+// Up to here he picks moves like a person of that rating (lib/humanMoves.ts).
+// Above it he plays as Stockfish set to an Elo, which runs a little higher
+// than Chess.com's ratings (measured in docs/CALIBRATION.md).
+const HUMAN_UP_TO = 1500;
+const STOCKFISH_AHEAD = 150;
+
+export const stockfishElo = (rating: number): number | undefined =>
+  rating > HUMAN_UP_TO ? rating + STOCKFISH_AHEAD : undefined;
 
 // ---- when he stops the game --------------------------------------------------
 

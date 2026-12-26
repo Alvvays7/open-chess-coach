@@ -515,18 +515,29 @@ export class UciEngine {
     return move === "(none)" ? undefined : move;
   }
 
-  // For playing with the coach: one search gives both the position judged at
-  // full strength and the move a player of this rating would make here.
-  // Stockfish weakens only the move it picks, not the lines it reports.
-  public async judgeAndPick(
+  // One look at a position, for playing the coach: the best lines at full
+  // strength, and the move Stockfish would pick at `elo` if one is given.
+  // (It weakens only that pick, never the lines.) For an engine with a single
+  // worker, since each look sets how many lines it wants.
+  public async look(
     fen: string,
-    { elo, depth, nodes }: { elo: number; depth: number; nodes: number }
+    {
+      depth,
+      nodes,
+      multiPv = 3,
+      elo,
+    }: { depth: number; nodes: number; multiPv?: number; elo?: number }
   ): Promise<{ position: PositionEval; pick?: string }> {
     this.throwErrorIfNotReady();
-    await this.setElo(elo);
+    if (elo) await this.setElo(elo);
+    this.multiPv = multiPv;
 
     const results = await this.sendCommands(
-      [`position fen ${fen}`, `go depth ${depth} nodes ${nodes}`],
+      [
+        `setoption name MultiPV value ${multiPv}`,
+        `position fen ${fen}`,
+        `go depth ${depth} nodes ${nodes}`,
+      ],
       "bestmove"
     );
 
