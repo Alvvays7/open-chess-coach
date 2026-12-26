@@ -21,7 +21,7 @@ interface Props {
   onClose: () => void;
 }
 
-// Mobile menu. Play and Database pages still exist but are not linked for now.
+// The phone menu: every page, in a drawer.
 export default function NavMenu({ open, onClose }: Props) {
   const router = useRouter();
 

@@ -25,8 +25,6 @@ const tokens = {
   },
 } as const;
 
-export const getTokens = (mode: PaletteMode) => tokens[mode];
-
 export const BOARD_LIGHT = "#EEEED5";
 export const BOARD_DARK = "#7C9A5E";
 

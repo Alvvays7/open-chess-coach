@@ -67,5 +67,3 @@ export const recordAttempt = (id: string, solved: boolean) => {
   srs[id] = { box, due: Date.now() + INTERVALS[box] };
   window.localStorage.setItem(SRS_KEY, JSON.stringify(srs));
 };
-
-export const clearPractice = () => window.localStorage.removeItem(SRS_KEY);

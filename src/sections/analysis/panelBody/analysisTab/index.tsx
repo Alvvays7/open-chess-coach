@@ -18,7 +18,8 @@ import {
 } from "../../states";
 import { getLineEvalLabel } from "@/lib/chess";
 import GameScore from "./gameScore";
-import CoachBubble, { isRetryingAtom } from "./coachBubble";
+import CoachBubble from "./coachBubble";
+import { isRetryingAtom } from "./coachModes";
 import GameSummary from "./gameSummary";
 import MyGameToggle from "./myGameToggle";
 import ShareGame from "./shareGame";
@@ -26,16 +27,6 @@ import { useRecordCoachStats } from "../../hooks/useRecordCoachStats";
 import Opening from "./opening";
 import EngineLines from "./engineLines";
 import GameChat from "./gameChat";
-
-export const SectionLabel = ({ children }: { children: string }) => (
-  <Typography
-    variant="overline"
-    color="text.secondary"
-    sx={{ letterSpacing: "0.08em", lineHeight: 1, display: "block", mb: 1 }}
-  >
-    {children}
-  </Typography>
-);
 
 export default function AnalysisTab(props: GridProps) {
   useRecordCoachStats();
