@@ -2,7 +2,7 @@
 // Each stage's goals are how real players at the top of that stage play on
 // average: measured on 601 rated rapid games (about 160 player-games per
 // stage), with the app's own blunder, mistake and accuracy rules. See
-// CALIBRATION.md and scripts/calibrate/ to check or redo it.
+// docs/CALIBRATION.md and scripts/calibrate/ to check or redo it.
 
 export interface RoadmapResource {
   label: string;

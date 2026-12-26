@@ -1,5 +1,5 @@
 import { asset } from "@/lib/asset";
-import { APP_DESCRIPTION, APP_NAME } from "@/branding";
+import { APP_DESCRIPTION, APP_NAME, SITE_URL } from "@/branding";
 import { Head, Html, Main, NextScript } from "next/document";
 
 export default function Document() {
@@ -31,7 +31,11 @@ export default function Document() {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={APP_NAME} />
         <meta property="og:description" content={APP_DESCRIPTION} />
-        <meta name="twitter:card" content="summary" />
+        <meta property="og:image" content={`${SITE_URL}/social-preview.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content={`${SITE_URL}/social-preview.png`} />
         <meta name="twitter:title" content={APP_NAME} />
         <meta name="twitter:description" content={APP_DESCRIPTION} />
       </Head>

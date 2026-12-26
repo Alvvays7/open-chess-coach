@@ -3,6 +3,10 @@ export const APP_NAME = "Open Chess Coach";
 export const APP_DESCRIPTION =
   "Free, open-source chess game review and AI coach. Runs Stockfish in your browser and works with any AI you choose.";
 
+// Where the app is hosted: link previews need the full address of their
+// picture. Change it if you host your own copy.
+export const SITE_URL = "https://alvvays7.github.io/open-chess-coach";
+
 // This project's own source code.
 export const REPO_URL = "https://github.com/Alvvays7/open-chess-coach";
 

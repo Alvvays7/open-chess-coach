@@ -42,8 +42,9 @@ export default function CoachAvatar({
       key={bounceKey}
       sx={{
         position: "relative",
-        width: size,
-        height: size,
+        // On phones a big portrait would squeeze the bubble next to it.
+        width: { xs: Math.min(size, 56), sm: size },
+        height: { xs: Math.min(size, 56), sm: size },
         flexShrink: 0,
         borderRadius: "50%",
         overflow: "hidden",
