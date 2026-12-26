@@ -4,22 +4,21 @@ import { Box, BoxProps } from "@mui/material";
 interface Props {
   children: BoxProps["children"];
   p?: number;
+  fit?: boolean; // only as wide as the words
   "aria-live"?: BoxProps["aria-live"];
 }
 
-export default function SpeechBubble({ p = 1.5, ...props }: Props) {
+export default function SpeechBubble({ p = 1.5, fit, ...props }: Props) {
   return (
     <Box
       sx={{
         position: "relative",
-        flex: 1,
+        flex: fit ? "0 1 auto" : 1,
         minWidth: 0,
         p,
-        borderRadius: "16px",
-        borderTopLeftRadius: "4px",
+        borderRadius: "18px",
+        borderTopLeftRadius: "5px",
         bgcolor: "action.hover",
-        border: 1,
-        borderColor: "divider",
       }}
       {...props}
     />

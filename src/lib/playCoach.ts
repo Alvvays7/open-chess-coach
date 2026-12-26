@@ -64,24 +64,22 @@ export const stopQuestion = (
   if (!blunder && move.classification !== MoveClassification.Mistake) return;
 
   if (move.endsInDraw)
-    return "This ends the game in a draw, and you were better. Want to look for something else?";
+    return "Hold on. That ends the game in a draw, and you were better. Want to look for something else?";
 
-  const you = move.fenBefore.split(" ")[1];
-  const rival = you === "w" ? "Black" : "White";
   const tags = getMistakeTags(move);
   const mateIn = Math.abs(move.lineAfter?.mate ?? Infinity);
 
   if (tags.includes("allowed-mate") && mateIn <= 3)
-    return `Look at your king. What can ${rival} do next?`;
-  if (tags.includes("hung-piece")) return `What can ${rival} take now?`;
+    return "Hold on, look at your king. What can I do next?";
+  if (tags.includes("hung-piece")) return "Wait a second. What can I take now?";
   if (tags.includes("allowed-fork"))
-    return `Can ${rival} attack two of your pieces at once?`;
+    return "Hold on. Can I attack two of your pieces at once?";
 
   // Smaller slips with nothing concrete to find aren't worth stopping for.
   if (!blunder) return;
   if (tags.includes("missed-mate"))
-    return "You had a forced checkmate here. Can you find it?";
+    return "Wait, don't rush. You have a forced checkmate here. Can you find it?";
   if (tags.includes("missed-material"))
-    return "There was a strong capture here. Can you find it?";
-  return `This gives a lot away. What does ${rival} want to play next?`;
+    return "Hold on. There's something better to take. Can you find it?";
+  return "Wait a second. That gives a lot away. What do you think I want to play next?";
 };

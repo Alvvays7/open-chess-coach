@@ -3,7 +3,7 @@
 import { Chess } from "chess.js";
 import { getEvaluateGameParams, isDrawByRuleAt } from "@/lib/chess";
 import { coachLevel } from "@/lib/coachLevel";
-import { Commentary, CommentaryInput, getCommentary } from "@/lib/commentary";
+import { CommentaryInput } from "@/lib/commentary";
 import { getMovesClassification } from "@/lib/engine/helpers/moveClassification";
 import { finishedEval } from "@/lib/engine/helpers/parseResults";
 import { UciEngine } from "@/lib/engine/uciEngine";
@@ -20,9 +20,7 @@ const SECOND_LOOK = { depth: 20, nodes: 1_000_000 };
 const ALL_MOVES = { depth: 8, nodes: 500_000, multiPv: 100 };
 
 export interface Verdict {
-  san: string;
   classification?: MoveClassification;
-  comment?: Commentary;
   move: CommentaryInput & { endsInDraw: boolean };
 }
 
@@ -91,9 +89,7 @@ export const createCoachEyes = (engine: UciEngine, rating: number) => {
       endsInDraw: game.isDraw(),
     };
     return {
-      san: game.history().at(-1) ?? "",
       classification: rated.moveClassification,
-      comment: getCommentary(move),
       move,
     };
   };

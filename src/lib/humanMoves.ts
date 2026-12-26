@@ -55,7 +55,7 @@ export const FEATURES = [
 ] as const;
 
 // What the piece on this square would lose if it were taken now.
-const danger = (board: Chess, square: Square, owner: Color): number => {
+export const danger = (board: Chess, square: Square, owner: Color): number => {
   const piece = board.get(square);
   if (!piece || piece.type === "k") return 0;
   const attackers = board.attackers(square, owner === "w" ? "b" : "w");

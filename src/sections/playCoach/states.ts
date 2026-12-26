@@ -10,10 +10,10 @@ import { CurrentPosition } from "@/types/eval";
 export interface CoachTalk {
   mood: CoachMood;
   meme?: CoachMeme;
-  title: string;
   icon?: MoveClassification;
-  text?: string;
-  note?: string; // added once he has replied: a chance he just gave you
+  text: string;
+  note?: string; // added once he has replied: a threat, or a slip of his
+  tookBack?: boolean; // he already spoke about his move here
 }
 
 // The coach stopped the game after a costly move, before replying to it.
@@ -62,7 +62,7 @@ export const loadMatch = (): { game: Chess; match: Match } | undefined => {
     const { match, moves } = JSON.parse(
       window.localStorage.getItem(SAVED_KEY) ?? ""
     ) as { match: Match; moves: string[] };
-    if (!match.talk.title) return undefined;
+    if (!match.talk.text) return undefined;
     const game = newCoachGame(match.you, match.elo);
     moves.forEach((move) => game.move(move));
     return { game, match };

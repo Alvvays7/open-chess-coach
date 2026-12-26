@@ -87,6 +87,10 @@ export const buildTheme = (mode: PaletteMode) => {
           },
           // The app's few animations, short and used for one thing each.
           "@keyframes occFade": { from: { opacity: 0 }, to: { opacity: 1 } },
+          "@keyframes occRise": {
+            from: { opacity: 0, transform: "translateY(5px)" },
+            to: { opacity: 1, transform: "none" },
+          },
           "@keyframes occPop": {
             "0%": { transform: "scale(0.4)", opacity: 0 },
             "70%": { transform: "scale(1.12)", opacity: 1 },
