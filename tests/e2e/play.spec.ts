@@ -214,3 +214,9 @@ test("you can still play plain Stockfish", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Play against Stockfish").first()).toBeVisible();
 });
+
+test("the home page leads to a game against the coach", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Play the coach" }).click();
+  await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
+});

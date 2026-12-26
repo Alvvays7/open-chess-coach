@@ -270,7 +270,7 @@ export default function OpeningsPage() {
                 size="small"
                 startIcon={<Icon icon="mdi:target" />}
               >
-                Practice opening mistakes ({errorCount})
+                Practice my mistakes ({errorCount})
               </Button>
             ) : null}
           </Stack>

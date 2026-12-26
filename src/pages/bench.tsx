@@ -338,7 +338,7 @@ export default function BenchPage() {
         <title>Benchmark · Open Chess Coach</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <Typography variant="h4" fontWeight={650} gutterBottom>
+      <Typography component="h1" variant="h4" fontWeight={650} gutterBottom>
         How accurate is the review?
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 720 }}>

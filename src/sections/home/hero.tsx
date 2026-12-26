@@ -18,6 +18,7 @@ import MyGames from "@/sections/loadGame/myGames";
 import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
 import { getGameFromPgn } from "@/lib/chess";
 import CoachPreview from "./coachPreview";
+import CoachAvatar from "@/components/coachAvatar";
 import { NAV_ITEMS, SETTINGS_ITEM } from "@/sections/layout/navItems";
 
 const EXAMPLE_PGN = `[Event "Paris Opera"]
@@ -241,7 +242,7 @@ export default function Hero() {
           <Box
             sx={{
               mt: 4,
-              width: "100%",
+              width: { xs: "auto", sm: "100%" },
               display: "grid",
               gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
               gap: { xs: 1.5, sm: 2 },
@@ -249,12 +250,7 @@ export default function Hero() {
             }}
           >
             {POINTS.map((p) => (
-              <Stack
-                key={p.title}
-                direction="row"
-                spacing={1.25}
-                sx={{ justifyContent: { xs: "center", sm: "flex-start" } }}
-              >
+              <Stack key={p.title} direction="row" spacing={1.25}>
                 <Box sx={{ color: "text.secondary", pt: "2px" }}>
                   <Icon icon={p.icon} height={18} />
                 </Box>
@@ -275,6 +271,49 @@ export default function Hero() {
           <CoachPreview />
         </Box>
       </Box>
+
+      <Stack
+        component="section"
+        direction={{ xs: "column", sm: "row" }}
+        alignItems="center"
+        gap={{ xs: 2, sm: 3 }}
+        sx={{
+          ...card,
+          mt: { xs: 4, md: 7 },
+          p: { xs: 2.5, sm: 3 },
+          textAlign: { xs: "center", sm: "left" },
+        }}
+      >
+        <CoachAvatar mood="happy" size={84} />
+        <Box sx={{ flex: 1 }}>
+          <Typography
+            component="h2"
+            sx={{
+              fontSize: { xs: "1.25rem", md: "1.4rem" },
+              fontWeight: 650,
+              letterSpacing: "-0.02em",
+            }}
+          >
+            Or play a game against the coach
+          </Typography>
+          <Typography
+            color="text.secondary"
+            sx={{ mt: 0.5, maxWidth: 560, textWrap: "pretty" }}
+          >
+            He plays at your level, talks you through each move, and stops you
+            before a costly mistake counts.
+          </Typography>
+        </Box>
+        <Button
+          component={NextLink}
+          href="/play"
+          variant="contained"
+          size="large"
+          sx={{ flexShrink: 0, width: { xs: "100%", sm: "auto" } }}
+        >
+          Play the coach
+        </Button>
+      </Stack>
 
       <Box component="section" sx={{ mt: { xs: 7, md: 9 } }}>
         <Typography

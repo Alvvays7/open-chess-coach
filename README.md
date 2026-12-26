@@ -4,7 +4,7 @@
 
 # Open Chess Coach
 
-**Free chess game review with a coach that talks you through every move.**<br>
+**A free chess coach. Review your games, or play live against him.**<br>
 No account, no paywall. Stockfish runs in your browser, and your games stay on your device.
 
 [![Open the app](https://img.shields.io/badge/Open_the_app-5B8A3C?style=for-the-badge)](https://alvvays7.github.io/open-chess-coach/)
@@ -13,25 +13,31 @@ No account, no paywall. Stockfish runs in your browser, and your games stay on y
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENCE)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/review-dark.png">
-  <img src="docs/screenshots/review.png" alt="The coach reacting to Morphy's brilliant 16. Qb8+ in the Opera Game">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/play-dark.png">
+  <img src="docs/screenshots/play.png" alt="A game against the coach: he stops a blunder with 'Careful! I can take your knight there', the move is taken back, he gives a hint, and a better move is played">
 </picture>
 
 </div>
 
 ## What it does
 
-- **A coach after every move.** Step through a game and the coach says what happened in plain words: *"It leaves your knight on f3 hanging."* Retry a mistake yourself, or watch the engine's line play out on the board.
-- **Play a live game against the coach.** He tells you what each move does, warns you when he's after a piece, and stops you before a costly mistake counts: *"Careful! I can take your knight there."* Take it back, or play on. Stuck? A hint gives you an idea first, then the piece, then the move. When the game ends he sums it up, and your mistakes go to Practice. He plays at your level, down to 300, and makes the mistakes real players make there ([how →](docs/CALIBRATION.md#how-strong-the-coach-plays)).
+- **Play a live game against the coach.** He tells you what each move does and stops you before a costly mistake counts: *"Careful! I can take your knight there."* Take it back, or play on. Stuck? A hint gives you an idea first, then the piece, then the move. He plays at your level, down to 300, and makes the mistakes real players make there ([how →](docs/CALIBRATION.md#how-strong-the-coach-plays)).
+- **Review any game, move by move.** The coach says what happened in plain words: *"It leaves your knight on f3 hanging."* Retry a mistake yourself, or watch the engine's line play out on the board.
 - **Your games in one click.** Add your Chess.com or Lichess username once and your recent games are ready to review. Or paste any PGN or Lichess link.
-- **Practice your own mistakes.** Every mistake you make becomes a puzzle, and spaced repetition brings it back until you get it. Set a daily goal and keep a streak.
+- **Practice your own mistakes.** Every mistake becomes a puzzle, from games you review and games against the coach, and spaced repetition brings it back until you get it. Set a daily goal and keep a streak.
 - **A coach page that knows your weak spots.** Which phase of the game costs you the most, the mistakes you keep repeating, and how your accuracy is trending.
 - **Your openings.** How you score in each one, where your theory ends, and the slip you keep making, with the better move.
 - **A roadmap from 500 to 2200.** Six stages with goals measured on real players' games, checked against your own.
 - **Ask an AI (optional).** Connect a free Gemini key, or any AI you like, to ask "what am I doing wrong?" and get answers from your own games.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/review-dark.png">
+  <img src="docs/screenshots/review.png" alt="A game review: the coach reacting to Morphy's brilliant 16. Qb8+ in the Opera Game">
+</picture>
+
 <table>
   <tr>
+    <td><img src="docs/screenshots/phone-play.png" alt="Playing the coach on a phone"></td>
     <td><img src="docs/screenshots/phone-review.png" alt="Review on a phone"></td>
     <td><img src="docs/screenshots/phone-practice.png" alt="Practice on a phone"></td>
     <td><img src="docs/screenshots/phone-coach.png" alt="Coach page on a phone"></td>
@@ -95,7 +101,7 @@ Tests: `npm test` (unit), and `npm run build && npm run test:e2e` (browser tests
 | Game summary | `src/lib/gameStory.ts` |
 | Your games from Chess.com and Lichess | `src/lib/myAccounts.ts`, `src/sections/loadGame/` |
 | Coach page and saved stats | `src/pages/coach.tsx`, `src/lib/coachHistory.ts`, `src/lib/patterns.ts` |
-| Playing the coach | `src/lib/playCoach.ts`, `src/lib/humanMoves.ts` (his moves), `src/lib/coachVoice.ts` (his words), `src/sections/playCoach/` |
+| Playing the coach | `src/lib/playCoach.ts`, `src/lib/coachSummary.ts`, `src/lib/humanMoves.ts` (his moves), `src/lib/coachVoice.ts` (his words), `src/sections/playCoach/` |
 | Practice, streak and daily goal | `src/pages/practice.tsx`, `src/lib/practice.ts`, `src/lib/habit.ts` |
 | Openings and roadmap | `src/pages/openings.tsx`, `src/pages/roadmap.tsx`, `src/data/roadmap.ts` |
 | AI providers, prompts and chat | `src/lib/ai.ts`, `src/lib/coach.ts`, `src/lib/coachChat.ts` |
