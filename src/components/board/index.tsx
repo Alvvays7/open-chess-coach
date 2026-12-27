@@ -42,6 +42,10 @@ export interface Props {
   ringSquare?: Square;
   // No names above and below: more room on a phone.
   hidePlayers?: boolean;
+  // Each player's accuracy, shown beside the name.
+  accuracy?: { white: number; black: number };
+  // One thin line per player: more room on a phone.
+  slimPlayers?: boolean;
 }
 
 export default function Board({
@@ -59,6 +63,8 @@ export default function Board({
   extraArrows,
   ringSquare,
   hidePlayers = false,
+  accuracy,
+  slimPlayers = false,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
   // react-chessboard measures itself only once, when it mounts: if the page
@@ -338,7 +344,7 @@ export default function Board({
 
       <Grid
         container
-        rowGap={1.5}
+        rowGap={slimPlayers ? 0.75 : 1.5}
         justifyContent="center"
         alignItems="center"
         paddingLeft={{ xs: 0.5, sm: showEvaluationBar ? 2 : 0 }}
@@ -348,6 +354,12 @@ export default function Board({
           <PlayerHeader
             color={boardOrientation === Color.White ? Color.Black : Color.White}
             gameAtom={gameAtom}
+            slim={slimPlayers}
+            accuracy={
+              boardOrientation === Color.White
+                ? accuracy?.black
+                : accuracy?.white
+            }
             player={
               boardOrientation === Color.White ? blackPlayer : whitePlayer
             }
@@ -395,6 +407,12 @@ export default function Board({
           <PlayerHeader
             color={boardOrientation}
             gameAtom={gameAtom}
+            slim={slimPlayers}
+            accuracy={
+              boardOrientation === Color.White
+                ? accuracy?.white
+                : accuracy?.black
+            }
             player={
               boardOrientation === Color.White ? whitePlayer : blackPlayer
             }

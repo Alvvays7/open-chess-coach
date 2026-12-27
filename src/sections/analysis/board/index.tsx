@@ -13,6 +13,7 @@ import { useScreenSize } from "@/hooks/useScreenSize";
 import { Color } from "@/types/enums";
 import Board from "@/components/board";
 import { usePlayersData } from "@/hooks/usePlayersData";
+import { useGameScore } from "../hooks/useGameScore";
 
 export default function BoardContainer() {
   const screenSize = useScreenSize();
@@ -20,22 +21,26 @@ export default function BoardContainer() {
   const showBestMoveArrow = useAtomValue(showBestMoveArrowAtom);
   const coachArrows = useAtomValue(coachArrowsAtom);
   const { white, black } = usePlayersData(gameAtom);
+  const accuracy = useGameScore()?.accuracy;
 
-  const boardSize = useMemo(() => {
-    const width = screenSize.width;
-    const height = screenSize.height;
-
-    // Stacked layout: leave room under the board for the coach and the move
-    // buttons, but don't shrink the board below a comfortable size.
-    // 900 is the md layout breakpoint (see pages/index).
-    if (window?.innerWidth < 900) {
-      return Math.min(width, Math.max(height - 360, Math.min(width, 340)));
-    }
-
-    // Side by side: leave the review panel at least ~420px (700px on wide screens).
-    const panel = window.innerWidth < 1200 ? 460 : 700;
-    return Math.min(width - panel, height * 0.92);
-  }, [screenSize]);
+  // Stacked layout: leave room under the board for the coach's words and the
+  // buttons. Worked out again only when the width changes: a phone's address
+  // bar comes and goes while you scroll, and the board must stay put.
+  const stackedSize = useMemo(
+    () =>
+      Math.min(
+        screenSize.width,
+        Math.max(window.innerHeight - 363, Math.min(screenSize.width, 290))
+      ),
+    [screenSize.width]
+  );
+  // Side by side (900 is the md breakpoint): leave room for the panel, and
+  // for the player rows above and below the board.
+  const panel = window.innerWidth < 1200 ? 430 : 512;
+  const boardSize =
+    window.innerWidth < 900
+      ? stackedSize
+      : Math.min(screenSize.width - panel, window.innerHeight - 196);
 
   return (
     <Board
@@ -51,6 +56,8 @@ export default function BoardContainer() {
       showPlayerMoveIconAtom={showPlayerMoveIconAtom}
       showEvaluationBar={true}
       extraArrows={coachArrows}
+      accuracy={accuracy}
+      slimPlayers={window?.innerWidth < 900}
     />
   );
 }

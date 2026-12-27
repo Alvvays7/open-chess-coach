@@ -14,6 +14,12 @@ export const coach = (page: Page) => page.locator("[aria-live=polite]");
 // your own game, "Here's how the game went." for someone else's.
 export const SUMMARY = /accuracy|how the game went/i;
 
+// The review's less used actions live under one More button.
+export const more = async (page: Page, name: string) => {
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name }).click();
+};
+
 // Paste a game on the home page and wait for the coach's summary.
 export const review = async (page: Page, pgn: string) => {
   await page.goto("/");

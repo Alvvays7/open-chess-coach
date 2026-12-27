@@ -16,13 +16,11 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { atom, useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
-import { gameAtom, gameEvalAtom } from "../../states";
+import { gameAtom, gameEvalAtom, reviewDialogAtom } from "../../states";
 import { useStudentInfo } from "../../hooks/useStudentSide";
 import { buildShareLink } from "@/lib/shareLink";
-
-export const shareOpenAtom = atom(false);
 
 const label = (ply: number, san: string) =>
   `${Math.ceil(ply / 2)}${ply % 2 ? "." : "..."} ${san}`;
@@ -155,7 +153,9 @@ export default function ShareGame() {
   const data = useShareData();
   const game = useAtomValue(gameAtom);
   const { side: student } = useStudentInfo();
-  const [open, setOpen] = useAtom(shareOpenAtom);
+  const [dialog, setDialog] = useAtom(reviewDialogAtom);
+  const open = dialog === "share";
+  const close = () => setDialog(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -227,26 +227,12 @@ export default function ShareGame() {
 
   return (
     <>
-      <Button
-        size="small"
-        color="inherit"
-        startIcon={<Icon icon="mdi:share-variant" />}
-        onClick={() => setOpen(true)}
-      >
-        Share this game
-      </Button>
-
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        maxWidth="md"
-        fullWidth
-      >
+      <Dialog open={open} onClose={close} maxWidth="md" fullWidth>
         <DialogTitle sx={{ pr: 6 }}>
           Share this game
           <IconButton
             aria-label="Close"
-            onClick={() => setOpen(false)}
+            onClick={close}
             sx={{ position: "absolute", right: 12, top: 12 }}
           >
             <Icon icon="mdi:close" />

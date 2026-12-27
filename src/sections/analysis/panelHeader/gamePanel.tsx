@@ -1,4 +1,4 @@
-import { Grid2 as Grid, Typography } from "@mui/material";
+import { Typography } from "@mui/material";
 import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { useAtomValue } from "jotai";
 import { gameAtom } from "../states";
@@ -36,9 +36,7 @@ export default function GamePanel() {
       ? termination
       : gameFromUrl?.result || gameHeaders.Result || "?";
 
-  // One quiet line: players, then date/site/result when known.
-  const white = gameHeaders.White || "White";
-  const black = gameHeaders.Black || "Black";
+  // One quiet line; the players are named beside the board.
   const clean = (v?: string | null) =>
     v && !/^\?+$/.test(v.replace(/[.?]/g, "?")) ? v : undefined;
   const when = friendlyDate(
@@ -50,25 +48,10 @@ export default function GamePanel() {
   const shownResult = result === "*" ? "unfinished" : clean(result);
   const details = [when, site, shownResult].filter(Boolean).join(" · ");
 
+  if (!details) return null;
   return (
-    <Grid container direction="column" alignItems="center" size={12}>
-      <Typography
-        fontWeight={600}
-        fontSize="1rem"
-        textAlign="center"
-        sx={{ textWrap: "balance" }}
-      >
-        {white}{" "}
-        <Typography component="span" color="text.secondary" fontWeight={400}>
-          vs
-        </Typography>{" "}
-        {black}
-      </Typography>
-      {details && (
-        <Typography fontSize="0.85rem" color="text.secondary">
-          {details}
-        </Typography>
-      )}
-    </Grid>
+    <Typography fontSize="0.8rem" color="text.secondary">
+      {details}
+    </Typography>
   );
 }

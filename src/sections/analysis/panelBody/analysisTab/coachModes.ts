@@ -3,12 +3,11 @@
 // board (Show why, Best move). CoachBubble shows them; these hooks run them.
 import { isGoodRetry, keepsAlmostAll } from "@/lib/commentary";
 import { moveLineUciToSan } from "@/lib/chess";
-import { isTypingOrShortcut } from "@/lib/helpers";
 import { CLASSIFICATION_COLORS } from "@/constants";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
 import { Chess, Move } from "chess.js";
-import { atom } from "jotai";
+import { atom, useSetAtom } from "jotai";
 import { useEffect, useMemo } from "react";
 import { Arrow } from "react-chessboard/dist/chessboard/types";
 import { CurrentPosition, GameEval } from "@/types/eval";
@@ -49,6 +48,12 @@ export type CoachMode =
     };
 
 export const coachModeAtom = atom<CoachMode>({ kind: "normal" });
+
+// Back and Next through the line the coach is showing; null in the game.
+export const lineStepsAtom = atom<{
+  back?: () => void;
+  next?: () => void;
+} | null>(null);
 
 // True while the student is looking for a better move: hide anything that gives it away.
 export const isRetryingAtom = atom((get) => {
@@ -193,20 +198,15 @@ export function useLinePlayer({
     setCoachArrows(arrowKey ? [arrowKey.split(" ") as Arrow] : []);
   }, [arrowKey, setCoachArrows]);
 
-  // Arrow keys step through the line instead of the game.
+  // Back and Next (and the arrow keys) step through the line, not the game.
+  const setLineSteps = useSetAtom(lineStepsAtom);
   useEffect(() => {
     if (mode.kind !== "line" || !line || line.exploring) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (isTypingOrShortcut(e)) return;
-      if (e.key === "ArrowRight" && !line.atEnd) goStep(line.step + 1);
-      else if (e.key === "ArrowLeft" && line.step > 0) goStep(line.step - 1);
-      else return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    };
-    window.addEventListener("keydown", onKey, { capture: true });
-    return () =>
-      window.removeEventListener("keydown", onKey, { capture: true });
+    setLineSteps({
+      back: line.step > 0 ? () => goStep(line.step - 1) : undefined,
+      next: line.atEnd ? undefined : () => goStep(line.step + 1),
+    });
+    return () => setLineSteps(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, line]);
 

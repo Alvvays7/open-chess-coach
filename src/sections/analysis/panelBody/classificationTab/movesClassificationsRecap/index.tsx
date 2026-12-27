@@ -4,10 +4,13 @@ import { gameAtom, gameEvalAtom } from "../../../states";
 import { MoveClassification } from "@/types/enums";
 import ClassificationRow from "./classificationRow";
 import { useAtomValue } from "jotai";
+import { useGameScore } from "../../../hooks/useGameScore";
 
 export default function MovesClassificationsRecap() {
   const { white, black } = usePlayersData(gameAtom);
   const gameEval = useAtomValue(gameEvalAtom);
+
+  const rating = useGameScore()?.rating;
 
   if (!gameEval?.positions.length) return null;
 
@@ -17,9 +20,7 @@ export default function MovesClassificationsRecap() {
       justifyContent="center"
       alignItems="center"
       rowGap={0.7}
-      sx={{ scrollbarWidth: "thin", overflowY: "auto" }}
-      height="100%"
-      maxHeight="22rem"
+      sx={{ position: "sticky", top: 0 }}
       size={6}
     >
       <Grid
@@ -29,16 +30,36 @@ export default function MovesClassificationsRecap() {
         wrap="nowrap"
         size={12}
       >
-        <Typography width="12rem" align="center" noWrap fontSize="0.9rem">
+        <Typography flex={1} align="center" noWrap fontSize="0.9rem">
           {white.name}
         </Typography>
 
         <Typography width="7rem" />
 
-        <Typography width="12rem" align="center" noWrap fontSize="0.9rem">
+        <Typography flex={1} align="center" noWrap fontSize="0.9rem">
           {black.name}
         </Typography>
       </Grid>
+
+      {(rating?.white || rating?.black) && (
+        <Grid
+          container
+          alignItems="center"
+          justifyContent="space-evenly"
+          wrap="nowrap"
+          size={12}
+        >
+          <Typography flex={1} align="center" fontSize="0.9rem">
+            {rating.white ? Math.round(rating.white) : "–"}
+          </Typography>
+          <Typography width="7rem" fontSize="0.9rem">
+            Plays like
+          </Typography>
+          <Typography flex={1} align="center" fontSize="0.9rem">
+            {rating.black ? Math.round(rating.black) : "–"}
+          </Typography>
+        </Grid>
+      )}
 
       {sortedMoveClassfications.map((classification) => (
         <ClassificationRow

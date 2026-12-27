@@ -45,7 +45,12 @@ export const engineWorkersNbAtom = atomWithStorage(
   getRecommendedWorkersNb()
 );
 export const evaluationProgressAtom = atom(0);
-// Engine lines are folded away until opened; the choice is remembered.
-export const showEngineLinesAtom = atomWithStorage("show-engine-lines", false);
+// The tab open under the coach's words; the choice is remembered.
+export type ReviewTab = "moves" | "graph" | "ask" | "engine";
+export const reviewTabAtom = atomWithStorage<ReviewTab>("review-tab", "moves");
+// The one dialog open over the review, if any.
+export const reviewDialogAtom = atom<
+  "summary" | "share" | "settings" | "load" | null
+>(null);
 
 export const savedEvalsAtom = atom<SavedEvals>({});

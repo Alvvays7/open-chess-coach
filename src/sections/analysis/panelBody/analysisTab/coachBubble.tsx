@@ -49,7 +49,9 @@ import {
   showBestMoveArrowAtom,
 } from "../../states";
 import { useMoveExplanation } from "./explainMove";
+import { useKeyMoments } from "../../hooks/useKeyMoments";
 import { useStudentInfo } from "../../hooks/useStudentSide";
+import MyGameToggle from "./myGameToggle";
 import { useCoachLevel } from "../../hooks/useCoachLevel";
 import { buildLine, describeMove, summarizeLine } from "./coachLine";
 import {
@@ -58,13 +60,6 @@ import {
   useLinePlayer,
   useRetryJudge,
 } from "./coachModes";
-
-const KEY_CLASSES = [
-  MoveClassification.Splendid,
-  MoveClassification.Perfect,
-  MoveClassification.Mistake,
-  MoveClassification.Blunder,
-];
 
 export default function CoachBubble() {
   const game = useAtomValue(gameAtom);
@@ -97,20 +92,7 @@ export default function CoachBubble() {
   const boardMoves = board.history({ verbose: true });
   const idx = position.currentMoveIdx; // undefined when off the game's moves
 
-  // The student's key moments: brilliant moves and big errors.
-  const keyMoments = useMemo(() => {
-    if (!gameEval) return [];
-    return gameMoves
-      .map((m, i) => ({ m, ply: i + 1 }))
-      .filter(
-        ({ m, ply }) =>
-          m.color === student &&
-          KEY_CLASSES.includes(
-            gameEval.positions[ply]?.moveClassification as MoveClassification
-          )
-      )
-      .map(({ ply }) => ply);
-  }, [gameEval, gameMoves, student]);
+  const keyMoments = useKeyMoments();
 
   const exitMode = () => {
     setMode({ kind: "normal" });
@@ -349,9 +331,9 @@ export default function CoachBubble() {
       size="small"
       variant={primary ? "contained" : "outlined"}
       color={primary ? "primary" : "inherit"}
-      startIcon={icon ? <Icon icon={icon} /> : undefined}
+      startIcon={icon && !isPhone ? <Icon icon={icon} /> : undefined}
       onClick={onClick}
-      sx={{ py: 0.4, px: 1.25, fontSize: "0.8rem", minWidth: 0 }}
+      sx={{ py: 0.4, px: isPhone ? 1 : 1.25, fontSize: "0.8rem", minWidth: 0 }}
     >
       {label}
     </Button>
@@ -422,7 +404,7 @@ export default function CoachBubble() {
       title = "You're exploring";
       text = commentary?.text
         ? `${lastMove?.san}: ${commentary.text}`
-        : "Play any moves you like. I'll follow along, and the engine lines below show the best moves.";
+        : "Play any moves you like. I'll follow along, and the Engine tab shows the best moves.";
       actions.push(
         btn("Back to the line", () => goStep(line.step), "mdi:undo", true)
       );
@@ -480,7 +462,6 @@ export default function CoachBubble() {
     text = story
       ? story.lines.join(" ")
       : "Step through the game with the arrow keys and I'll comment on every move.";
-    actions.push(btn("Start review", () => goTo(1), "mdi:play", true));
     if (story?.turningPly)
       actions.push(
         btn("Turning point", () => goTo(story.turningPly!), "mdi:flag-outline")
@@ -493,7 +474,6 @@ export default function CoachBubble() {
           "mdi:star-four-points-outline"
         )
       );
-    // Sharing lives in the "Share this game" button below the scores.
   } else if (lastMove && !commentary) {
     mood = "thinking";
     text = "Let me look at this position…";
@@ -554,7 +534,7 @@ export default function CoachBubble() {
             )
           : null;
       if (isError && bestUci && mine) {
-        actions.push(btn("Retry", startRetry, "mdi:refresh", true));
+        actions.push(btn("Retry", startRetry, "mdi:refresh"));
         if (whyBtn) actions.push(whyBtn);
         actions.push(
           btn("Best move", () => showBest(idx), "mdi:lightbulb-on-outline")
@@ -567,7 +547,7 @@ export default function CoachBubble() {
         !!gameEval?.positions[idx]?.lines[0]?.pv.length &&
         !new Chess(lastMove.after).isGameOver();
       if (theirBigError) {
-        actions.push(btn("Punish it", startPunish, "mdi:sword", true));
+        actions.push(btn("Punish it", startPunish, "mdi:sword"));
         actions.push(
           btn(
             "Best reply",
@@ -579,14 +559,6 @@ export default function CoachBubble() {
       const shownWhy = !!(isError && bestUci && mine);
       if (whyBtn && !shownWhy) actions.push(whyBtn);
       const k = keyMoments.indexOf(idx);
-      if (k > 0)
-        actions.push(
-          btn(
-            "Previous key moment",
-            () => goTo(keyMoments[k - 1]),
-            "mdi:skip-previous-outline"
-          )
-        );
       if (nextKey) {
         actions.push(
           btn("Next key moment", () => goTo(nextKey), "mdi:skip-next-outline")
@@ -596,14 +568,36 @@ export default function CoachBubble() {
         text += ` That was your ${
           keyMoments.length === 1 ? "only" : "last"
         } key moment.`;
-        actions.push(
-          btn("Back to summary", () => goTo(0), "mdi:format-list-bulleted")
-        );
+        // On the last move the big button already does this.
+        if (idx < gameMoves.length)
+          actions.push(
+            btn("Back to summary", () => goTo(0), "mdi:format-list-bulleted")
+          );
       }
     }
   }
 
   const showAi = mode.kind === "normal" && !!lastMove && !!commentary;
+
+  const buttons = actions.length > 0 && (
+    <Stack direction="row" flexWrap="wrap" gap={0.75} mt={isPhone ? 1 : 1.25}>
+      {actions}
+    </Stack>
+  );
+
+  const lineNotes = mode.kind === "line" && line && !line.exploring && (
+    <Box role="status">
+      <Typography fontSize="0.75rem" color="text.secondary" mt={0.75}>
+        You can also play your own moves on the board.
+      </Typography>
+      {mode.aiKey && (
+        <LineAiText
+          explanation={ai.byKey(mode.aiKey)}
+          configured={ai.configured}
+        />
+      )}
+    </Box>
+  );
 
   return (
     <>
@@ -666,14 +660,18 @@ export default function CoachBubble() {
             pick Stockfish 18 in Settings.
           </Alert>
         )}
-      <Stack direction="row" spacing={1.25} alignItems="flex-start">
+      <Stack
+        direction="row"
+        spacing={isPhone ? 1 : 1.25}
+        alignItems="flex-start"
+      >
         <CoachAvatar
           mood={mood}
           meme={meme}
           bounceKey={`${board.fen()}|${mood}`}
-          size={isPhone ? 52 : 72}
+          size={isPhone ? 46 : 72}
         />
-        <SpeechBubble aria-live="polite">
+        <SpeechBubble aria-live="polite" p={isPhone ? 1.25 : 1.5}>
           <Box
             // A line keeps one bubble while it plays: re-animating every step
             // would flicker the controls and drop the keyboard focus.
@@ -714,6 +712,7 @@ export default function CoachBubble() {
             {text && (
               <Typography
                 fontSize="0.9rem"
+                lineHeight={isPhone ? 1.38 : undefined}
                 color={title ? "text.secondary" : "text.primary"}
               >
                 {text}
@@ -766,7 +765,7 @@ export default function CoachBubble() {
                 moves={lineMoves}
                 step={line.step}
                 playing={mode.playing}
-                onStep={(n) => goStep(n)}
+                onStep={goStep}
                 onPlay={() => {
                   if (line.atEnd) {
                     goStep(0, true);
@@ -775,26 +774,25 @@ export default function CoachBubble() {
                 }}
               />
             )}
-            {mode.kind === "line" && mode.aiKey && !line?.exploring && (
-              <LineAiText
-                explanation={ai.byKey(mode.aiKey)}
-                configured={ai.configured}
-              />
-            )}
+            {!isPhone && lineNotes}
 
-            {actions.length > 0 && (
-              <Stack direction="row" flexWrap="wrap" gap={0.75} mt={1.25}>
-                {actions}
-              </Stack>
+            {!isPhone && buttons}
+            {mode.kind === "normal" && boardMoves.length === 0 && (
+              <MyGameToggle />
             )}
           </Box>
         </SpeechBubble>
       </Stack>
+      {/* On a phone the whole width, so they fit on one line, and before the
+          notes, so they stay in sight. */}
+      {isPhone && buttons}
+      {isPhone && lineNotes}
     </>
   );
 }
 
-// The line's moves as clickable chips, and play / step buttons.
+// The line's moves as clickable chips, and a play button. Back and Next
+// under the panel step through it.
 function LineControls({
   moves,
   step,
@@ -814,10 +812,23 @@ function LineControls({
       <Stack
         direction="row"
         flexWrap="wrap"
+        alignItems="center"
         columnGap={0.5}
         rowGap={0.25}
         sx={{ fontSize: "0.85rem", fontVariantNumeric: "tabular-nums" }}
       >
+        <IconButton
+          size="small"
+          sx={{ p: 0.25 }}
+          aria-label={
+            playing ? "Pause" : atEnd ? "Replay the line" : "Play the line"
+          }
+          onClick={onPlay}
+        >
+          <Icon
+            icon={playing ? "mdi:pause" : atEnd ? "mdi:replay" : "mdi:play"}
+          />
+        </IconButton>
         {moves.map((m, i) => {
           const n = Number(m.before.split(" ")[5]) || 1;
           const num =
@@ -855,46 +866,6 @@ function LineControls({
             </Box>
           );
         })}
-      </Stack>
-      <Stack direction="row" alignItems="center" spacing={0.25} mt={0.5}>
-        <IconButton
-          size="small"
-          aria-label="Start of the line"
-          onClick={() => onStep(0)}
-          disabled={step === 0}
-        >
-          <Icon icon="mdi:skip-previous" />
-        </IconButton>
-        <IconButton
-          size="small"
-          aria-label="Previous move in the line"
-          onClick={() => onStep(step - 1)}
-          disabled={step === 0}
-        >
-          <Icon icon="mdi:chevron-left" />
-        </IconButton>
-        <IconButton
-          size="small"
-          aria-label={
-            playing ? "Pause" : atEnd ? "Replay the line" : "Play the line"
-          }
-          onClick={onPlay}
-        >
-          <Icon
-            icon={playing ? "mdi:pause" : atEnd ? "mdi:replay" : "mdi:play"}
-          />
-        </IconButton>
-        <IconButton
-          size="small"
-          aria-label="Next move in the line"
-          onClick={() => onStep(step + 1)}
-          disabled={atEnd}
-        >
-          <Icon icon="mdi:chevron-right" />
-        </IconButton>
-        <Typography fontSize="0.75rem" color="text.secondary" pl={0.75}>
-          You can also play your own moves on the board.
-        </Typography>
       </Stack>
     </Box>
   );

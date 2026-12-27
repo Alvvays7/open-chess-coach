@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { coach, fastEngine, review, SUMMARY, TRAP } from "./helpers";
+import { coach, fastEngine, more, review, SUMMARY, TRAP } from "./helpers";
 
 test.beforeEach(({ page }) => fastEngine(page));
 
@@ -12,7 +12,7 @@ test("a pasted game: neutral until you pick a side, then about you", async ({
   await expect(coach(page)).not.toContainText(/You (won|lost)/);
 
   // The share card waits for a side too: it shows both players.
-  await page.getByRole("button", { name: "Share this game" }).click();
+  await more(page, "Share this game");
   await expect(page.getByRole("dialog")).toContainText("Share this game");
   await page.getByRole("button", { name: "Close" }).click();
 
@@ -39,7 +39,7 @@ test("'Don't count it' sticks for a game under your name", async ({ page }) => {
     localStorage.setItem("coach-my-names", JSON.stringify(["Gus"]))
   );
   await review(page, TRAP);
-  await page.getByRole("button", { name: "Don't count it" }).click();
+  await more(page, "Don't count it");
   await page.reload();
   await expect(coach(page)).toContainText(SUMMARY, { timeout: 60_000 });
   await expect(page.getByRole("button", { name: "I'm Gus" })).toBeVisible();
@@ -51,7 +51,7 @@ test("'Don't count it' sticks for a game under your name", async ({ page }) => {
 
 test("a saved game asks before it's deleted", async ({ page }) => {
   await review(page, TRAP);
-  await page.getByRole("button", { name: "Save game" }).click();
+  await more(page, "Save game");
   await expect(page).toHaveURL(/gameId=/);
   await page.goto("/database");
   const row = page.getByRole("row", { name: /Gus vs Hal/ });
@@ -89,36 +89,65 @@ test("a 2000+ player gets advanced comments and the deeper-check tip", async ({
   ).toHaveCount(0);
 });
 
-test("engine lines start folded, open on a click, and remember it", async ({
+test("the engine lines have their own tab, and it's remembered", async ({
   page,
 }) => {
   await review(page, TRAP);
-  const toggle = page.getByRole("button", { name: /^Engine lines/ });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const tab = (name: string) => page.getByRole("tab", { name });
+  await expect(tab("Moves")).toHaveAttribute("aria-selected", "true");
+  await tab("Engine").click();
+  await expect(page.getByRole("tabpanel", { name: "Engine" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Moves" })).toBeHidden();
   await page.reload();
   await expect(coach(page)).toContainText(SUMMARY, { timeout: 60_000 });
-  await expect(
-    page.getByRole("button", { name: /^Engine lines/ })
-  ).toHaveAttribute("aria-expanded", "true");
+  await expect(tab("Engine")).toHaveAttribute("aria-selected", "true");
 });
 
-test("on a phone the settings sit in the toolbar, not over the page", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
+test("one main button walks the game, and Back goes back", async ({ page }) => {
   await review(page, TRAP);
-  await expect(page.locator(".MuiFab-root")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Engine settings" })
-  ).toBeVisible();
-  // Two toolbars on a phone, but one key press is still one move.
-  await page.keyboard.press("ArrowRight");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Start review").click();
+  await expect(coach(page)).toContainText("e4");
+  await button("Next").click();
+  await expect(coach(page)).toContainText("e5");
+  await button("Back").click();
+  await expect(coach(page)).toContainText("e4");
+  // Two sizes of the page, but one key press is still one move.
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowLeft");
   await expect(coach(page)).toContainText("e5");
+
+  await more(page, "End of the game");
+  await expect(button("Next")).toHaveCount(0);
+  await button("Back to summary").click();
+  await expect(coach(page)).toContainText(SUMMARY);
+
+  await more(page, "Engine settings");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("the board never moves, and the coach's words clear the buttons", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("coach-my-names", JSON.stringify(["Gus"]))
+  );
+  await review(page, TRAP);
+  const top = async () =>
+    (await page.locator('[data-square="a8"]').boundingBox())!.y;
+  const start = await top();
+  for (let ply = 0; ply <= 14; ply++) {
+    expect(await top()).toBe(start);
+    const words = (await coach(page).boundingBox())!;
+    const row = (await page
+      .getByRole("button", { name: "More", exact: true })
+      .boundingBox())!;
+    expect(words.y + words.height).toBeLessThanOrEqual(row.y);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(400);
+  }
 });
 
 test("ask about this game: answers stream in, and moves jump the board", async ({
@@ -153,9 +182,7 @@ test("ask about this game: answers stream in, and moves jump the board", async (
   });
   await review(page, TRAP);
 
-  const toggle = page.getByRole("button", { name: "Ask about this game" });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("tab", { name: "Ask" }).click();
   const chat = page.getByRole("region", { name: "Ask about this game" });
   await chat.getByRole("button", { name: "Where did this game turn?" }).click();
 
@@ -226,7 +253,7 @@ test("ask about this game: Stop and a dropped connection keep what was written; 
     };
   });
   await review(page, TRAP);
-  await page.getByRole("button", { name: "Ask about this game" }).click();
+  await page.getByRole("tab", { name: "Ask" }).click();
   const chat = page.getByRole("region", { name: "Ask about this game" });
   await chat.getByRole("button", { name: "Where did this game turn?" }).click();
 
@@ -270,6 +297,14 @@ test("Show why plays the line out, and Retry judges the move you try", async ({
   await expect(
     page.getByRole("button", { name: "Replay the line" })
   ).toBeVisible({ timeout: 30_000 });
+  // The way back stays in sight above the button row.
+  const back = (await page
+    .getByRole("button", { name: "Back to game" })
+    .boundingBox())!;
+  const row = (await page
+    .getByRole("button", { name: "More", exact: true })
+    .boundingBox())!;
+  expect(back.y + back.height).toBeLessThanOrEqual(row.y);
   await page.getByRole("button", { name: "Back to game" }).click();
   await expect(coach(page)).toContainText("Nxf7");
 

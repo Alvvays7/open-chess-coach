@@ -6,7 +6,6 @@ import { useAtomValue } from "jotai";
 import { boardAtom, currentPositionAtom, gameAtom } from "../../../states";
 import { useChessActions } from "@/hooks/useChessActions";
 import { useEffect } from "react";
-import { isInViewport } from "@/lib/helpers";
 import { CLASSIFICATION_COLORS, moveClassificationLabels } from "@/constants";
 import PrettyMoveSan from "@/components/prettyMoveSan";
 
@@ -36,10 +35,15 @@ export default function MoveItem({
     const moveItem = document.getElementById(`move-${moveIdx}`);
     if (!moveItem) return;
 
-    const movePanel = document.getElementById("moves-panel");
-    if (!movePanel || !isInViewport(movePanel)) return;
-
-    moveItem.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Scroll the card only: the page, and so the board, stays put.
+    const card = document.getElementById("review-details");
+    if (!card) return;
+    const move = moveItem.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    card.scrollBy({
+      top: move.top + move.height / 2 - (box.top + box.height / 2),
+      behavior: "smooth",
+    });
   }, [isCurrentMove, moveIdx]);
 
   const handleClick = () => {

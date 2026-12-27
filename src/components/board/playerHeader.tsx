@@ -1,19 +1,30 @@
 import { Color } from "@/types/enums";
 import { Player } from "@/types/game";
-import { Avatar, Grid2 as Grid, Stack, Typography } from "@mui/material";
+import { Box, Avatar, Grid2 as Grid, Stack, Typography } from "@mui/material";
+import visuallyHidden from "@mui/utils/visuallyHidden";
 import CapturedPieces from "./capturedPieces";
 import { PrimitiveAtom, useAtomValue } from "jotai";
 import { Chess } from "chess.js";
 import { useMemo } from "react";
 import { getPaddedNumber } from "@/lib/helpers";
+import { useCountUp } from "@/hooks/useCountUp";
 
 export interface Props {
   player: Player;
   color: Color;
   gameAtom: PrimitiveAtom<Chess>;
+  accuracy?: number;
+  slim?: boolean; // one thin line
 }
 
-export default function PlayerHeader({ color, player, gameAtom }: Props) {
+export default function PlayerHeader({
+  color,
+  player,
+  gameAtom,
+  accuracy,
+  slim = false,
+}: Props) {
+  const avatarSize = slim ? 24 : 40;
   const game = useAtomValue(gameAtom);
 
   const gameFen = game.fen();
@@ -41,16 +52,20 @@ export default function PlayerHeader({ color, player, gameAtom }: Props) {
       container
       justifyContent="space-between"
       alignItems="center"
+      wrap="nowrap"
+      columnGap={1}
       size={12}
+      minHeight={slim ? 26 : undefined}
     >
-      <Stack direction="row">
+      <Stack direction="row" alignItems="center" minWidth={0} flex={1}>
         <Avatar
           src={player.avatarUrl}
           alt={player.name}
           variant="circular"
           sx={{
-            width: 40,
-            height: 40,
+            width: avatarSize,
+            height: avatarSize,
+            fontSize: slim ? "0.8rem" : undefined,
             backgroundColor: color === Color.White ? "#FFFFFF" : "#262624",
             color: color === Color.White ? "#262624" : "#FFFFFF",
             border: 1,
@@ -60,20 +75,58 @@ export default function PlayerHeader({ color, player, gameAtom }: Props) {
           {player.name[0].toUpperCase()}
         </Avatar>
 
-        <Stack marginLeft={1}>
-          <Stack direction="row">
-            <Typography fontSize="0.9rem">{player.name}</Typography>
-
+        <Stack
+          marginLeft={1}
+          minWidth={0}
+          direction={slim ? "row" : "column"}
+          alignItems={slim ? "center" : undefined}
+          columnGap={1}
+        >
+          <Typography
+            fontSize="0.9rem"
+            noWrap
+            sx={slim ? { flexShrink: 0, maxWidth: "6.5rem" } : undefined}
+          >
+            {player.name}
             {player.rating && (
-              <Typography marginLeft={0.5} fontSize="0.9rem" fontWeight="200">
+              <Typography
+                component="span"
+                marginLeft={0.5}
+                fontSize="0.9rem"
+                fontWeight="200"
+              >
                 ({player.rating})
               </Typography>
             )}
-          </Stack>
+          </Typography>
 
-          <CapturedPieces fen={gameFen} color={color} />
+          <Box minWidth={0} overflow="hidden">
+            <CapturedPieces fen={gameFen} color={color} />
+          </Box>
         </Stack>
       </Stack>
+
+      {accuracy !== undefined && (
+        <Typography
+          fontSize={slim ? "0.9rem" : "1.15rem"}
+          fontWeight={650}
+          whiteSpace="nowrap"
+          sx={{ fontVariantNumeric: "tabular-nums" }}
+        >
+          <CountUp value={accuracy} />%
+          {/* On a phone the word makes room for captured pieces and the clock
+              once the game is under way. */}
+          <Typography
+            component="span"
+            fontSize="0.8rem"
+            color="text.secondary"
+            ml={0.5}
+            sx={slim && game.history().length > 0 ? visuallyHidden : undefined}
+          >
+            accuracy
+          </Typography>
+        </Typography>
+      )}
 
       {clock && (
         <Typography
@@ -83,10 +136,13 @@ export default function PlayerHeader({ color, player, gameAtom }: Props) {
             color: color === Color.White ? "#262624" : "#FFFFFF",
           }}
           borderRadius="6px"
-          padding={0.8}
+          paddingX={0.8}
+          paddingY={slim ? 0 : 0.8}
+          fontSize={slim ? "0.85rem" : undefined}
           border={1}
           borderColor="divider"
-          width="5rem"
+          width={slim ? "4.25rem" : "5rem"}
+          flexShrink={0}
           textAlign="right"
         >
           {clock.hours ? `${clock.hours}:` : ""}
@@ -98,6 +154,11 @@ export default function PlayerHeader({ color, player, gameAtom }: Props) {
       )}
     </Grid>
   );
+}
+
+// The accuracy counts up when the review opens.
+function CountUp({ value }: { value: number }) {
+  return <>{useCountUp(value).toFixed(1)}</>;
 }
 
 const getClock = (comment: string | undefined) => {

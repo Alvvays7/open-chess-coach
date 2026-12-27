@@ -80,7 +80,7 @@ export default function ClassificationRow({ classification }: Props) {
         container
         justifyContent="center"
         alignItems="center"
-        width={"3rem"}
+        flex={1}
         style={{ cursor: whiteNb ? "pointer" : "default" }}
         onClick={() => handleClick(Color.White)}
         fontSize="0.9rem"
@@ -118,7 +118,7 @@ export default function ClassificationRow({ classification }: Props) {
         container
         justifyContent="center"
         alignItems="center"
-        width={"3rem"}
+        flex={1}
         style={{ cursor: blackNb ? "pointer" : "default" }}
         onClick={() => handleClick(Color.Black)}
         fontSize="0.9rem"

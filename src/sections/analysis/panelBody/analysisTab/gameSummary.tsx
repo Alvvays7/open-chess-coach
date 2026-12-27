@@ -31,6 +31,7 @@ import {
   currentPositionAtom,
   gameAtom,
   gameEvalAtom,
+  reviewDialogAtom,
 } from "../../states";
 import { useStudentSide } from "../../hooks/useStudentSide";
 
@@ -50,7 +51,9 @@ export default function GameSummary() {
   const { goToMove } = useChessActions(boardAtom);
   const [summaries, setSummaries] = useAtom(summariesAtom);
 
-  const [open, setOpen] = useState(false);
+  const [dialog, setDialog] = useAtom(reviewDialogAtom);
+  const open = dialog === "summary";
+  const close = () => setDialog(null);
   const student = useStudentSide();
   const [notConfigured, setNotConfigured] = useState(false);
   // Checked each time the summary opens, so the need for an AI shows up
@@ -116,7 +119,7 @@ export default function GameSummary() {
 
   const jumpTo = (m: ReportMove) => {
     goToMove(m.idx, game);
-    setOpen(false);
+    close();
   };
 
   const missedIdx = new Set(report.missedChances.map(({ reply }) => reply.idx));
@@ -143,27 +146,12 @@ export default function GameSummary() {
 
   return (
     <>
-      <Button
-        color="inherit"
-        fullWidth
-        startIcon={<Icon icon="mdi:text-box-outline" />}
-        onClick={() => setOpen(true)}
-        sx={{ py: 1 }}
-      >
-        Game summary
-      </Button>
-
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        maxWidth="sm"
-        fullWidth
-      >
+      <Dialog open={open} onClose={close} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ pr: 6 }}>
           Game summary
           <IconButton
             aria-label="Close"
-            onClick={() => setOpen(false)}
+            onClick={close}
             sx={{ position: "absolute", right: 8, top: 8 }}
           >
             <Icon icon="mdi:close" />

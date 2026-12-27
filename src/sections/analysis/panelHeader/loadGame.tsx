@@ -1,5 +1,5 @@
 import { PGN_SITE } from "@/branding";
-import LoadGameButton from "../../loadGame/loadGameButton";
+import NewGameDialog from "../../loadGame/loadGameDialog";
 import PgnDropBox from "../../loadGame/pgnDropBox";
 import { useCallback, useEffect, useMemo } from "react";
 import { useChessActions } from "@/hooks/useChessActions";
@@ -9,9 +9,10 @@ import {
   evaluationProgressAtom,
   gameAtom,
   gameEvalAtom,
+  reviewDialogAtom,
 } from "../states";
 import { useGameDatabase } from "@/hooks/useGameDatabase";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Chess } from "chess.js";
 import { useRouter } from "next/router";
 import { GameEval } from "@/types/eval";
@@ -26,6 +27,8 @@ export default function LoadGame() {
   const setEval = useSetAtom(gameEvalAtom);
   const setBoardOrientation = useSetAtom(boardOrientationAtom);
   const evaluationProgress = useAtomValue(evaluationProgressAtom);
+
+  const [dialog, setDialog] = useAtom(reviewDialogAtom);
 
   const joinedGameHistory = useMemo(() => game.history().join(), [game]);
 
@@ -136,9 +139,9 @@ export default function LoadGame() {
   if (!isGameLoaded) return <PgnDropBox onGame={loadNewGame} />;
 
   return (
-    <LoadGameButton
-      label="Review another game"
-      size="small"
+    <NewGameDialog
+      open={dialog === "load"}
+      onClose={() => setDialog(null)}
       setGame={loadNewGame}
     />
   );

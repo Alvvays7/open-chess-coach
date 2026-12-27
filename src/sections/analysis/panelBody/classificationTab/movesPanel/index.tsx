@@ -54,10 +54,7 @@ export default function MovesPanel() {
       alignItems="start"
       gap={0.5}
       paddingY={1}
-      sx={{ scrollbarWidth: "thin", overflowY: "auto" }}
-      maxHeight="100%"
       size={6}
-      id="moves-panel"
     >
       {gameMoves?.map((moves, idx) => (
         <MovesLine

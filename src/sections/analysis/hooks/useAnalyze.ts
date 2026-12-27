@@ -1,4 +1,3 @@
-import { Icon } from "@iconify/react";
 import {
   engineDepthAtom,
   engineMultiPvAtom,
@@ -12,17 +11,17 @@ import {
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { getEvaluateGameParams } from "@/lib/chess";
 import { useGameDatabase } from "@/hooks/useGameDatabase";
-import { LoadingButton } from "@mui/lab";
 import { useEngine } from "@/hooks/useEngine";
 import { SavedEvals } from "@/types/eval";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { getGameId } from "@/lib/coachHistory";
 import { loadEval, saveEval } from "@/lib/evalCache";
 import { usePlayersData } from "@/hooks/usePlayersData";
-import { Typography } from "@mui/material";
-import { useCurrentPosition } from "../hooks/useCurrentPosition";
+import { useCurrentPosition } from "./useCurrentPosition";
 
-export default function AnalyzeButton() {
+// Reviews the game, by itself when one opens. Runs the engine for the whole
+// page: use it in one place only.
+export const useAnalyze = () => {
   const engineName = useAtomValue(engineNameAtom);
   // Bumped to drop a review that's still running when another game opens.
   const [engineRun, setEngineRun] = useState(0);
@@ -166,21 +165,5 @@ export default function AnalyzeButton() {
     }
   }, [gameEval, readyToAnalyse, handleAnalyze, checkedId, gameId]);
 
-  // Nothing to analyze yet: the PGN box is the only thing to show.
-  if (evaluationProgress || !game.history().length) return null;
-
-  return (
-    <LoadingButton
-      variant="text"
-      color="inherit"
-      size="small"
-      startIcon={<Icon icon="streamline:magnifying-glass-solid" height={12} />}
-      onClick={handleAnalyze}
-      disabled={!readyToAnalyse}
-    >
-      <Typography fontSize="0.9em" fontWeight="500" lineHeight="1.4em">
-        {gameEval ? "Analyze again" : "Analyze"}
-      </Typography>
-    </LoadingButton>
-  );
-}
+  return { analyze: handleAnalyze, ready: !!readyToAnalyse };
+};
