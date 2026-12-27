@@ -21,6 +21,7 @@ test("a pasted game: neutral until you pick a side, then about you", async ({
 
   // It now counts on the Coach page, dated Today.
   await page.goto("/coach");
+  await page.getByRole("tab", { name: "Games" }).click();
   await expect(page.getByRole("row", { name: /Gus/ }).first()).toContainText(
     "Today"
   );

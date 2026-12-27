@@ -167,6 +167,37 @@ test("clearing your typed rating really forgets it", async ({ page }) => {
   await expect(page.getByLabel("Your rating")).toHaveValue("");
 });
 
+test("the Roadmap opens on your stage, with your saved ticks and goal", async ({
+  page,
+}) => {
+  await page.goto("/roadmap");
+  await page.evaluate(() => {
+    localStorage.setItem("roadmap-rating", "900");
+    localStorage.setItem("coach-goal", "1500");
+    localStorage.setItem("roadmap-done", JSON.stringify(["f-values"]));
+  });
+  await page.reload();
+  const stage = page.getByRole("region", { name: "2. See the tactics" });
+  await expect(stage).toContainText("You are here");
+  await expect(page.getByText("Goal 1500")).toBeVisible();
+
+  // The rating is a quiet button until you want to change it.
+  await expect(page.getByLabel("Your rating")).toHaveCount(0);
+  await page.getByRole("button", { name: /Rated 900/ }).click();
+  await expect(page.getByLabel("Your rating")).toHaveValue("900");
+
+  // A tick made in your stage is kept, next to the ones from before.
+  await expect(stage).toContainText("0 of 6 ticked");
+  await stage.getByRole("checkbox").first().click();
+  await expect(stage).toContainText("1 of 6 ticked");
+  await page.reload();
+  await expect(stage.getByRole("checkbox").first()).toBeChecked();
+  const past = page.getByRole("button", { name: /1\. Stop giving pieces/ });
+  await expect(past).toContainText("Passed");
+  await past.click();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
+});
+
 test("a shared game opens without being sent to the server", async ({
   page,
 }) => {
@@ -342,6 +373,7 @@ test("a review started on the empty Coach page keeps going as the page fills in"
   await expect(page.getByText("Done! 1 game reviewed.")).toBeVisible({
     timeout: 60_000,
   });
+  await page.getByRole("tab", { name: "Games" }).click();
   await expect(
     page.getByRole("heading", { name: "Reviewed games" })
   ).toBeVisible();

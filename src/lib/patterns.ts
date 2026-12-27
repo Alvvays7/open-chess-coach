@@ -73,6 +73,14 @@ const LEADS = (Object.keys(TAG_NAMES) as MistakeTag[]).filter(
 // The punishment took 2 or more of the opponent's moves.
 export const isDeep = (e: { depth?: number }) => (e.depth ?? 0) >= 2;
 
+export const isPattern = (id: unknown): id is PatternId =>
+  Object.keys(TITLES).includes(String(id));
+
+export const showsPattern = (
+  e: { depth?: number; tags: string[] },
+  id: PatternId
+) => (id === "deep" ? isDeep(e) : e.tags.includes(id));
+
 // The student's top patterns, most frequent first. Only from 3 reviewed games
 // on, and only what happened at least twice.
 export const findPatterns = (
@@ -88,9 +96,7 @@ export const findPatterns = (
 
   return ids
     .map((id) => {
-      const shown = errors.filter((e) =>
-        id === "deep" ? isDeep(e) : e.tags.includes(id)
-      );
+      const shown = errors.filter((e) => showsPattern(e, id));
       const lost = shown.reduce((n, e) => n + e.winLoss, 0);
       const worst = [...shown].sort((a, b) => b.winLoss - a.winLoss);
       const pattern: Pattern = {

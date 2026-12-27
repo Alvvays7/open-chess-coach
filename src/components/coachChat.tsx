@@ -25,7 +25,7 @@ export default function CoachChat({
   return (
     <Paper
       variant="outlined"
-      sx={{ p: 2, mb: 3 }}
+      sx={{ p: 2, borderRadius: "14px" }}
       component="section"
       aria-labelledby="chat-title"
     >

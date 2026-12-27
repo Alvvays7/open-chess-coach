@@ -7,6 +7,7 @@ import {
   loadHistory,
   loadLiveMistakes,
 } from "@/lib/coachHistory";
+import { isPattern, showsPattern } from "@/lib/patterns";
 import { COACH_NAME } from "@/lib/playCoach";
 import { Chess, Move } from "chess.js";
 
@@ -65,6 +66,18 @@ export const loadPuzzles = (): Puzzle[] => [
     }))
   ),
 ];
+
+// Only one kind of puzzle: from the opening, or one pattern from the Coach
+// page. Anything else means all of them.
+export const focusOn = (puzzles: Puzzle[], focus: unknown): Puzzle[] => {
+  if (focus === "opening")
+    return puzzles.filter(
+      ({ error }) => error.phase === "opening" || error.tags.includes("opening")
+    );
+  return isPattern(focus)
+    ? puzzles.filter(({ error }) => showsPattern(error, focus))
+    : puzzles;
+};
 
 // Puzzles to do now: missed or due ones first, then new ones, worst first.
 export const duePuzzles = (puzzles: Puzzle[], now = Date.now()): Puzzle[] => {

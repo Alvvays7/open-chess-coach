@@ -92,7 +92,7 @@ export default function BackupCard({
   if (restoreOnly === undefined) return null;
 
   return (
-    <Paper variant="outlined" sx={{ p: 2 }}>
+    <Paper variant="outlined" sx={{ p: 2, borderRadius: "14px" }}>
       <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
         <Icon icon="mdi:content-save-outline" height={20} />
         <Typography variant="subtitle1" component="h2">

@@ -5,6 +5,7 @@ import { PageTitle } from "@/components/pageTitle";
 import { useGetStarted } from "@/hooks/useGetStarted";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { asset } from "@/lib/asset";
+import { isPattern } from "@/lib/patterns";
 import { waitFor } from "@/lib/practiceVoice";
 import StartHere from "@/sections/loadGame/startHere";
 import PlayPanel from "@/sections/play/playPanel";
@@ -90,7 +91,7 @@ interface PuzzleBoardProps {
 }
 
 function PuzzleBoard({ practice, boardBoxRef }: PuzzleBoardProps) {
-  const { queue, puzzle, index, openingsOnly, canPlay, hints } = practice;
+  const { queue, puzzle, index, focus, canPlay, hints } = practice;
   const boardSize = usePlayBoardSize(380);
   const isPhone = useMediaQuery(useTheme().breakpoints.down("md"));
   if (!puzzle || !queue) return null;
@@ -124,7 +125,7 @@ function PuzzleBoard({ practice, boardBoxRef }: PuzzleBoardProps) {
     <CoachSays
       talk={practice.talk}
       quiet={practice.checking}
-      caption={`${openingsOnly ? "Opening " : ""}${index + 1} of ${queue.length}`}
+      caption={`${focus === "opening" ? "Opening " : ""}${index + 1} of ${queue.length}`}
     />
   );
   const controls = <PracticeControls practice={practice} />;
@@ -149,7 +150,12 @@ function PuzzleBoard({ practice, boardBoxRef }: PuzzleBoardProps) {
 
 // Nothing to solve: all done for now, or no mistakes yet.
 function NoPuzzle({ practice }: { practice: Practice }) {
-  const { queue, nextDue, firstTries, onlyGame } = practice;
+  const { queue, nextDue, firstTries, onlyGame, focus } = practice;
+  const [href, label] = onlyGame
+    ? ["/play", "Back to the game"]
+    : isPattern(focus)
+      ? ["/coach", "Back to your coach"]
+      : ["/roadmap", "Back to roadmap"];
   const getStarted = useGetStarted();
   const total = queue?.length ?? 0;
   const back = nextDue
@@ -168,12 +174,8 @@ function NoPuzzle({ practice }: { practice: Practice }) {
       <CoachSays talk={{ mood: "happy", text }}>
         {(total > 0 || nextDue) && (
           <Stack direction="row" gap={1}>
-            <Button
-              variant="contained"
-              component={NextLink}
-              href={onlyGame ? "/play" : "/roadmap"}
-            >
-              {onlyGame ? "Back to the game" : "Back to roadmap"}
+            <Button variant="contained" component={NextLink} href={href}>
+              {label}
             </Button>
             <GoalMenu sx={{ px: 1.5 }} />
           </Stack>

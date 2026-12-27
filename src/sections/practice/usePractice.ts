@@ -10,6 +10,7 @@ import { UciEngine } from "@/lib/engine/uciEngine";
 import { countPracticeDone, getHabit } from "@/lib/habit";
 import {
   duePuzzles,
+  focusOn,
   loadPuzzles,
   moveBefore,
   nextDueAt,
@@ -45,20 +46,17 @@ export const usePractice = (flash: (good: boolean) => void) => {
   const [notes] = useState(newNotes);
 
   const router = useRouter();
-  const openingsOnly = router.query.focus === "opening";
+  // "opening", or one pattern from the Coach page.
+  const { focus } = router.query;
   // Only the mistakes from the game you just played against the coach.
   const onlyGame = router.query.game;
 
   const load = useCallback(
     () =>
-      loadPuzzles().filter(
-        (p) =>
-          (!onlyGame || p.recordId === onlyGame) &&
-          (!openingsOnly ||
-            p.error.phase === "opening" ||
-            p.error.tags.includes("opening"))
+      focusOn(loadPuzzles(), focus).filter(
+        (p) => !onlyGame || p.recordId === onlyGame
       ),
-    [onlyGame, openingsOnly]
+    [onlyGame, focus]
   );
   useEffect(() => {
     if (!router.isReady) return;
@@ -200,7 +198,7 @@ export const usePractice = (flash: (good: boolean) => void) => {
     index,
     firstTries,
     nextDue,
-    openingsOnly,
+    focus,
     onlyGame,
     gameAtom,
     positionAtom,

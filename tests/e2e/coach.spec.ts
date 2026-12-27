@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, Page, test } from "@playwright/test";
 
 // Ten moves each in a 10+0 game. The student (Black) thinks 30 s a move,
 // but blundered on move 6 in `blunderTime` seconds (1 s unless given).
@@ -55,6 +55,9 @@ const record = (id: string, clocks = true, blunderTime = 1) => ({
 const seed = (r: unknown[]) =>
   localStorage.setItem("coach-history", JSON.stringify(r));
 
+const openTab = (page: Page, name: string) =>
+  page.getByRole("tab", { name }).click();
+
 test("the coach reads your clock: quick moves that went wrong", async ({
   page,
 }) => {
@@ -105,13 +108,82 @@ test("the coach lists what keeps costing you points, with the moves", async ({
   const card = page.getByRole("region", {
     name: "What keeps costing you points",
   });
-  await expect(card).toContainText("Left a piece hanging · 3 times in 3 games");
+  const row = card.getByRole("button", { name: /Left a piece hanging/ });
+  await expect(row).toContainText("3 times in 3 games");
+  await row.click();
   await expect(card).toContainText("which of your pieces nothing protects");
   const example = card.getByRole("link", { name: "6... O-O vs Gus" }).first();
   await expect(example).toHaveAttribute("href", /\?review=[abc]&ply=12$/);
   await expect(
     card.getByRole("link", { name: /Lichess puzzles: Hanging piece/ })
   ).toHaveAttribute("href", "https://lichess.org/training/hangingPiece");
+});
+
+// Black to castle or not, with a move that was better.
+const puzzleRecord = (id: string, tags: string[]) => {
+  const r = record(id);
+  r.errors[0] = {
+    ...r.errors[0],
+    tags,
+    depth: 1,
+    fenBefore:
+      "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 b kq - 1 6",
+    goodMoves: ["a7a6"],
+  } as never;
+  return r;
+};
+
+test("one button starts just the puzzles for your most repeated mistake", async ({
+  page,
+}) => {
+  await page.addInitScript(seed, [
+    ...["a", "b", "c"].map((id) => puzzleRecord(id, ["hung-piece"])),
+    puzzleRecord("d", ["missed-fork"]),
+  ]);
+  await page.goto("/coach");
+  await expect(
+    page.getByText(
+      "Let's stop giving pieces away. You left one hanging 3 times, in 3 of your 4 games."
+    )
+  ).toBeVisible();
+  await expect(page.getByText("so I'm not sure yet")).toBeVisible();
+  await page.getByRole("link", { name: "Practice these (3)" }).click();
+  await expect(page).toHaveURL(/\/practice\?focus=hung-piece$/);
+  await expect(page.getByText("1 of 3")).toBeVisible();
+
+  // With those done, the way out is back to the coach, who says when they
+  // return and moves on to the rest.
+  await page.evaluate(() => {
+    const later = { box: 1, due: Date.now() + 3 * 864e5 };
+    localStorage.setItem(
+      "practice-srs",
+      JSON.stringify({ "a:12": later, "b:12": later, "c:12": later })
+    );
+  });
+  await page.reload();
+  await page.getByRole("link", { name: "Back to your coach" }).click();
+  await expect(page.getByText("comes back in about 3 days")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Practice my other mistakes (1)" })
+  ).toBeVisible();
+});
+
+test("a question you're typing survives a look at another tab", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    withAi,
+    ["a", "b", "c"].map((id) => record(id))
+  );
+  await page.goto("/coach");
+  await openTab(page, "Ask");
+  const box = page.getByRole("textbox", { name: "Your question" });
+  await box.fill("Why do I lose?");
+  await openTab(page, "Games");
+  await expect(box).toBeHidden();
+  await expect(page.getByRole("row", { name: /Gus/ })).toHaveCount(3);
+  await openTab(page, "Ask");
+  await expect(box).toHaveValue("Why do I lose?");
 });
 
 const GEMINI = "https://generativelanguage.googleapis.com/**";
@@ -134,6 +206,7 @@ test("without an AI key the chat explains how to get one", async ({ page }) => {
   const records = ["a", "b", "c"].map((id) => record(id));
   await page.addInitScript(seed, records);
   await page.goto("/coach");
+  await openTab(page, "Ask");
   const chat = page.getByRole("region", { name: "Ask your coach" });
   await expect(
     chat.getByRole("link", { name: "Set up the AI coach" })
@@ -161,6 +234,7 @@ test("the coach answers from your games, with the moves to open", async ({
     });
   });
   await page.goto("/coach");
+  await openTab(page, "Ask");
   const chat = page.getByRole("region", { name: "Ask your coach" });
   await chat.getByRole("button", { name: "What am I doing wrong?" }).click();
 
@@ -207,6 +281,7 @@ test("when the AI fails, the chat says so and keeps the question", async ({
     })
   );
   await page.goto("/coach");
+  await openTab(page, "Ask");
   const chat = page.getByRole("region", { name: "Ask your coach" });
   const box = chat.getByRole("textbox", { name: "Your question" });
   await box.fill("Am I improving?");
