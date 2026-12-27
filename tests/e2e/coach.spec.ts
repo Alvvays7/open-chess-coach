@@ -291,3 +291,40 @@ test("when the AI fails, the chat says so and keeps the question", async ({
   );
   await expect(box).toHaveValue("Am I improving?");
 });
+
+test("the Openings page sums up your games and leads to practice", async ({
+  page,
+}) => {
+  const slip = {
+    ...record("x").errors[0],
+    ply: 9,
+    label: "5. Nxf7",
+    san: "Nxf7",
+    bestSan: "Bxf7+",
+    fenBefore:
+      "r1bqkb1r/ppp2ppp/2n2n2/3pp1N1/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+    color: "w",
+    goodMoves: ["c4f7"],
+    tags: ["opening"],
+  };
+  const games = ["a", "b"].map((id) => ({
+    ...record(id),
+    student: "w",
+    result: "win",
+    opening: "Italian Game: Two Knights Defense",
+    errors: [slip],
+  }));
+  await page.addInitScript(seed, games);
+  await page.goto("/openings");
+  await expect(
+    page.getByText("In the Italian Game, you've played 5. Nxf7 twice.")
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Italian Game.*won 2/ }).click();
+  await expect(
+    page.getByRole("link", { name: "See it in the game" }).first()
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Practice my opening mistakes (2)" })
+    .click();
+  await expect(page).toHaveURL(/practice\?focus=opening/);
+});

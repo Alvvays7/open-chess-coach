@@ -1,244 +1,182 @@
+// The games you saved, in this browser.
 import { APP_NAME } from "@/branding";
+import GameRow from "@/components/gameRow";
+import { PageTitle } from "@/components/pageTitle";
+import { useGameDatabase } from "@/hooks/useGameDatabase";
+import { plural } from "@/lib/nextStep";
 import {
-  Button,
-  Grid2 as Grid,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
+  describeSaved,
+  playersOf,
+  Sort,
+  SORTS,
+  sortSaved,
+} from "@/lib/savedGames";
+import NewGameDialog from "@/sections/loadGame/loadGameDialog";
+import CoachSays from "@/sections/playCoach/coachSays";
+import { Game } from "@/types/game";
 import { Icon } from "@iconify/react";
 import {
-  DataGrid,
-  GridColDef,
-  GridLocaleText,
-  GRID_DEFAULT_LOCALE_TEXT,
-  GridActionsCellItem,
-  GridRowId,
-} from "@mui/x-data-grid";
-import { useCallback, useMemo } from "react";
-import { blue, red } from "@mui/material/colors";
-import LoadGameButton from "@/sections/loadGame/loadGameButton";
-import { useGameDatabase } from "@/hooks/useGameDatabase";
-import { useRouter } from "next/router";
+  Box,
+  Button,
+  IconButton,
+  Menu,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 import NextLink from "next/link";
-import { PageTitle } from "@/components/pageTitle";
-import { friendlyDateOf, gameDayOf } from "@/lib/gameDate";
+import { useMemo, useState } from "react";
 
-const playerLabel = (
-  p: { name?: string; rating?: number } | undefined,
-  fallback: string
-) => {
-  const name = p?.name && p.name !== "?" ? p.name : fallback;
-  return p?.rating ? `${name} (${p.rating})` : name;
-};
+const PAGE = 20;
 
-const gridLocaleText: GridLocaleText = {
-  ...GRID_DEFAULT_LOCALE_TEXT,
-  noRowsLabel: "No games found",
-};
-
-export default function GameDatabase() {
+export default function SavedGames() {
   const { games, deleteGame, gamesLoaded } = useGameDatabase(true);
-  const router = useRouter();
-  // On a phone, keep the players, result and buttons; drop date and status.
-  const theme = useTheme();
-  const narrow = useMediaQuery(theme.breakpoints.down("sm"));
+  const [adding, setAdding] = useState(false);
+  const [sort, setSort] = useState<Sort>("newest");
+  const [shown, setShown] = useState(PAGE);
+  const [menu, setMenu] = useState<{ game: Game; anchor: HTMLElement }>();
+  const sorted = useMemo(() => sortSaved(games, sort), [games, sort]);
 
-  const handleDeleteGameRow = useCallback(
-    (id: GridRowId) => async () => {
-      if (typeof id !== "number") {
-        throw new Error("Unable to remove game");
-      }
-      const g = games.find((x) => x.id === id);
-      const name = g ? `${g.white.name} vs ${g.black.name}` : "this game";
-      if (
-        !window.confirm(
-          `Delete ${name} and its review from your saved games? This cannot be undone.`
-        )
+  const remove = async (game: Game) => {
+    if (
+      window.confirm(
+        `Delete ${playersOf(game)} and its review from your saved games? This cannot be undone.`
       )
-        return;
-      await deleteGame(id);
-    },
-    [deleteGame, games]
-  );
+    )
+      await deleteGame(game.id);
+  };
 
-  const handleCopyGameRow = useCallback(
-    (id: GridRowId) => async () => {
-      if (typeof id !== "number") {
-        throw new Error("Unable to copy game");
-      }
-      const game = games.find((g) => g.id === id);
-      if (game) await navigator.clipboard?.writeText?.(game.pgn);
-    },
-    [games]
-  );
+  const pick = (action: (game: Game) => unknown) => () => {
+    setMenu(undefined);
+    if (menu) void action(menu.game);
+  };
 
-  const columns: GridColDef[] = useMemo(
-    () => [
-      {
-        field: "players",
-        headerName: "Players",
-        flex: 2,
-        minWidth: 120,
-        valueGetter: (_, row) =>
-          `${playerLabel(row.white, "White")} vs ${playerLabel(row.black, "Black")}`,
-      },
-      {
-        field: "result",
-        headerName: "Result",
-        headerAlign: "center",
-        align: "center",
-        width: 84,
-        sortable: false,
-        valueGetter: (_, row) =>
-          row.result && row.result !== "*" ? row.result : "",
-      },
-      {
-        field: "date",
-        headerName: "Date",
-        width: 110,
-        // Sorted by the day itself, shown like everywhere else
-        valueGetter: (_, row) => gameDayOf(row.pgn, row.date)?.getTime() ?? 0,
-        valueFormatter: (_, row) => friendlyDateOf(row.pgn, row.date) ?? "",
-      },
-      {
-        field: "eval",
-        headerName: "Reviewed",
-        type: "boolean",
-        headerAlign: "center",
-        align: "center",
-        width: 90,
-        valueGetter: (_, row) => !!row.eval,
-      },
-      {
-        field: "actions",
-        type: "actions",
-        headerName: "",
-        width: 120,
-        getActions: ({ id }) => [
-          <GridActionsCellItem
-            icon={<Icon icon="mdi:magnify" width="20px" />}
-            label="Open the review"
-            onClick={() =>
-              router.push({ pathname: "/", query: { gameId: id } })
-            }
-            color="inherit"
-            key={`${id}-open`}
-          />,
-          <GridActionsCellItem
-            icon={
-              <Icon icon="ri:clipboard-line" color={blue[400]} width="20px" />
-            }
-            label="Copy PGN"
-            onClick={handleCopyGameRow(id)}
-            color="inherit"
-            key={`${id}-copy`}
-          />,
-          <GridActionsCellItem
-            icon={
-              <Icon icon="mdi:delete-outline" color={red[400]} width="20px" />
-            }
-            label="Delete"
-            onClick={handleDeleteGameRow(id)}
-            color="inherit"
-            key={`${id}-delete`}
-          />,
-        ],
-      },
-    ],
-    [handleDeleteGameRow, handleCopyGameRow, router]
+  const addButton = (
+    <Button variant="outlined" color="inherit" onClick={() => setAdding(true)}>
+      Add a game
+    </Button>
   );
 
   return (
-    <Grid
-      container
-      justifyContent="center"
-      alignItems="center"
-      gap={4}
-      marginTop={6}
-    >
+    <Stack spacing={2} sx={{ maxWidth: 760, mx: "auto", px: 2, pb: 8 }}>
       <PageTitle title={`${APP_NAME} · Saved games`} heading="Saved games" />
 
       {gamesLoaded && !games.length && (
-        <Stack
-          alignItems="center"
-          textAlign="center"
-          spacing={1}
-          sx={{
-            mx: 2,
-            p: 3,
-            maxWidth: 520,
-            width: "100%",
-            border: 1,
-            borderColor: "divider",
-            borderRadius: "14px",
-            bgcolor: "background.paper",
+        <CoachSays
+          talk={{
+            mood: "happy",
+            text: "No saved games yet. Want to keep one? Open it, then press More and Save game.",
+            note: "Saved games stay in this browser only.",
           }}
         >
-          <Icon icon="mdi:folder-outline" height={28} />
-          <Typography fontWeight={600}>No saved games yet</Typography>
-          <Typography variant="body2" color="text.secondary">
-            When you review a game, press the save button under the board to
-            keep it here. Saved games stay in this browser only.
-          </Typography>
-          <Stack
-            direction="row"
-            gap={1}
-            pt={1}
-            flexWrap="wrap"
-            justifyContent="center"
-          >
-            <Button
-              component={NextLink}
-              href="/"
-              variant="contained"
-              size="small"
-            >
+          <Stack direction="row" gap={1} flexWrap="wrap">
+            <Button component={NextLink} href="/" variant="contained">
               Review a game
             </Button>
-            <LoadGameButton label="Add a game" size="small" />
+            {addButton}
           </Stack>
-        </Stack>
+        </CoachSays>
       )}
 
       {!!games.length && (
         <>
-          <Grid container justifyContent="center" alignItems="center" size={12}>
-            <LoadGameButton />
-          </Grid>
-          <Grid container justifyContent="center" alignItems="center" size={12}>
-            <Typography variant="subtitle2" textAlign="center" px={2}>
-              {`You have ${games.length} saved game${games.length !== 1 ? "s" : ""}. They're kept in this browser only.`}
+          <Stack
+            direction="row"
+            flexWrap="wrap"
+            alignItems="center"
+            justifyContent="space-between"
+            gap={1.5}
+          >
+            <Typography fontSize="0.9rem" color="text.secondary">
+              {plural(games.length, "saved game")}, kept in this browser only
             </Typography>
-          </Grid>
+            <Stack direction="row" gap={1}>
+              {games.length > 1 && (
+                <TextField
+                  select
+                  size="small"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as Sort)}
+                  slotProps={{
+                    select: { native: true },
+                    htmlInput: { "aria-label": "Sort games" },
+                  }}
+                  sx={{ "& select": { fontSize: "0.875rem", py: 0.9 } }}
+                >
+                  {Object.entries(SORTS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </TextField>
+              )}
+              {addButton}
+            </Stack>
+          </Stack>
+
+          <Paper variant="outlined" sx={{ p: 1, borderRadius: "14px" }}>
+            <Stack
+              component="ul"
+              aria-label="Saved games"
+              sx={{ m: 0, p: 0, listStyle: "none" }}
+            >
+              {sorted.slice(0, shown).map((g) => (
+                <Stack
+                  key={g.id}
+                  component="li"
+                  direction="row"
+                  alignItems="center"
+                >
+                  <GameRow
+                    {...describeSaved(g)}
+                    reviewed={!!g.eval}
+                    href={`/?gameId=${g.id}`}
+                  />
+                  <IconButton
+                    aria-label={`More for ${playersOf(g)}`}
+                    aria-haspopup="menu"
+                    onClick={(e) =>
+                      setMenu({ game: g, anchor: e.currentTarget })
+                    }
+                    sx={{ color: "text.secondary" }}
+                  >
+                    <Icon icon="mdi:dots-horizontal" height={20} />
+                  </IconButton>
+                </Stack>
+              ))}
+            </Stack>
+            {games.length > shown && (
+              <Box textAlign="center">
+                <Button
+                  size="small"
+                  color="inherit"
+                  onClick={() => setShown((s) => s + PAGE)}
+                  sx={{ color: "text.secondary" }}
+                >
+                  Show more
+                </Button>
+              </Box>
+            )}
+          </Paper>
         </>
       )}
 
-      {/* No table until there are games: an empty one has no height. */}
-      {!!games.length && (
-        <Grid size={12} maxWidth={760} px={2}>
-          <DataGrid
-            aria-label="Games list"
-            rows={games}
-            columns={columns}
-            disableColumnMenu
-            columnVisibilityModel={{ date: !narrow, eval: !narrow }}
-            hideFooter={true}
-            localeText={gridLocaleText}
-            initialState={{
-              sorting: {
-                sortModel: [
-                  {
-                    field: "date",
-                    sort: "desc",
-                  },
-                ],
-              },
-            }}
-          />
-        </Grid>
-      )}
-    </Grid>
+      <Menu
+        anchorEl={menu?.anchor}
+        open={!!menu}
+        onClose={() => setMenu(undefined)}
+      >
+        <MenuItem
+          onClick={pick((g) => navigator.clipboard?.writeText?.(g.pgn))}
+        >
+          Copy PGN
+        </MenuItem>
+        <MenuItem onClick={pick(remove)}>Delete</MenuItem>
+      </Menu>
+
+      <NewGameDialog open={adding} onClose={() => setAdding(false)} />
+    </Stack>
   );
 }

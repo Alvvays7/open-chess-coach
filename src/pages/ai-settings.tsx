@@ -125,7 +125,7 @@ export default function AiSettingsPage() {
       <PageTitle title={`${APP_NAME} · AI Settings`} />
 
       <Typography variant="h4" component="h1" gutterBottom>
-        AI Coach settings
+        AI coach settings
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         Pick any AI to explain your games. Stockfish decides which moves are
@@ -263,9 +263,11 @@ export default function AiSettingsPage() {
           <Button variant="outlined" onClick={handleSave}>
             Save
           </Button>
-          <Button color="error" onClick={handleClear}>
-            Forget key
-          </Button>
+          {settings.apiKey && (
+            <Button color="error" onClick={handleClear}>
+              Forget key
+            </Button>
+          )}
         </Stack>
 
         {status.kind === "saved" && <Alert severity="success">Saved.</Alert>}

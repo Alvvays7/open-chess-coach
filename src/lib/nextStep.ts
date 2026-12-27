@@ -21,7 +21,7 @@ export const times = (n: number) =>
 export const reviewLink = (recordId: string, ply: number) =>
   `/?review=${encodeURIComponent(recordId)}&ply=${ply}`;
 
-const REVIEW_MORE = { label: "Review more games" };
+export const REVIEW_MORE = { label: "Review more games" };
 
 const WORK_ON: Record<PatternId, (times: string) => string> = {
   "allowed-mate": (n) =>

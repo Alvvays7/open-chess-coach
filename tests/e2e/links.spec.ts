@@ -382,7 +382,7 @@ test("a review started on the empty Coach page keeps going as the page fills in"
 test("the Saved page explains itself when empty", async ({ page }) => {
   await page.goto("/database");
   await expect(page.getByText("No saved games yet")).toBeVisible();
-  await expect(page.getByRole("grid")).toBeHidden();
+  await expect(page.getByRole("list", { name: "Saved games" })).toBeHidden();
   await page.getByRole("link", { name: "Review a game" }).click();
   await expect(
     page.getByRole("heading", { name: "Understand every move you play." })

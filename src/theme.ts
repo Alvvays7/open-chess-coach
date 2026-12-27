@@ -36,6 +36,16 @@ export const LIFT_ON_HOVER = {
   },
 } as const;
 
+// The box around a list or form that stands on its own.
+export const CARD = {
+  width: "100%",
+  p: 2,
+  borderRadius: "14px",
+  border: 1,
+  borderColor: "divider",
+  bgcolor: "background.paper",
+} as const;
+
 export const BOARD_LIGHT = "#EEEED5";
 export const BOARD_DARK = "#7C9A5E";
 

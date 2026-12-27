@@ -6,6 +6,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { CARD } from "@/theme";
 import { Icon } from "@iconify/react";
 import { Chess } from "chess.js";
 import { useState } from "react";
@@ -18,12 +19,19 @@ import {
 } from "@/lib/gameInput";
 
 interface Props {
-  onGame: (game: Chess, whiteAtBottom?: boolean) => Promise<void> | void;
+  onGame: (game: Chess, whiteAtBottom?: boolean) => Promise<unknown> | unknown;
   hideHeader?: boolean;
+  flat?: boolean; // no card around it: it's already inside a window
+  submitLabel?: string;
 }
 
 // The main way into the app: paste or upload a PGN and get the review.
-export default function PgnDropBox({ onGame, hideHeader }: Props) {
+export default function PgnDropBox({
+  onGame,
+  hideHeader,
+  flat,
+  submitLabel = "Review my game",
+}: Props) {
   const [pgn, setPgn] = useState("");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -47,7 +55,12 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
       setError(res.error);
       return;
     }
-    await onGame(res.game, res.whiteAtBottom);
+    try {
+      await onGame(res.game, res.whiteAtBottom);
+    } catch (e) {
+      console.error(e);
+      setError("Sorry, something went wrong with that game. Try again.");
+    }
   };
 
   const readFile = (file?: File) => {
@@ -74,16 +87,12 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
         readFile(e.dataTransfer.files?.[0]);
       }}
       sx={{
-        width: "100%",
-        maxWidth: 600,
-        p: { xs: 2, sm: 2.5 },
+        ...(flat
+          ? { width: "100%" }
+          : { ...CARD, maxWidth: 600, p: { xs: 2, sm: 2.5 } }),
+        outline: dragging ? "2px dashed" : "none",
+        outlineOffset: 4,
         borderRadius: "14px",
-        border: "1px solid",
-        borderColor: dragging ? "text.primary" : "divider",
-        borderStyle: dragging ? "dashed" : "solid",
-        bgcolor: "background.paper",
-        boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.04)",
-        transition: "border-color .15s",
       }}
     >
       <Stack spacing={2}>
@@ -122,7 +131,7 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
         {choices.length > 1 && (
           <Box>
             <Typography fontSize="0.9rem" sx={{ mb: 1 }}>
-              This file has {choices.length} games. Pick the one to review:
+              This file has {choices.length} games. Pick one:
             </Typography>
             <Stack
               spacing={0.5}
@@ -161,7 +170,7 @@ export default function PgnDropBox({ onGame, hideHeader }: Props) {
             onClick={() => submit(pgn)}
             disabled={fetching}
           >
-            {fetching ? "Getting the game from Lichess…" : "Review my game"}
+            {fetching ? "Getting the game from Lichess…" : submitLabel}
           </Button>
           <Button
             variant="outlined"

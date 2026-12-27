@@ -1,20 +1,10 @@
 import { LIFT_ON_HOVER } from "@/theme";
-import {
-  Alert,
-  Box,
-  Button,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import NextLink from "next/link";
-import { useState } from "react";
 import { Chess } from "chess.js";
 import { useRouter } from "next/router";
 import { Icon } from "@iconify/react";
-import PgnDropBox from "@/sections/loadGame/pgnDropBox";
-import MyGames from "@/sections/loadGame/myGames";
+import PickGame from "@/sections/loadGame/pickGame";
 import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
 import { getGameFromPgn } from "@/lib/chess";
 import CoachPreview from "./coachPreview";
@@ -98,10 +88,6 @@ export default function Hero() {
     typeof router.query.missing === "string"
       ? MISSING[router.query.missing]
       : undefined;
-  // Usernames first; pasting is one click away. A broken link's message
-  // says "paste the game's PGN below", so it opens on the paste box.
-  const [way, setWay] = useState<"mine" | "paste">(missing ? "paste" : "mine");
-
   // The review replaces this page in place, so start it at the top.
   const open = (game: Chess, whiteAtBottom?: boolean) => {
     window.scrollTo({ top: 0 });
@@ -169,55 +155,7 @@ export default function Hero() {
             Stockfish runs right in your browser.
           </Typography>
 
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            value={way}
-            onChange={(_, v) => v && setWay(v)}
-            aria-label="How to load a game"
-            sx={{
-              mb: 1.5,
-              "& .MuiToggleButton-root": {
-                textTransform: "none",
-                px: 1.75,
-                gap: 0.75,
-                fontSize: "0.85rem",
-              },
-            }}
-          >
-            <ToggleButton value="mine">
-              <Icon icon="mdi:account-outline" height={17} />
-              My recent games
-            </ToggleButton>
-            <ToggleButton value="paste">
-              <Icon icon="mdi:content-paste" height={16} />
-              Paste a game
-            </ToggleButton>
-          </ToggleButtonGroup>
-
-          <Box sx={{ width: "100%", textAlign: "left" }}>
-            {way === "mine" ? (
-              <MyGames
-                onPick={(game, whiteAtBottom) => open(game, whiteAtBottom)}
-              />
-            ) : (
-              <>
-                <PgnDropBox
-                  hideHeader
-                  onGame={(game, whiteAtBottom) => open(game, whiteAtBottom)}
-                />
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mt: 1.25, px: 0.5, lineHeight: 1.6 }}
-                >
-                  <b>Where&apos;s my PGN?</b> On Chess.com open the game, then
-                  Share → PGN → Copy. On Lichess open the game, then Share &amp;
-                  export → PGN, or just paste the game&apos;s link.
-                </Typography>
-              </>
-            )}
-          </Box>
+          <PickGame onGame={open} start={missing ? "paste" : "mine"} />
 
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
             No game handy?{" "}

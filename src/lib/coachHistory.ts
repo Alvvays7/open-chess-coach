@@ -123,26 +123,32 @@ export const addMyName = (name?: string) => {
 };
 export const forgetMyNames = () => window.localStorage.removeItem(MY_NAMES_KEY);
 
-// A game played here against the engine names you "You". It's yours, but it
-// only counts in your stats if you add it.
-export const youSideIn = (game: Chess): "w" | "b" | undefined => {
-  const h = game.getHeaders();
-  const youW = (h.White ?? "").trim() === "You";
-  const youB = (h.Black ?? "").trim() === "You";
-  if (youW === youB) return undefined;
-  return youW ? "w" : "b";
+// Which of two players is you, if only one of them is.
+const sideWhere = (
+  white: string,
+  black: string,
+  isMe: (n: string) => boolean
+) => {
+  const w = isMe(white.trim());
+  return w === isMe(black.trim()) ? undefined : w ? "w" : "b";
 };
 
-// The side the student played, if one player's name is one of theirs.
-export const mySideIn = (game: Chess): "w" | "b" | undefined => {
-  const h = game.getHeaders();
+// The side one of your names played.
+export const mySideOf = (white = "", black = ""): "w" | "b" | undefined => {
   const names = loadMyNames().map((n) => n.toLowerCase());
-  const w = names.includes((h.White ?? "").trim().toLowerCase());
-  const b = names.includes((h.Black ?? "").trim().toLowerCase());
-  if (w && !b) return "w";
-  if (b && !w) return "b";
-  return undefined;
+  return sideWhere(white, black, (n) => names.includes(n.toLowerCase()));
 };
+
+export const mySideIn = (game: Chess) =>
+  mySideOf(game.getHeaders().White, game.getHeaders().Black);
+
+// A game played here against the engine names you "You". It's yours, but it
+// only counts in your stats if you add it.
+export const youSideOf = (white = "", black = ""): "w" | "b" | undefined =>
+  sideWhere(white, black, (n) => n === "You");
+
+export const youSideIn = (game: Chess) =>
+  youSideOf(game.getHeaders().White, game.getHeaders().Black);
 
 export const loadPlan = (): CoachPlan | null =>
   read<CoachPlan | null>(PLAN_KEY, null);
@@ -233,14 +239,17 @@ export const getGameId = (game: Chess): string => {
   );
 };
 
-const resultFor = (
+export type Result = "win" | "loss" | "draw";
+
+// How a game ended for one side, when it has ended.
+export const resultFor = (
   result: string | undefined,
-  student: "w" | "b"
-): CoachGameRecord["result"] => {
+  side: "w" | "b"
+): Result | undefined => {
   if (result === "1/2-1/2") return "draw";
-  if (result === "1-0") return student === "w" ? "win" : "loss";
-  if (result === "0-1") return student === "b" ? "win" : "loss";
-  return "unknown";
+  if (result === "1-0") return side === "w" ? "win" : "loss";
+  if (result === "0-1") return side === "b" ? "win" : "loss";
+  return undefined;
 };
 
 // A mistake, with what Practice needs to turn it into a puzzle.
@@ -318,7 +327,7 @@ export const buildRecord = (
     white: h.White && h.White !== "?" ? h.White : "White",
     black: h.Black && h.Black !== "?" ? h.Black : "Black",
     student,
-    result: resultFor(h.Result, student),
+    result: resultFor(h.Result, student) ?? "unknown",
     studentRating: num(student === "w" ? h.WhiteElo : h.BlackElo),
     opponentRating: num(student === "w" ? h.BlackElo : h.WhiteElo),
     timeControl: h.TimeControl,

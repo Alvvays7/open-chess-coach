@@ -3,6 +3,9 @@
 import { Chess } from "chess.js";
 import { openings } from "@/data/openings";
 import { CoachError, CoachGameRecord } from "@/lib/coachHistory";
+import { NextStep, plural, REVIEW_MORE, times } from "@/lib/nextStep";
+import { duePuzzles, focusOn, nextDueAt, Puzzle } from "@/lib/practice";
+import { waitFor } from "@/lib/practiceVoice";
 
 const BOOK = new Set(openings.map((o) => o.fen));
 
@@ -135,64 +138,90 @@ export function buildOpeningStats(records: CoachGameRecord[]): OpeningGroup[] {
     .sort((a, b) => b.games - a.games || b.score - a.score);
 }
 
-// What the coach says at the top of the Openings page.
-export function openingsCoachSays(groups: OpeningGroup[]): {
-  title: string;
-  lines: string[];
-  mood: "happy" | "thinking" | "neutral";
-} {
-  const total = groups.reduce((a, g) => a + g.games, 0);
-  if (!total) {
-    return {
-      mood: "neutral",
-      title: "Let's look at your openings.",
-      lines: [
-        "Count a few of your games and I'll show which openings work for you, and where you go wrong.",
-      ],
-    };
-  }
-  const solid = groups.filter((g) => g.games >= 2);
-  const lines: string[] = [];
-  const best = [...solid].sort((a, b) => b.score - a.score)[0];
-  const worst = [...solid]
-    .filter((g) => g !== best)
-    .sort((a, b) => a.score - b.score || b.errors.length - a.errors.length)[0];
-  // "with the Italian Game as White", "against the Sicilian Defense as White".
-  const theirs = (g: OpeningGroup) =>
+// "won 4, lost 2". Games without a result just count as games.
+export const resultsOf = (g: OpeningGroup): string =>
+  [
+    g.wins && `won ${g.wins}`,
+    g.draws && `drew ${g.draws}`,
+    g.losses && `lost ${g.losses}`,
+  ]
+    .filter(Boolean)
+    .join(", ") || plural(g.games, "game");
+
+// "with the Italian Game as White", "against the Sicilian Defense as White".
+const phrase = (g: OpeningGroup) => {
+  const theirs =
     g.color === "w"
       ? /Defen[cs]e/.test(g.family)
       : !/Defen[cs]e|Declined|Accepted|Countergambit/.test(g.family);
-  const phrase = (g: OpeningGroup) =>
-    `${theirs(g) ? "against" : "with"} the ${g.family} as ${g.color === "w" ? "White" : "Black"}`;
+  return `${theirs ? "against" : "with"} the ${g.family} as ${g.color === "w" ? "White" : "Black"}`;
+};
 
-  if (best && best.score > 50) {
-    lines.push(`You do best ${phrase(best)}: you score ${best.score}%.`);
-  }
-  if (worst && worst.score < 50) {
-    lines.push(`You lose the most points ${phrase(worst)} (${worst.score}%).`);
-  }
-  const slipGroup =
+// What the coach says at the top of the Openings page, and the one thing to
+// do next.
+export function openingsStep(
+  groups: OpeningGroup[],
+  puzzles: Puzzle[],
+  startHint: string
+): NextStep {
+  if (!groups.length)
+    return {
+      talk: {
+        mood: "happy",
+        text: `Let's find out which openings win you games. ${startHint}`,
+        note: "Then I'll show you where you go wrong in them.",
+      },
+    };
+
+  // One game says nothing about an opening.
+  const known = groups.filter((g) => g.wins + g.draws + g.losses >= 2);
+  const best = [...known].sort((a, b) => b.score - a.score)[0];
+  const worst = [...known].sort(
+    (a, b) => a.score - b.score || b.errors.length - a.errors.length
+  )[0];
+  const says: string[] = [];
+  if (best?.score > 50)
+    says.push(`You do best ${phrase(best)}: you ${resultsOf(best)}.`);
+  if (worst?.score < 50)
+    says.push(`It's hardest ${phrase(worst)}: you ${resultsOf(worst)}.`);
+  if (!says.length)
+    says.push(
+      known.length
+        ? "Your openings are holding up. None of them wins or loses you much."
+        : "You haven't played any opening twice yet, so it's too early to say which ones suit you."
+    );
+
+  const usual =
     groups.find((g) => g.slip && g.slip.count >= 2) ??
     groups.find((g) => g.slip);
-  if (slipGroup?.slip) {
-    const { error, count } = slipGroup.slip;
-    lines.push(
-      `${count >= 2 ? `You've played ${error.error.label} ${count} times` : `You played ${error.error.label}`} in the ${slipGroup.family}${error.error.bestSan ? `; ${error.error.bestSan} is better` : ""}.`
-    );
-  }
-  if (!lines.length) {
-    lines.push(
-      total < 5
-        ? "Review a few more of your games and I'll spot patterns in your openings."
-        : "No opening is hurting you much. Nice! Keep an eye on the ones below."
-    );
-  }
+  const mine = focusOn(puzzles, "opening");
+  const due = duePuzzles(mine);
+  const back = nextDueAt(mine);
   return {
-    mood: slipGroup?.slip || (worst && worst.score < 50) ? "thinking" : "happy",
-    title:
-      total < 3
-        ? "Here's how your openings look so far."
-        : "Here's how your openings are going.",
-    lines,
+    talk: {
+      mood: usual || worst?.score < 50 ? "thinking" : "happy",
+      text: says.join(" "),
+      note:
+        !due.length && back
+          ? `You've done your opening puzzles for now. The next one comes back in ${waitFor(back - Date.now())}.`
+          : usual && `In the ${usual.family}, ${slipWords(usual)}`,
+    },
+    action: due.length
+      ? {
+          label: `Practice my opening mistakes (${due.length})`,
+          href: "/practice?focus=opening",
+        }
+      : REVIEW_MORE,
   };
 }
+
+// "you've played 5. Nxf7 3 times. Bxf7+ is better."
+export const slipWords = ({ slip }: OpeningGroup): string => {
+  if (!slip) return "";
+  const { label, bestSan } = slip.error.error;
+  const played =
+    slip.count >= 2
+      ? `you've played ${label} ${times(slip.count)}.`
+      : `you played ${label}.`;
+  return bestSan ? `${played} ${bestSan} is better.` : played;
+};

@@ -228,7 +228,7 @@ export default function BatchReview({
             </Typography>
             <Typography fontSize="0.8rem" color="text.secondary">
               {note ??
-                "Your coach learns your habits, and your mistakes become practice puzzles. It runs here in your browser."}
+                "Your coach learns your habits, and your mistakes become puzzles."}
             </Typography>
           </Box>
           <Button

@@ -55,16 +55,55 @@ test("a saved game asks before it's deleted", async ({ page }) => {
   await more(page, "Save game");
   await expect(page).toHaveURL(/gameId=/);
   await page.goto("/database");
-  const row = page.getByRole("row", { name: /Gus vs Hal/ });
+  const row = page.getByRole("link", { name: /Gus vs Hal/ });
   await expect(row).toBeVisible();
+  const askToDelete = async () => {
+    await page.getByRole("button", { name: "More for Gus vs Hal" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+  };
 
   page.once("dialog", (d) => d.dismiss());
-  await row.getByRole("menuitem", { name: "Delete" }).click();
+  await askToDelete();
   await expect(row).toBeVisible();
 
   page.once("dialog", (d) => d.accept());
-  await row.getByRole("menuitem", { name: "Delete" }).click();
+  await askToDelete();
   await expect(row).toHaveCount(0);
+  await expect(page.getByText("No saved games yet")).toBeVisible();
+});
+
+test("a game added on the Saved page opens from its row", async ({ page }) => {
+  await page.goto("/database");
+  await page.getByRole("button", { name: "Add a game" }).click();
+  const box = page.getByRole("dialog", { name: "Add a game" });
+  // A mistake is explained right there, and nothing is saved.
+  await box.getByPlaceholder(/Paste your PGN/).fill("not a game");
+  await box.getByRole("button", { name: "Save this game" }).click();
+  await expect(box.getByRole("alert")).toBeVisible();
+  await box.getByPlaceholder(/Paste your PGN/).fill(TRAP);
+  await box.getByRole("button", { name: "Save this game" }).click();
+  await expect(box).toBeHidden();
+
+  await page.getByRole("link", { name: /Gus vs Hal/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Game review" })
+  ).toBeAttached();
+  await expect(page.getByText("Hal", { exact: true }).first()).toBeVisible();
+  await expect(coach(page)).toContainText(/\w/, { timeout: 60_000 });
+});
+
+test("another game can be pasted from the review", async ({ page }) => {
+  await review(page, TRAP);
+  await more(page, "Review another game");
+  const box = page.getByRole("dialog", { name: "Review another game" });
+  await expect(box.getByLabel("Chess.com username")).toBeVisible();
+  await box.getByRole("button", { name: "Paste a game" }).click();
+  await box
+    .getByPlaceholder(/Paste your PGN/)
+    .fill('[White "Ann"]\n[Black "Bob"]\n\n1. d4 d5 2. c4 e6 *');
+  await box.getByRole("button", { name: "Review my game" }).click();
+  await expect(box).toBeHidden();
+  await expect(page.getByText("Ann").first()).toBeVisible();
 });
 
 test("a 2000+ player gets advanced comments and the deeper-check tip", async ({
