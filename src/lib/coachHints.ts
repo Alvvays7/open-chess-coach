@@ -2,17 +2,17 @@
 // the piece, then the move. It only says what's true of the engine's best move.
 import { Chess } from "chess.js";
 import {
+  atRisk,
   cap,
   castles,
-  forkTargets,
   newlyAttacked,
   newlySafe,
   PIECE_NAME,
   playUci,
+  safeFork,
   VALUE,
 } from "@/lib/boardFacts";
 import { moverMate } from "@/lib/commentary";
-import { danger } from "@/lib/humanMoves";
 import { LineEval } from "@/types/eval";
 
 export interface Hint {
@@ -56,7 +56,7 @@ export const hintIdeas = (
     ];
   if (move.promotion) return ["One of your pawns is ready for a promotion."];
   if (move.captured) {
-    if (danger(new Chess(fen), move.to, them) > 0)
+    if (atRisk(new Chess(fen), move.to) > 0)
       return [
         `${they} left something you can take. Do you see it?`,
         "Look at what you can take here.",
@@ -68,13 +68,13 @@ export const hintIdeas = (
           "Look at what you can take, piece for piece.",
         ];
   }
-  if (forkTargets(move.after, move.to).length >= 2)
+  if (safeFork(move).length >= 2)
     return [
       `One of your moves attacks two of ${their} pieces at once.`,
       "Can one piece go after two things together?",
     ];
   if (
-    (move.piece !== "p" && danger(new Chess(fen), move.from, move.color) > 0) ||
+    (move.piece !== "p" && atRisk(new Chess(fen), move.from) > 0) ||
     newlySafe(move)
   )
     return [

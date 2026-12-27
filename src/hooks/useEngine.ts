@@ -5,6 +5,10 @@ import { UciEngine } from "@/lib/engine/uciEngine";
 import { EngineName } from "@/types/enums";
 import { useEffect, useState } from "react";
 
+// A crashed engine is replaced, but not forever: a position that crashes it
+// every time would keep the phone busy for nothing.
+const MAX_CRASHES = 3;
+
 // Changing restartKey throws the engine away and starts a fresh one, which
 // is how a half-done review of a game that's no longer open gets dropped.
 export const useEngine = (
@@ -12,6 +16,7 @@ export const useEngine = (
   restartKey = 0
 ) => {
   const [engine, setEngine] = useState<UciEngine | null>(null);
+  const [crashes, setCrashes] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -22,15 +27,20 @@ export const useEngine = (
       return;
     }
 
-    pickEngine(engineName).then((newEngine) => {
-      if (!isMounted) {
-        newEngine.shutdown();
-        return;
-      }
+    pickEngine(engineName)
+      .then((newEngine) => {
+        if (!isMounted) {
+          newEngine.shutdown();
+          return;
+        }
 
-      created = newEngine;
-      setEngine(newEngine);
-    });
+        created = newEngine;
+        newEngine.onCrash = () => {
+          if (isMounted) setCrashes((n) => Math.min(n + 1, MAX_CRASHES));
+        };
+        setEngine(newEngine);
+      })
+      .catch((e) => console.error("The engine could not start", e));
 
     // Leaving the page (or switching engines) stops this engine: otherwise
     // its workers stay in memory and a half-done review keeps running.
@@ -39,7 +49,7 @@ export const useEngine = (
       created?.shutdown();
       setEngine((prev) => (prev === created ? null : prev));
     };
-  }, [engineName, restartKey]);
+  }, [engineName, restartKey, crashes]);
 
   return engine;
 };

@@ -1,4 +1,5 @@
 // What the coach remembers of a live game, and how he sums it up at the end.
+import { moveNumber } from "@/lib/boardFacts";
 import { Chess } from "chess.js";
 import { CoachError, toCoachError } from "@/lib/coachHistory";
 import { CommentaryInput, MistakeTag } from "@/lib/commentary";
@@ -28,7 +29,7 @@ const mistakeIn = (game: Chess, m: CommentaryInput): CoachError | undefined => {
   const error = toCoachError(
     {
       idx: ply,
-      moveNumber: Math.ceil(ply / 2),
+      moveNumber: moveNumber(move),
       color: move.color,
       san: move.san,
       fenBefore: move.before,
@@ -72,7 +73,7 @@ export interface GameSummary {
 }
 
 export const summarize = (game: Chess, notes: GameNotes): GameSummary => {
-  const moves = game.history();
+  const moves = game.history({ verbose: true });
   // Moves you took back and never replayed don't count.
   const kept = Object.entries(notes.ratings ?? {})
     .map(([ply, rating]) => ({ ply: Number(ply), rating }))
@@ -88,9 +89,9 @@ export const summarize = (game: Chess, notes: GameNotes): GameSummary => {
     mistakes,
     best: best && {
       label: formatMoveLabel({
-        moveNumber: Math.ceil(best.ply / 2),
-        color: best.ply % 2 ? "w" : "b",
-        san: moves[best.ply - 1],
+        moveNumber: moveNumber(moves[best.ply - 1]),
+        color: moves[best.ply - 1].color,
+        san: moves[best.ply - 1].san,
       }),
       rating: best.rating,
     },

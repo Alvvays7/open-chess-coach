@@ -58,8 +58,26 @@ describe("what the coach says about your move", () => {
   });
 
   it("sees a fork", () => {
-    // Nc7+ hits the king on e8 and the rook on a8.
-    expect(say("e4 e5 Nc3 a6 Nd5 h6 Nxc7+")).toMatch(/A fork!.*king/);
+    // Nc7+ hits the king on e8 and the rook on a8, and the queen has left d8.
+    expect(say("e4 e5 Nc3 Qg5 Nd5 h6 Nxc7+")).toMatch(/A fork!.*king/);
+  });
+
+  it("doesn't call it a fork when you can just take the piece", () => {
+    // the queen on d8 takes on c7
+    expect(say("e4 e5 Nc3 a6 Nd5 h6 Nxc7+")).not.toMatch(/fork/i);
+    // his own knight lands on c2 with check, and your queen takes it
+    const mine = play("e4 Nc6 Nf3 Nd4 a3 Nxc2+");
+    expect(aboutMyMove(mine, false)).not.toMatch(/fork/i);
+  });
+
+  it("says trade only when you can really be taken back", () => {
+    expect(say("e4 d5 exd5")).toMatch(/trade/i); // Qxd5
+    expect(say("d4 d5 c4 e6 Nc3 a6 cxd5")).toMatch(/trade/i);
+    // the knight on c6 is pinned to the king, so nobody can take back on e5
+    const pinned = "e4 e5 Nf3 Nc6 Bb5 d6 a3 a6 Nxe5";
+    expect(say(pinned)).not.toMatch(/fork/i);
+    expect(say("e4 d5 Nc3 Nf6 e5 Ne4 Nxe4 a6 h3 a5 d3")).not.toMatch(/trade/i);
+    expect(say("e4 e5 Nf3 h6 Nxe5")).not.toMatch(/trade/i);
   });
 
   it("speaks as your opponent about a slip", () => {

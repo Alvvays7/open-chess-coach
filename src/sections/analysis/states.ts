@@ -45,6 +45,8 @@ export const engineWorkersNbAtom = atomWithStorage(
   getRecommendedWorkersNb()
 );
 export const evaluationProgressAtom = atom(0);
+// The review stopped halfway because the engine crashed.
+export const reviewFailedAtom = atom(false);
 // The tab open under the coach's words; the choice is remembered.
 export type ReviewTab = "moves" | "graph" | "ask" | "engine";
 export const reviewTabAtom = atomWithStorage<ReviewTab>("review-tab", "moves");

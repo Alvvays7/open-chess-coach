@@ -104,7 +104,11 @@ export const recordAttempt = (id: string, solved: boolean) => {
     ? Math.min((srs[id]?.box ?? 0) + 1, INTERVALS.length - 1)
     : 0;
   srs[id] = { box, due: Date.now() + INTERVALS[box] };
-  window.localStorage.setItem(SRS_KEY, JSON.stringify(srs));
+  try {
+    window.localStorage.setItem(SRS_KEY, JSON.stringify(srs));
+  } catch {
+    // Storage is full: the answer still counts, it just isn't remembered.
+  }
 };
 
 // The opponent's move just before the puzzle, to highlight on the board, if

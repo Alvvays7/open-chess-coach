@@ -2,15 +2,15 @@
 // good moves, so every reason is read off the board.
 import { Chess, Move } from "chess.js";
 import {
+  atRisk,
   cap,
-  forkTargets,
   PIECE_NAME,
   playUci,
+  safeFork,
   toDo,
   VALUE,
 } from "@/lib/boardFacts";
 import { hintIdeas, ME, Rival } from "@/lib/coachHints";
-import { danger } from "@/lib/humanMoves";
 import { moveBefore, Puzzle } from "@/lib/practice";
 import { allowed, GameNotes, point, sayer } from "@/lib/reviewVoice";
 
@@ -40,17 +40,15 @@ const moveIn = (fen: string, san: string): Move | undefined => {
 
 // The worst an answer does to you, to go after "White can …".
 const hurts = (reply: Move): string | undefined => {
-  const you = reply.color === "w" ? "b" : "w";
   if (reply.san.endsWith("#")) return `checkmate you on ${reply.to}`;
   if (
     reply.captured &&
     VALUE[reply.captured] >= 3 &&
-    danger(new Chess(reply.before), reply.to, you) > 0
+    atRisk(new Chess(reply.before), reply.to) > 0
   )
     return `take your ${PIECE_NAME[reply.captured]} on ${reply.to}`;
-  const fork = forkTargets(reply.after, reply.to);
-  return fork.length > 1 &&
-    danger(new Chess(reply.after), reply.to, reply.color) === 0
+  const fork = safeFork(reply);
+  return fork.length > 1
     ? `attack your ${fork.map((p) => PIECE_NAME[p]).join(" and ")} at once`
     : undefined;
 };
@@ -86,11 +84,8 @@ const trouble = ({ error }: Puzzle): string | undefined => {
 const why = (move: Move, puzzle: Puzzle): string | undefined => {
   if (move.san.endsWith("#")) return "Checkmate!";
   if (move.promotion) return `That's a new ${PIECE_NAME[move.promotion]}.`;
-  const fork = forkTargets(move.after, move.to);
-  if (
-    fork.length > 1 &&
-    danger(new Chess(move.after), move.to, move.color) === 0
-  )
+  const fork = safeFork(move);
+  if (fork.length > 1)
     return `It attacks the ${fork.map((p) => PIECE_NAME[p]).join(" and ")} at once.`;
   const harm = trouble(puzzle);
   const avoided =
@@ -99,8 +94,9 @@ const why = (move: Move, puzzle: Puzzle): string | undefined => {
   if (avoided) return `Now ${rivalOf(puzzle).they} can't ${harm}.`;
   if (
     move.captured === move.piece &&
-    new Chess(move.after).attackers(move.to, move.color === "w" ? "b" : "w")
-      .length
+    new Chess(move.after)
+      .moves({ verbose: true })
+      .some((reply) => reply.to === move.to)
   )
     return `It trades ${PIECE_NAME[move.piece]}s.`;
   const does = point(move, true);
@@ -199,6 +195,9 @@ export const practiceVoice = (
       return ideas && pick(ideas);
     },
 
+    // The engine stopped before it could tell.
+    notChecked: () =>
+      "Sorry, I couldn't check that move. It doesn't count. Try it again.",
     checking: () =>
       pick([
         "Hm, let me look at that one.",

@@ -5,6 +5,7 @@ import { GameEval, PositionEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
 import { getPositionWinPercentage } from "@/lib/engine/helpers/winPercentage";
 import { getLineEvalLabel, moveLineUciToSan } from "@/lib/chess";
+import { moveNumber } from "@/lib/boardFacts";
 
 export type Phase = "opening" | "middlegame" | "endgame";
 
@@ -81,7 +82,7 @@ export const buildGameReport = (
     const toSan = moveLineUciToSan(m.before);
     return {
       idx: i + 1,
-      moveNumber: Math.floor(i / 2) + 1,
+      moveNumber: moveNumber(m),
       color: m.color,
       san: m.san,
       fenBefore: m.before,

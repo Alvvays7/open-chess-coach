@@ -49,6 +49,9 @@ export class UciEngine {
   private workers: EngineWorker[] = [];
   private workerQueue: WorkerJob[] = [];
   private isReady = false;
+  private isShutdown = false;
+  // Called when its last worker crashes: this engine is of no more use.
+  public onCrash?: () => void;
   private enginePath: string;
   private customEngineInit?:
     | ((worker: EngineWorker) => Promise<void>)
@@ -97,15 +100,34 @@ export class UciEngine {
       return;
     }
 
-    const res = await runJob(
-      worker,
-      nextJob.commands,
-      nextJob.finalMessage,
-      nextJob.onNewMessage
-    );
+    try {
+      const res = await runJob(
+        worker,
+        nextJob.commands,
+        nextJob.finalMessage,
+        nextJob.onNewMessage
+      );
+      this.releaseWorker(worker);
+      nextJob.resolve(res);
+    } catch (error) {
+      this.dropWorker(worker, error);
+      nextJob.reject(error);
+    }
+  }
 
-    this.releaseWorker(worker);
-    nextJob.resolve(res);
+  // A crashed worker is thrown away. With none left, nobody will ever run the
+  // waiting jobs, so they fail too.
+  private dropWorker(worker: EngineWorker, error: unknown) {
+    if (!this.workers.includes(worker)) return;
+    this.workers = this.workers.filter((w) => w !== worker);
+    worker.terminate();
+    if (this.workers.length) return;
+
+    this.isReady = false;
+    const lostJobs = this.workerQueue;
+    this.workerQueue = [];
+    for (const job of lostJobs) job.reject(error);
+    if (!this.isShutdown) this.onCrash?.();
   }
 
   private async setMultiPv(multiPv: number) {
@@ -161,6 +183,7 @@ export class UciEngine {
 
   public shutdown(): void {
     this.isReady = false;
+    this.isShutdown = true;
     this.workerQueue = [];
 
     for (const worker of this.workers) {
@@ -220,23 +243,29 @@ export class UciEngine {
     finalMessage: string,
     onNewMessage?: (messages: string[]) => void
   ): Promise<string[]> {
+    if (!this.workers.length) throw new Error(`${this.name} has stopped`);
     const worker = this.acquireWorker();
 
     if (!worker) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         this.workerQueue.push({
           commands,
           finalMessage,
           onNewMessage,
           resolve,
+          reject,
         });
       });
     }
 
-    const res = await runJob(worker, commands, finalMessage, onNewMessage);
-
-    this.releaseWorker(worker);
-    return res;
+    try {
+      const res = await runJob(worker, commands, finalMessage, onNewMessage);
+      this.releaseWorker(worker);
+      return res;
+    } catch (error) {
+      this.dropWorker(worker, error);
+      throw error;
+    }
   }
 
   private async sendCommandsToEachWorker(
@@ -246,8 +275,13 @@ export class UciEngine {
   ): Promise<void> {
     await Promise.all(
       this.workers.map(async (worker) => {
-        await runJob(worker, commands, finalMessage, onNewMessage);
-        this.releaseWorker(worker);
+        try {
+          await runJob(worker, commands, finalMessage, onNewMessage);
+          this.releaseWorker(worker);
+        } catch (error) {
+          this.dropWorker(worker, error);
+          if (!this.workers.length) throw error;
+        }
       })
     );
   }
@@ -255,14 +289,21 @@ export class UciEngine {
   private async addNewWorker() {
     const worker = getEngineWorker(this.enginePath);
 
-    await sendCommandsToWorker(worker, ["uci"], "uciok");
-    await sendCommandsToWorker(
-      worker,
-      [`setoption name MultiPV value ${this.multiPv}`, "isready"],
-      "readyok"
-    );
-    await this.customEngineInit?.(worker);
-    await sendCommandsToWorker(worker, ["ucinewgame", "isready"], "readyok");
+    try {
+      await sendCommandsToWorker(worker, ["uci"], "uciok");
+      await sendCommandsToWorker(
+        worker,
+        [`setoption name MultiPV value ${this.multiPv}`, "isready"],
+        "readyok"
+      );
+      await this.customEngineInit?.(worker);
+      await sendCommandsToWorker(worker, ["ucinewgame", "isready"], "readyok");
+    } catch (error) {
+      worker.terminate();
+      throw error;
+    }
+    // Shut down while this one was loading: nobody would stop it later.
+    if (this.isShutdown) return worker.terminate();
 
     this.workers.push(worker);
     this.releaseWorker(worker);
@@ -294,7 +335,19 @@ export class UciEngine {
     );
   }
 
-  public async evaluateGame({
+  // Rejects if the engine crashes on the way. It's shut down then: start a new
+  // one to try again.
+  public async evaluateGame(params: EvaluateGameParams): Promise<GameEval> {
+    this.throwErrorIfNotReady();
+    try {
+      return await this.evaluateWholeGame(params);
+    } catch (error) {
+      this.shutdown();
+      throw error;
+    }
+  }
+
+  private async evaluateWholeGame({
     fens,
     uciMoves,
     depth = 16,
@@ -303,13 +356,13 @@ export class UciEngine {
     playersRatings,
     workersNb = 1,
   }: EvaluateGameParams): Promise<GameEval> {
-    this.throwErrorIfNotReady();
     this.isReady = false;
     setEvaluationProgress?.(1);
 
     await this.setMultiPv(multiPv);
     await this.sendCommandsToEachWorker(["ucinewgame", "isready"], "readyok");
-    this.setWorkersNb(workersNb);
+    // Extra workers join as they load. One that can't isn't needed.
+    this.setWorkersNb(workersNb).catch(() => {});
 
     const positions: PositionEval[] = new Array(fens.length);
     let completed = 0;

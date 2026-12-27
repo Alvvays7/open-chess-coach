@@ -112,6 +112,21 @@ describe("the coach in Practice", () => {
     }
   });
 
+  it("only calls it a trade when the piece can be taken back", () => {
+    const said = (p: Puzzle, san: string) =>
+      Array.from({ length: 6 }, (_, i) => say(p, i).solved(play(p, san), false))
+        .map(String)
+        .join(" ");
+    // 2. exd5 Qxd5 takes back.
+    const trade = puzzle("e4 d5", "a3", "e4d5");
+    expect(said(trade, "exd5")).toMatch(/trades pawns/);
+    // The bishop is pinned to its king, so it can't take back on d5.
+    const pinned = puzzle("e4 d5", "a3", "e4d5", {
+      fenBefore: "4k3/8/4b3/3p4/4P3/8/8/4RK2 w - - 0 1",
+    });
+    expect(said(pinned, "exd5")).not.toMatch(/trades/);
+  });
+
   it("says the wait the way a person would", () => {
     expect(waitFor(20_000)).toBe("about 1 minute");
     expect(waitFor(10 * 60_000)).toBe("about 10 minutes");

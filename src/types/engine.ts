@@ -4,7 +4,7 @@ export interface EngineWorker {
   // Send commands and collect the replies up to finalMessage. Exchanges run
   // one at a time, in order: two at once would steal each other's replies
   // (one would wait forever), and a new position sent into a running search
-  // crashes Stockfish.
+  // crashes Stockfish. Rejects if the worker crashes, or already has.
   send: (
     commands: string[],
     finalMessage: string,
@@ -21,4 +21,5 @@ export interface WorkerJob {
   finalMessage: string;
   onNewMessage?: (messages: string[]) => void;
   resolve: (messages: string[]) => void;
+  reject: (error: unknown) => void;
 }

@@ -21,12 +21,18 @@ const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const sideName = (c: "w" | "b") => (c === "w" ? "White" : "Black");
 
 // Plays the engine's moves (UCI) from a position. Stops at the first move
-// that isn't legal, and keeps going a little longer when it ends in mate.
+// that isn't legal, and keeps going a little longer to finish an exchange or
+// when it ends in mate.
 export const buildLine = (fen: string, pv: string[], maxPlies = 8): Move[] => {
   const chess = new Chess(fen);
   const moves: Move[] = [];
   for (const uci of pv) {
-    if (moves.length >= maxPlies) break;
+    const last = moves.at(-1);
+    // Stopping between a capture and the one that takes back would make it
+    // look like a piece was lost. (A single move is just that move.)
+    const takesBack =
+      maxPlies > 1 && !!last?.captured && uci.slice(2, 4) === last.to;
+    if (moves.length >= maxPlies && !takesBack) break;
     try {
       moves.push(chess.move(uciMoveParams(uci)));
     } catch {
@@ -96,7 +102,28 @@ const amount = (n: number) =>
           ? "a queen's worth"
           : `${n} points of material`;
 
-// Where the line leaves things, for the student. lineEval is the engine's
+// Where to start counting what a line wins or loses: from the move it's about,
+// or earlier when that move was part of an exchange already under way.
+export const countFrom = (
+  gameMoves: Move[],
+  startPly: number,
+  lineMoves: Move[],
+  purpose: LinePurpose
+): string | undefined => {
+  let i = purpose === "best" ? startPly : Math.max(startPly - 1, 0);
+  let move = purpose === "best" ? lineMoves[0] : gameMoves[i];
+  while (
+    i > 0 &&
+    move?.captured &&
+    gameMoves[i - 1].captured &&
+    gameMoves[i - 1].to === move.to
+  )
+    move = gameMoves[--i];
+  return move?.before;
+};
+
+// Where the line leaves things, for the student. startFen is where the
+// counting starts (see countFrom). lineEval is the engine's
 // score of the line (White's point of view, as stored).
 export const summarizeLine = (
   startFen: string,
@@ -118,18 +145,29 @@ export const summarizeLine = (
     lineEval?.cp !== undefined ? (lineEval.cp * sign) / 100 : undefined;
   const opp = sideName(student === "w" ? "b" : "w");
 
-  if (mate !== undefined && mate !== 0)
+  if (mate !== undefined && mate !== 0) {
+    // The mate was counted from the line's start: some of it was just shown.
+    const winner = mate > 0 === (student === "w") ? "w" : "b";
+    const shown = moves.filter((m) => m.color === winner).length;
+    const left = Math.abs(mate) - shown;
+    const how = left > 0 ? ` in ${left}` : "";
     return mate > 0
-      ? `From here you have a forced checkmate in ${mate}.`
-      : `From here ${opp} has a forced checkmate in ${-mate}.`;
-  if (diff <= -1)
-    return purpose === "best"
-      ? `You give up ${amount(-diff)} here, but the position is worth it.`
-      : `In the end you're down ${amount(-diff)}. That's the cost of the move.`;
-  if (diff >= 1) return `In the end you're up ${amount(diff)}.`;
+      ? `From here you have a forced checkmate${how}.`
+      : `From here ${opp} has a forced checkmate${how}.`;
+  }
+  if (diff <= -1) {
+    if (purpose !== "best")
+      return `In the end this costs you ${amount(-diff)}.`;
+    // A lost position isn't worth anything: the best move only limits it.
+    return cp !== undefined && cp <= -1
+      ? `This still costs you ${amount(-diff)}, but the other moves are worse.`
+      : `You give up ${amount(-diff)} here, but the position is worth it.`;
+  }
+  if (diff >= 1) return `In the end you win ${amount(diff)} this way.`;
+  const traded = moves.some((m) => m.captured || m.promotion);
   if (cp !== undefined && Math.abs(cp) >= 1)
     return cp > 0
-      ? `No material changes hands, but your position is clearly better (${cp > 0 ? "+" : ""}${cp.toFixed(1)}).`
-      : `No material is lost yet, but ${opp}'s position is clearly better (${cp.toFixed(1)}).`;
+      ? `${traded ? "The material comes out even" : "No material changes hands"}, but your position is clearly better (${cp > 0 ? "+" : ""}${cp.toFixed(1)}).`
+      : `${traded ? "The material comes out even" : "No material is lost yet"}, but ${opp}'s position is clearly better (${cp.toFixed(1)}).`;
   return "The position stays roughly level.";
 };

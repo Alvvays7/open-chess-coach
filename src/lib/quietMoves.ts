@@ -116,6 +116,10 @@ export const aboutTheGame = (
       const helper = has(you, "q") ? "queen" : "rook";
       const king = kingOf(them);
       const atEdge = /[ah]|[18]/.test(king);
+      // With more pieces around, the king may not be needed at all.
+      const alone =
+        all.filter((p) => p.color === you && !"pk".includes(p.type)).length ===
+        1;
       const far = squaresApart(kingOf(you), king) > 2;
       const room = after.moves().length;
       return (
@@ -127,19 +131,21 @@ export const aboutTheGame = (
               ],
               1
             )) ??
-        (far
-          ? say(
-              [
-                `Bring your king closer too. The ${helper} can't checkmate alone.`,
-              ],
-              1
-            )
-          : say(
-              [
-                `Your king and ${helper} are working together now. That's how it's done.`,
-              ],
-              1
-            )) ??
+        (!alone
+          ? undefined
+          : far
+            ? say(
+                [
+                  `Bring your king closer too. The ${helper} can't checkmate alone.`,
+                ],
+                1
+              )
+            : say(
+                [
+                  `Your king and ${helper} are working together now. That's how it's done.`,
+                ],
+                1
+              )) ??
         (helper === "queen"
           ? say(
               [

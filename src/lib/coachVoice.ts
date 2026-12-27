@@ -12,14 +12,15 @@ import {
   moverMate,
 } from "@/lib/commentary";
 import {
+  atRisk,
   castles,
-  forkTargets,
   newlyAttacked,
   newlySafe,
   PIECE_NAME,
   playUci,
+  safeFork,
+  VALUE,
 } from "@/lib/boardFacts";
-import { danger } from "@/lib/humanMoves";
 import { MoveClassification } from "@/types/enums";
 
 // A different wording each time something comes up again soon.
@@ -68,7 +69,7 @@ const whatItDoes = (
     return "Wow. You gave up material, and it works. I didn't see that coming.";
   if (move.promotion) return `A new ${PIECE_NAME[move.promotion]}! Well done.`;
 
-  const fork = forkTargets(move.after, move.to);
+  const fork = safeFork(move);
   if (fork.length >= 2)
     return `A fork! You're attacking my ${and(fork.map((p) => PIECE_NAME[p]))} at the same time.`;
 
@@ -81,14 +82,21 @@ const whatItDoes = (
         "Right, you had to take back.",
         "Fair enough, you take back."
       );
-    if (
-      danger(after, move.to, move.color) > 0 ||
-      m.lineAfter?.pv[0]?.slice(2, 4) === move.to
-    )
+    const canTakeBack = after
+      .moves({ verbose: true })
+      .some((reply) => reply.to === move.to);
+    const back = atRisk(after, move.to);
+    const taken = VALUE[move.captured];
+    const mover = VALUE[move.promotion ?? move.piece];
+    if (canTakeBack && back > 0 && Math.abs(mover - taken) < 2)
       return vary(game, "Let's trade, then.", "A trade. Fine by me.");
-    return move.captured === "p"
-      ? vary(game, "You pick up a pawn.", "That pawn was free. Good eye.")
-      : `There goes my ${PIECE_NAME[move.captured]}. Well spotted!`;
+    if (taken > back) {
+      if (move.captured !== "p")
+        return `There goes my ${PIECE_NAME[move.captured]}. Well spotted!`;
+      return canTakeBack
+        ? "You pick up a pawn."
+        : vary(game, "You pick up a pawn.", "That pawn was free. Good eye.");
+    }
   }
   if (m.classification === MoveClassification.Perfect)
     return "Great find. That was the only move that worked.";
@@ -104,7 +112,7 @@ const whatItDoes = (
   if (after.inCheck())
     return vary(game, "Check. I have to deal with that.", "Check! Let me see…");
 
-  if (danger(new Chess(move.before), move.from, move.color) > 0)
+  if (atRisk(new Chess(move.before), move.from) > 0)
     return `Good. Your ${PIECE_NAME[move.piece]} was under attack there.`;
   const safe = newlySafe(move);
   if (safe)
@@ -155,7 +163,11 @@ export const aboutYourMove = (game: Chess, m: CommentaryInput): Commentary => {
     };
 
   const slip = !!m.classification && ERROR_CLASSES.includes(m.classification);
-  const said = getCommentary({ ...m, coachPlays: true });
+  const said = getCommentary({
+    ...m,
+    coachPlays: true,
+    previous: game.history({ verbose: true }).at(-2),
+  });
   if (said && (slip || game.isGameOver()))
     return { ...said, text: said.text || "That helps me a little." };
 
@@ -193,10 +205,7 @@ const whyIMoved = (game: Chess, move: Move): string => {
   const opening = newOpening(game);
   if (opening) return `That's the ${opening}.`;
   if (castles(move)) return "Time to get my king safe.";
-  if (
-    move.piece !== "p" &&
-    danger(new Chess(move.before), move.from, move.color) > 0
-  )
+  if (move.piece !== "p" && atRisk(new Chess(move.before), move.from) > 0)
     return `You were after my ${mine}, so I moved it.`;
   const safe = newlySafe(move, 1);
   if (safe)
@@ -254,7 +263,7 @@ export const aboutMyMove = (
         ? "I take back."
         : `I'll take that ${PIECE_NAME[move.captured]}.`
     );
-  const fork = forkTargets(move.after, move.to);
+  const fork = safeFork(move);
   const threat = newlyAttacked(move, move.color === "w" ? "b" : "w");
   if (fork.length >= 2)
     parts.push(

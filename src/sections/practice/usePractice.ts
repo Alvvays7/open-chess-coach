@@ -104,10 +104,16 @@ export const usePractice = (flash: (good: boolean) => void) => {
   );
   const bestLine = async (fen: string) => {
     engineRef.current ??= pickEngine(DEFAULT_ENGINE);
-    const engine = await engineRef.current;
-    // (the engine takes 2 to 6 lines; only the first is used)
-    const params = { fen, depth: 16, multiPv: 2, useCloud: false };
-    return (await engine.evaluatePositionWithUpdate(params)).lines[0];
+    try {
+      const engine = await engineRef.current;
+      // (the engine takes 2 to 6 lines; only the first is used)
+      const params = { fen, depth: 16, multiPv: 2, useCloud: false };
+      return (await engine.evaluatePositionWithUpdate(params)).lines[0];
+    } catch (e) {
+      // It couldn't start, or it crashed: the next check starts a new one.
+      engineRef.current = null;
+      throw e;
+    }
   };
 
   // Check the student's move.
@@ -155,11 +161,21 @@ export const usePractice = (flash: (good: boolean) => void) => {
       setTalk({ mood: "thinking", text: coach.checking() });
       (async () => {
         const before = await bestLine(error.fenBefore);
-        const after = await bestLine(move.after);
-        if (left) return;
-        if (keepsAlmostAll(before, after, error.color)) solve();
-        else fail(after?.pv[0]);
-      })().catch(() => !left && fail());
+        return { before, after: await bestLine(move.after) };
+      })().then(
+        ({ before, after }) => {
+          if (left) return;
+          if (keepsAlmostAll(before, after, error.color)) solve();
+          else fail(after?.pv[0]);
+        },
+        () => {
+          // Nobody knows if the move was good, so it isn't called wrong.
+          if (left) return;
+          setTry((t) => ({ ...t, status: "solving" }));
+          setTalk({ mood: "neutral", text: coach.notChecked() });
+          setGame(new Chess(error.fenBefore));
+        }
+      );
     }
     return () => {
       left = true;

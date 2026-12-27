@@ -3,9 +3,9 @@
 // remembers what happened and doesn't tell you the same thing twice.
 import { Chess, Color, Move, PieceSymbol, Square } from "chess.js";
 import {
+  atRisk,
   cap,
   castles,
-  forkTargets,
   isAlone,
   isEndgame,
   isOpenFile,
@@ -16,11 +16,11 @@ import {
   PIECE_NAME,
   pieces,
   playUci,
+  safeFork,
   squaresApart,
   toDo,
   VALUE,
 } from "@/lib/boardFacts";
-import { danger } from "@/lib/humanMoves";
 import { aboutTheGame } from "@/lib/quietMoves";
 
 // The coach's notebook for one game, filled in move by move.
@@ -127,7 +127,7 @@ export const point = (
     `${PIECE_NAME[p.type]} on ${p.square}`;
   if (castles(move)) return "it gets the king to safety";
   if (move.captured) {
-    if (!after.attackers(move.to, enemy).length)
+    if (!atRisk(after, move.to))
       return `it picks up ${yours ? "a" : "your"} ${PIECE_NAME[move.captured]}`;
     if (VALUE[move.captured] === VALUE[move.piece])
       return `it trades ${my} ${PIECE_NAME[move.piece]} for ${the} ${PIECE_NAME[move.captured]}`;
@@ -137,8 +137,8 @@ export const point = (
   if (attacked) return `it attacks ${the} ${name(attacked)}`;
   if (
     move.piece !== "p" &&
-    danger(new Chess(move.before), move.from, move.color) > 0 &&
-    danger(after, move.to, move.color) === 0
+    atRisk(new Chess(move.before), move.from) > 0 &&
+    atRisk(after, move.to) === 0
   )
     return `it gets ${my} ${PIECE_NAME[move.piece]} out of danger`;
   const safe = newlySafe(move, 1);
@@ -193,14 +193,14 @@ const canCastle = (fen: string, color: Color) => {
 const strikes = (reply: Move, your: string): string | undefined => {
   const after = new Chess(reply.after);
   const victim = reply.color === "w" ? "b" : "w";
-  if (danger(after, reply.to, reply.color) > 0) return undefined;
+  if (atRisk(after, reply.to) > 0) return undefined;
   const hit = newlyAttacked(reply, victim);
   if (hit) return `and attack ${your} ${PIECE_NAME[hit.type]} on ${hit.square}`;
   if (after.inCheck()) return "with check";
   if (
     reply.captured === "p" &&
     isPassed(new Chess(reply.before), reply.to, victim) &&
-    ["2", "7"].includes(reply.to[1])
+    reply.to[1] === (victim === "w" ? "7" : "2")
   )
     return "just before it becomes a queen";
   const pawn = newlyAttacked(reply, victim, 1);
@@ -325,7 +325,7 @@ export const whatItDid = (
       );
     },
     () => {
-      const fork = forkTargets(move.after, move.to);
+      const fork = safeFork(move);
       if (fork.length < 2 || !stays) return false;
       const both = and(fork.map((p) => PIECE_NAME[p]));
       return tell(
@@ -447,8 +447,8 @@ export const whatItDid = (
     () =>
       stays &&
       move.piece !== "p" &&
-      danger(before, move.from, move.color) > 0 &&
-      danger(after, move.to, move.color) === 0 &&
+      atRisk(before, move.from) > 0 &&
+      atRisk(after, move.to) === 0 &&
       tell(
         [
           `Your ${piece} was under attack there, so that makes sense.`,
@@ -767,7 +767,11 @@ export const whatItDid = (
               `${Mover} gave a ${PIECE_NAME[last.captured]} and got your ${taken} for it.`,
             ]
           );
-        if (move.captured === "q" && last.captured === "q")
+        if (
+          move.captured === "q" &&
+          last.captured === "q" &&
+          !pieces(after).some((p) => p.type === "q")
+        )
           return tell(
             ["The queens are gone. Things get calmer now."],
             ["No more queens. Things get calmer now."]

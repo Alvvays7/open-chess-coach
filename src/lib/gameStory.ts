@@ -92,6 +92,11 @@ export const buildGameStory = (
       ? `You won on time, with ${acc}% accuracy.`
       : `You won with ${acc}% accuracy.`;
 
+  // Nobody has to claim these draws: with a winner recorded, the game went on.
+  const decided = result === "win" || result === "loss";
+  const repeated = !decided && game.isThreefoldRepetition();
+  const fiftyMoves = !decided && game.isDrawByFiftyMoves();
+
   // 1. Result
   lines.push(
     stalemate === "threw"
@@ -102,9 +107,9 @@ export const buildGameStory = (
           ? `A draw by stalemate, with ${acc}% accuracy.`
           : end?.isInsufficientMaterial()
             ? `A draw, with ${acc}% accuracy: neither side had enough pieces left to checkmate.`
-            : game.isThreefoldRepetition()
+            : repeated
               ? `A draw by repetition, with ${acc}% accuracy.`
-              : game.isDrawByFiftyMoves()
+              : fiftyMoves
                 ? `A draw by the 50-move rule, with ${acc}% accuracy.`
                 : result === "win"
                   ? winText
@@ -243,8 +248,6 @@ export const neutralOutcome = (game: Chess): string => {
   if (end?.isStalemate()) return "It ended in stalemate.";
   if (end?.isInsufficientMaterial())
     return "A draw: neither side had enough pieces left to checkmate.";
-  if (game.isThreefoldRepetition()) return "A draw by repetition.";
-  if (game.isDrawByFiftyMoves()) return "A draw by the 50-move rule.";
   if (res === "1-0" || res === "0-1") {
     const [winner, loser] = res === "1-0" ? [white, black] : [black, white];
     if (/resign/.test(term)) return `${winner} won: ${loser} resigned.`;
@@ -252,6 +255,8 @@ export const neutralOutcome = (game: Chess): string => {
       return `${winner} won on time.`;
     return `${winner} won.`;
   }
+  if (game.isThreefoldRepetition()) return "A draw by repetition.";
+  if (game.isDrawByFiftyMoves()) return "A draw by the 50-move rule.";
   return res === "1/2-1/2" ? "A draw." : "";
 };
 

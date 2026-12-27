@@ -120,11 +120,11 @@ export default function BatchReview({
       doneAt,
     });
 
+    const name =
+      engineName !== EngineName.Stockfish11 && !isWasmSupported()
+        ? EngineName.Stockfish11
+        : engineName;
     try {
-      const name =
-        engineName !== EngineName.Stockfish11 && !isWasmSupported()
-          ? EngineName.Stockfish11
-          : engineName;
       const engine = await pickEngine(name);
       if (stopped()) {
         engine.shutdown(); // stopped while the engine was starting
@@ -155,6 +155,15 @@ export default function BatchReview({
         doneAt: [...doneAt],
       });
       try {
+        // The last game crashed the engine: start a new one.
+        if (!engineRef.current?.getIsReady()) {
+          const engine = await pickEngine(name);
+          if (stopped()) {
+            engine.shutdown();
+            break;
+          }
+          engineRef.current = engine;
+        }
         const game = getGameFromPgn(g.pgn);
         const gameEval = await engineRef.current.evaluateGame({
           ...getEvaluateGameParams(game),

@@ -2,7 +2,6 @@
 // forks. Everything the coach says is built from these and the engine's lines.
 import { Chess, Color, Move, PieceSymbol, Square } from "chess.js";
 import { uciMoveParams } from "@/lib/chess";
-import { danger } from "@/lib/humanMoves";
 
 export const PIECE_NAME: Record<PieceSymbol, string> = {
   p: "pawn",
@@ -28,6 +27,55 @@ export const playUci = (fen: string, uci?: string): Move | undefined => {
   } catch {
     return undefined;
   }
+};
+
+const flip = (c: Color): Color => (c === "w" ? "b" : "w");
+
+// What `taker` wins by capturing on `square` now, when the other side takes
+// back whenever that pays. Only captures that are really allowed count, so a
+// pinned piece neither attacks nor protects.
+const gain = (board: Chess, square: Square, taker: Color): number => {
+  const target = board.get(square);
+  if (!target) return 0;
+  const attackers = board
+    .attackers(square, taker)
+    .map((from) => ({ from, piece: board.get(from)! }))
+    .sort((a, b) => VALUE[a.piece.type] - VALUE[b.piece.type]);
+
+  for (const { from, piece } of attackers) {
+    const promotes = piece.type === "p" && "18".includes(square[1]);
+    board.remove(from);
+    board.remove(square);
+    board.put(promotes ? { type: "q", color: taker } : piece, square);
+    const king =
+      piece.type === "k"
+        ? square
+        : board.findPiece({ type: "k", color: taker })[0];
+    const allowed = !king || !board.isAttacked(king, flip(taker));
+    const wins = allowed
+      ? VALUE[target.type] +
+        (promotes ? VALUE.q - VALUE.p : 0) -
+        gain(board, square, flip(taker))
+      : 0;
+    board.remove(square);
+    board.put(target, square);
+    board.put(piece, from);
+    if (allowed) return Math.max(0, wins);
+  }
+  return 0;
+};
+
+// What the owner of the piece on `square` loses if it's taken there now, in
+// pawns: 0 when it's safe, or when taking it only trades like for like.
+export const atRisk = (board: Chess, square: Square): number => {
+  const piece = board.get(square);
+  if (!piece || piece.type === "k") return 0;
+  if (!board.isAttacked(square, flip(piece.color))) return 0;
+  return gain(
+    new Chess(board.fen(), { skipValidation: true }),
+    square,
+    flip(piece.color)
+  );
 };
 
 // Pieces worth more than the attacker (or the king) that the piece on `square`
@@ -64,6 +112,14 @@ export const forkTargets = (
   }
 };
 
+// A fork that works: the piece that attacks them all can't just be taken.
+export const safeFork = (move: Move): PieceSymbol[] => {
+  const targets = forkTargets(move.after, move.to);
+  return targets.length > 1 && atRisk(new Chess(move.after), move.to) === 0
+    ? targets
+    : [];
+};
+
 // Material for `color` minus the other side's, in pawns (kings left out).
 export const materialOf = (fen: string, color: "w" | "b") => {
   let sum = 0;
@@ -86,8 +142,8 @@ export const newlyAttacked = (move: Move, owner: Color, worth = 3) => {
       (p) =>
         VALUE[p.type] >= worth &&
         p.type !== "k" &&
-        danger(after, p.square, owner) > 0 &&
-        danger(before, p.square, owner) === 0
+        atRisk(after, p.square) > 0 &&
+        atRisk(before, p.square) === 0
     )
     .sort((a, b) => VALUE[b.type] - VALUE[a.type])[0];
 };
@@ -104,8 +160,8 @@ export const newlySafe = (move: Move, worth = 3) => {
       (p) =>
         VALUE[p.type] >= worth &&
         p.square !== move.from &&
-        danger(before, p.square, move.color) > 0 &&
-        danger(after, p.square, move.color) === 0
+        atRisk(before, p.square) > 0 &&
+        atRisk(after, p.square) === 0
     );
 };
 

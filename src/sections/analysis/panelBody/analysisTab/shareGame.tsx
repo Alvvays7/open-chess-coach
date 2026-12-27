@@ -21,9 +21,12 @@ import { useEffect, useMemo, useState } from "react";
 import { gameAtom, gameEvalAtom, reviewDialogAtom } from "../../states";
 import { useStudentInfo } from "../../hooks/useStudentSide";
 import { buildShareLink } from "@/lib/shareLink";
+import { moveNumber } from "@/lib/boardFacts";
+import { formatMoveLabel } from "@/lib/gameReport";
+import { Move } from "chess.js";
 
-const label = (ply: number, san: string) =>
-  `${Math.ceil(ply / 2)}${ply % 2 ? "." : "..."} ${san}`;
+const label = (move: Move) =>
+  formatMoveLabel({ ...move, moveNumber: moveNumber(move) });
 
 const useShareData = (): ShareCardData | undefined => {
   const game = useAtomValue(gameAtom);
@@ -44,7 +47,6 @@ const useShareData = (): ShareCardData | undefined => {
     const site = `${window.location.host}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`;
     const all = moves.map((m, i) => ({
       m,
-      ply: i + 1,
       cls: gameEval.positions[i + 1]?.moveClassification,
     }));
     const last = moves[moves.length - 1];
@@ -52,7 +54,7 @@ const useShareData = (): ShareCardData | undefined => {
       fen: last.after,
       from: last.from,
       to: last.to,
-      caption: `Final position after ${label(moves.length, last.san)}`,
+      caption: `Final position after ${label(last)}`,
     };
 
     if (watching) {
@@ -76,7 +78,7 @@ const useShareData = (): ShareCardData | undefined => {
               from: pick.m.from,
               to: pick.m.to,
               icon: pick.cls as string,
-              caption: `${pick.cls === MoveClassification.Splendid ? "Brilliant" : "Great"} move by ${by(pick.m.color)}: ${label(pick.ply, pick.m.san)}`,
+              caption: `${pick.cls === MoveClassification.Splendid ? "Brilliant" : "Great"} move by ${by(pick.m.color)}: ${label(pick.m)}`,
             }
           : finalHighlight,
         site,
@@ -112,7 +114,7 @@ const useShareData = (): ShareCardData | undefined => {
           from: pick.m.from,
           to: pick.m.to,
           icon: pick.cls as string,
-          caption: `${brilliant ? "Brilliant move" : "Great move"}: ${label(pick.ply, pick.m.san)}`,
+          caption: `${brilliant ? "Brilliant move" : "Great move"}: ${label(pick.m)}`,
         }
       : finalHighlight;
 

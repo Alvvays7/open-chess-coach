@@ -34,6 +34,19 @@ describe("game summary, from your side", () => {
     expect(story("repetition", "w")).toMatch(/A draw by repetition/);
   });
 
+  // The same position came up three times, but nobody claimed the draw.
+  it("believes a recorded win over a repetition", () => {
+    const { game, gameEval } = load("repetition");
+    game.setHeader("Result", "1-0");
+    game.setHeader("Termination", "Hal won on time");
+    const lines = (side: "w" | "b") =>
+      buildGameStory(game, gameEval, side).lines.join(" ");
+    expect(lines("w")).toMatch(/You won on time/);
+    expect(lines("b")).toMatch(/You lost on time/);
+    expect(lines("w") + lines("b")).not.toMatch(/draw by repetition/);
+    expect(neutralOutcome(game)).toMatch(/ won on time\.$/);
+  });
+
   it("explains a stalemate that threw away the win", () => {
     expect(story("stalemate", "w")).toMatch(
       /stalemate.*You were winning, but your last move left/i

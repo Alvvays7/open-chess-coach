@@ -12,12 +12,14 @@ export const getEngineWorker = (enginePath: string): EngineWorker => {
     finalMessage: string;
     onNewMessage?: (messages: string[]) => void;
     resolve: (messages: string[]) => void;
+    reject: (error: Error) => void;
     messages: string[];
     isSearch: boolean;
     abandoned: boolean;
   }
   let current: Exchange | null = null;
   const pending: Exchange[] = [];
+  let crash: Error | null = null;
 
   const startNext = () => {
     if (current) return;
@@ -31,12 +33,14 @@ export const getEngineWorker = (enginePath: string): EngineWorker => {
     isReady: false,
     uci: (command: string) => worker.postMessage(command),
     send: (commands, finalMessage, onNewMessage) =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
+        if (crash) return reject(crash);
         pending.push({
           commands,
           finalMessage,
           onNewMessage,
           resolve,
+          reject,
           messages: [],
           isSearch: commands.some((c) => c.startsWith("go")),
           abandoned: false,
@@ -69,10 +73,13 @@ export const getEngineWorker = (enginePath: string): EngineWorker => {
       startNext();
     }
   };
-  // A crashed worker sends nothing more: drop what it was doing.
+  // A crashed worker sends nothing more: tell everyone who is waiting.
   worker.addEventListener("error", () => {
+    crash = new Error("The engine crashed");
+    const waiting = current ? [current, ...pending] : [...pending];
     current = null;
     pending.length = 0;
+    for (const ex of waiting) if (!ex.abandoned) ex.reject(crash);
   });
 
   return engineWorker;

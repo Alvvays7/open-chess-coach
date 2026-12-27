@@ -2,7 +2,7 @@
 // stops the game to let you think again. Everything here is plain logic; the
 // game itself runs in sections/playCoach.
 import { Chess } from "chess.js";
-import { PIECE_NAME, playUci } from "@/lib/boardFacts";
+import { atRisk, PIECE_NAME, playUci, safeFork } from "@/lib/boardFacts";
 import { CommentaryInput, getMistakeTags } from "@/lib/commentary";
 import { MoveClassification } from "@/types/enums";
 
@@ -77,6 +77,8 @@ export const stopWarning = (
   const tags = getMistakeTags(move);
   const mateIn = Math.abs(move.lineAfter?.mate ?? Infinity);
   const threat = move.lineAfter?.pv[0];
+  const played = playUci(move.fenBefore, move.uci);
+  const reply = played && playUci(played.after, threat);
 
   if (tags.includes("allowed-mate") && mateIn <= 3)
     return {
@@ -86,11 +88,12 @@ export const stopWarning = (
           : "Careful, look at your king. I'm close to checkmate.",
       threat,
     };
-  if (tags.includes("hung-piece")) {
-    const played = playUci(move.fenBefore, move.uci);
-    const reply = played && playUci(played.after, threat);
-    if (!reply?.captured)
-      return { text: "Wait a second. What can I take now?" };
+  // Only when I'd really win it: not when it's a trade on the way to more.
+  if (
+    tags.includes("hung-piece") &&
+    reply?.captured &&
+    atRisk(new Chess(reply.before), reply.to) > 0
+  ) {
     const taken = PIECE_NAME[reply.captured];
     return {
       text:
@@ -100,7 +103,7 @@ export const stopWarning = (
       threat,
     };
   }
-  if (tags.includes("allowed-fork"))
+  if (tags.includes("allowed-fork") && reply && safeFork(reply).length > 1)
     return {
       text: "Hold on. I can attack two of your pieces at once.",
       threat,

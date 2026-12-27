@@ -4,6 +4,8 @@
 interface HabitState {
   goal: number;
   days: Record<string, number>; // "YYYY-MM-DD" (local) -> puzzles finished
+  // The goal on each of those days, so a new goal leaves the past alone.
+  goals: Record<string, number>;
 }
 
 const KEY = "practice-habit";
@@ -16,7 +18,7 @@ const dayKey = (d: Date) =>
   ).padStart(2, "0")}`;
 
 const load = (): HabitState => {
-  const fallback = { goal: 5, days: {} };
+  const fallback = { goal: 5, days: {}, goals: {} };
   if (typeof window === "undefined") return fallback;
   try {
     return { ...fallback, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
@@ -26,11 +28,26 @@ const load = (): HabitState => {
 };
 
 const save = (s: HabitState) => {
-  localStorage.setItem(KEY, JSON.stringify(s));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    // Storage is full: the puzzle is still solved, the day just isn't kept.
+  }
   window.dispatchEvent(new Event(HABIT_EVENT));
 };
 
-export const setDailyGoal = (goal: number) => save({ ...load(), goal });
+// Days kept by older versions have no goal of their own: they get the one
+// that counted until now.
+const goalOn = (s: HabitState, day: string) => s.goals[day] ?? s.goal;
+
+export const setDailyGoal = (goal: number) => {
+  const s = load();
+  const today = dayKey(new Date());
+  const goals: HabitState["goals"] = {};
+  for (const day of Object.keys(s.days))
+    if (day !== today) goals[day] = goalOn(s, day);
+  save({ ...s, goal, goals });
+};
 
 // Call when a practice puzzle is solved (showing the answer doesn't count).
 export const countPracticeDone = () => {
@@ -48,7 +65,10 @@ export interface HabitStatus {
 
 export const getHabit = (): HabitStatus => {
   const s = load();
-  const met = (d: Date) => (s.days[dayKey(d)] ?? 0) >= s.goal;
+  const met = (d: Date) => {
+    const day = dayKey(d);
+    return (s.days[day] ?? 0) >= goalOn(s, day);
+  };
   const now = new Date();
   const today = s.days[dayKey(now)] ?? 0;
 

@@ -6,13 +6,14 @@ import {
   evaluationProgressAtom,
   gameAtom,
   gameEvalAtom,
+  reviewFailedAtom,
   savedEvalsAtom,
 } from "../states";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { getEvaluateGameParams } from "@/lib/chess";
 import { useGameDatabase } from "@/hooks/useGameDatabase";
 import { useEngine } from "@/hooks/useEngine";
-import { SavedEvals } from "@/types/eval";
+import { GameEval, SavedEvals } from "@/types/eval";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { getGameId } from "@/lib/coachHistory";
 import { loadEval, saveEval } from "@/lib/evalCache";
@@ -32,6 +33,7 @@ export const useAnalyze = () => {
   const [evaluationProgress, setEvaluationProgress] = useAtom(
     evaluationProgressAtom
   );
+  const [reviewFailed, setReviewFailed] = useAtom(reviewFailedAtom);
   const engineDepth = useAtomValue(engineDepthAtom);
   const engineMultiPv = useAtomValue(engineMultiPvAtom);
   const { setGameEval, gameFromUrl } = useGameDatabase();
@@ -48,6 +50,7 @@ export const useAnalyze = () => {
   const checkingRef = useRef(false);
   const hasEval = !!gameEval;
   useEffect(() => {
+    setReviewFailed(false);
     if (runningIdRef.current && runningIdRef.current !== gameId) {
       runningIdRef.current = null;
       setEvaluationProgress(0);
@@ -97,17 +100,30 @@ export const useAnalyze = () => {
 
     const id = getGameId(game);
     runningIdRef.current = id;
-    const newGameEval = await engine.evaluateGame({
-      ...params,
-      depth: engineDepth,
-      multiPv: engineMultiPv,
-      setEvaluationProgress,
-      playersRatings: {
-        white: white?.rating,
-        black: black?.rating,
-      },
-      workersNb: engineWorkersNb,
-    });
+    setReviewFailed(false);
+    let newGameEval: GameEval;
+    try {
+      newGameEval = await engine.evaluateGame({
+        ...params,
+        depth: engineDepth,
+        multiPv: engineMultiPv,
+        setEvaluationProgress,
+        playersRatings: {
+          white: white?.rating,
+          black: black?.rating,
+        },
+        workersNb: engineWorkersNb,
+      });
+    } catch (e) {
+      console.error("The review stopped", e);
+      if (runningIdRef.current !== id) return;
+      // Get a fresh engine ready, for when the student presses Analyze.
+      runningIdRef.current = null;
+      setReviewFailed(true);
+      setEvaluationProgress(0);
+      setEngineRun((n) => n + 1);
+      return;
+    }
 
     // Another game was opened meanwhile: keep this analysis for later, but
     // don't show it on the wrong game.
@@ -141,6 +157,7 @@ export const useAnalyze = () => {
     engineMultiPv,
     evaluationProgress,
     setEvaluationProgress,
+    setReviewFailed,
     setEval,
     gameFromUrl,
     setGameEval,
@@ -153,17 +170,26 @@ export const useAnalyze = () => {
     setEvaluationProgress(0);
   }, [engine, setEvaluationProgress]);
 
-  // Automatically analyze when a new game is loaded and ready to analyze
+  // Automatically analyze when a new game is loaded and ready to analyze. Not
+  // after a crash, or a game that crashes the engine would do it forever.
   useEffect(() => {
     if (
       !gameEval &&
+      !reviewFailed &&
       readyToAnalyse &&
       checkedId === gameId &&
       !checkingRef.current
     ) {
       handleAnalyze();
     }
-  }, [gameEval, readyToAnalyse, handleAnalyze, checkedId, gameId]);
+  }, [
+    gameEval,
+    reviewFailed,
+    readyToAnalyse,
+    handleAnalyze,
+    checkedId,
+    gameId,
+  ]);
 
   return { analyze: handleAnalyze, ready: !!readyToAnalyse };
 };

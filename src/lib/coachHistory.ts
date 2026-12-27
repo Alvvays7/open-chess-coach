@@ -1,5 +1,5 @@
 // On-device history of reviewed games, used by the Coach page. Stored in localStorage only.
-import { Chess } from "chess.js";
+import { Chess, DEFAULT_POSITION } from "chess.js";
 import { askToKeepData } from "@/lib/browserLimits";
 import { GameEval, LineEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
@@ -234,8 +234,11 @@ const hash = (s: string) => {
 
 export const getGameId = (game: Chess): string => {
   const h = game.getHeaders();
+  // A game from a set-up position: the same moves can come from another one.
+  // Other games keep the id they always had.
+  const start = h.FEN && h.FEN !== DEFAULT_POSITION ? `|${h.FEN}` : "";
   return hash(
-    `${h.White}|${h.Black}|${h.Date}|${h.UTCTime ?? ""}|${game.history().join(" ")}`
+    `${h.White}|${h.Black}|${h.Date}|${h.UTCTime ?? ""}|${game.history().join(" ")}${start}`
   );
 };
 

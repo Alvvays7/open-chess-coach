@@ -6,13 +6,16 @@ import { MoveClassification } from "@/types/enums";
 import { getLineWinPercentage } from "@/lib/engine/helpers/winPercentage";
 import { getLineEvalLabel, uciMoveParams } from "@/lib/chess";
 import {
+  atRisk,
   cap,
   castles,
   forkTargets,
   materialOf,
+  moveNumber,
   newlyAttacked,
   PIECE_NAME,
   playUci,
+  safeFork,
   toDo,
   VALUE,
 } from "@/lib/boardFacts";
@@ -63,6 +66,7 @@ export interface CommentaryInput {
   // The coach is the opponent in this game, so he says "I" and "my", and
   // leaves out the grade and the engine's line (Play the coach).
   coachPlays?: boolean;
+  previous?: Move; // the move before this one, when there are no notes
   notes?: GameNotes; // what happened and was said earlier in this game
 }
 
@@ -135,8 +139,8 @@ const playLine = (
   return { moves: moves.slice(0, quietAt), gain: quiet - start };
 };
 
-// Could the reply's capture already have been made before the move? Then the
-// move didn't hang the piece: it just didn't save it.
+// Was the piece already there to be won before the move? Then the move didn't
+// hang it: it just didn't save it.
 const wasAlreadyHanging = (fenBefore: string, reply: Move): boolean => {
   const parts = fenBefore.split(" ");
   parts[1] = parts[1] === "w" ? "b" : "w"; // the other side to move
@@ -148,24 +152,56 @@ const wasAlreadyHanging = (fenBefore: string, reply: Move): boolean => {
       to: reply.to,
       promotion: reply.promotion,
     });
-    return mv.captured === reply.captured;
+    return (
+      mv.captured === reply.captured &&
+      atRisk(new Chess(fenBefore), reply.to) > 0
+    );
   } catch {
     return false;
   }
 };
 
-const materialName = (n: number) =>
-  n >= 9
-    ? "the queen"
-    : n >= 7
-      ? "a lot of material"
-      : n >= 5
-        ? "a rook"
-        : n >= 3
-          ? "a piece"
-          : n === 2
-            ? "two pawns"
-            : "a pawn";
+// What a line wins, by the pieces themselves: "m" is a bishop or a knight, and
+// what was given for it comes after the dash.
+const WON: Record<string, string> = {
+  "p-": "a pawn",
+  "pp-": "two pawns",
+  "ppp-": "three pawns",
+  "m-": "a piece",
+  "mp-": "a piece and a pawn",
+  "m-p": "a piece for a pawn",
+  "m-pp": "a piece for two pawns",
+  "mm-": "two pieces",
+  "mm-r": "two pieces for a rook",
+  "r-": "a rook",
+  "pr-": "a rook and a pawn",
+  "r-m": "a rook for a smaller piece",
+  "q-": "the queen",
+  "q-m": "the queen for a piece",
+  "q-r": "the queen for a rook",
+};
+
+const materialName = (moves: Move[], winner: "w" | "b"): string => {
+  const kind = (p: string) => (p === "n" || p === "b" ? "m" : p);
+  const won: string[] = [];
+  const given: string[] = [];
+  let n = 0;
+  for (const mv of moves) {
+    const sign = mv.color === winner ? 1 : -1;
+    if (mv.promotion) n += sign * (VALUE[mv.promotion] - VALUE.p);
+    if (!mv.captured) continue;
+    n += sign * VALUE[mv.captured];
+    // like for like is a trade: it cancels out
+    const [mine, theirs] = sign > 0 ? [won, given] : [given, won];
+    const same = theirs.indexOf(kind(mv.captured));
+    if (same >= 0) theirs.splice(same, 1);
+    else mine.push(kind(mv.captured));
+  }
+  const name = moves.some((mv) => mv.promotion)
+    ? undefined
+    : WON[`${won.sort().join("")}-${given.sort().join("")}`];
+  return name ?? (n >= 5 ? "a lot of material" : "some material");
+};
 
 // A plain reason a better move existed, from playing the engine's lines out.
 const reasonFromLines = (
@@ -188,7 +224,7 @@ const reasonFromLines = (
   if (!better || !bestLine || !playedLine) return undefined;
   if (bestLine.gain - playedLine.gain < 1) return undefined;
   if (bestLine.gain >= 1 && playedLine.gain <= 0) {
-    const won = materialName(bestLine.gain);
+    const won = materialName(bestLine.moves, color);
     return you
       ? say([
           `You could have won ${won} here. The first step: ${toDo(better)}.`,
@@ -201,14 +237,22 @@ const reasonFromLines = (
         ]);
   }
   if (playedLine.gain <= -1) {
-    const loss = materialName(-playedLine.gain);
+    const loss = materialName(playedLine.moves, color === "w" ? "b" : "w");
     if (m.coachPlays)
       return `That loses ${loss} in a few moves. It was safer to ${toDo(better)}.`;
     // One capture and nothing back: he can point at what falls.
     const captures = playedLine.moves.filter((mv) => mv.captured);
     const falls = captures.length === 1 ? captures[0] : undefined;
     const there = falls && new Chess(played.after).get(falls.to);
-    if (falls && there && there.color === color) {
+    if (
+      falls &&
+      there &&
+      there.type === falls.captured &&
+      there.color === color &&
+      !playedLine.moves
+        .slice(1, playedLine.moves.indexOf(falls))
+        .some((mv) => mv.from === falls.to || mv.to === falls.to)
+    ) {
       const what = `${P} ${PIECE_NAME[there.type]} on ${falls.to}`;
       const lost =
         playedLine.moves[1] === falls
@@ -539,7 +583,8 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
   // Nothing to use once the game is over (no reply line).
   const yourChance = !you && bigError && !!m.lineAfter?.pv.length;
   const better = bestMove && best.pv[0] !== m.uci ? bestMove : undefined;
-  const bestGain = playLine(m.fenBefore, best?.pv, color)?.gain ?? 0;
+  const bestLine = playLine(m.fenBefore, best?.pv, color);
+  const bestGain = bestLine?.gain ?? 0;
   const already =
     !!reply?.captured &&
     reply.to !== played.to &&
@@ -553,6 +598,7 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
     !!reply?.captured &&
     VALUE[reply.captured] >= 3 &&
     // a trade isn't a hanging piece: it has to cost something in the end
+    atRisk(after, reply.to) > 0 &&
     !(played.captured && VALUE[played.captured] >= VALUE[reply.captured]) &&
     !(line && line.moves.length > 1 && line.gain > -2);
 
@@ -619,10 +665,11 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
       already &&
       !coachPlays &&
       better &&
+      bestLine &&
       bestGain < 0 &&
       -bestGain < VALUE[reply.captured]
     )
-      extra = `Nothing saves everything here. ${you ? `If you ${toDo(better)}, you still lose` : "Even the best move loses"} ${materialName(-bestGain)}, but that's less than this.${
+      extra = `Nothing saves everything here. ${you ? `If you ${toDo(better)}, you still lose` : "Even the best move loses"} ${materialName(bestLine.moves, color === "w" ? "b" : "w")}, but that's less than this.${
         m.earlierError
           ? ` The real trouble started a move earlier, with ${m.earlierError}.`
           : ""
@@ -640,7 +687,7 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
       );
     notes.loose = { ply, square: reply.to };
   } else if (reply) {
-    const fork = forkTargets(reply.after, reply.to);
+    const fork = safeFork(reply);
     if (fork.length >= 2) {
       const both = list(fork.map((p) => PIECE_NAME[p]));
       why = coachPlays
@@ -652,7 +699,15 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
   }
 
   if (!why && better) {
-    const fork = forkTargets(better.after, better.to);
+    const fork = safeFork(better);
+    // Taking back what was just lost doesn't win anything.
+    const last = notes.moves.at(-2) ?? m.previous;
+    const takesBack =
+      !!better.captured &&
+      !!last?.captured &&
+      last.to === better.to &&
+      (bestGain <= VALUE[last.captured] ||
+        VALUE[better.captured] <= VALUE[last.captured]);
     // "The pawn" is no help when both were pawns.
     const other =
       better.piece === played.piece
@@ -666,6 +721,8 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
             `Taking there is right. I'd just use the ${other}.`,
           ])
         : `It was better for ${S} to take with the ${other}.`;
+    else if (takesBack)
+      why = `It was better ${you ? "" : `for ${S} `}to take back with the ${PIECE_NAME[better.piece]}.`;
     // Only "won" if the line really ends up ahead: Nxd4 exd4 is just a trade.
     else if (
       better.captured &&
@@ -917,7 +974,7 @@ export const reviewGame = (g: {
       drawRule: i === g.moves.length - 1 ? g.drawRule : undefined,
       level: g.level,
       earlierError: slipped
-        ? `${Math.floor((i - 2) / 2) + 1}${i % 2 ? "..." : "."} ${g.moves[i - 2].san}`
+        ? `${moveNumber(g.moves[i - 2])}${move.color === "b" ? "..." : "."} ${g.moves[i - 2].san}`
         : undefined,
       notes,
     });

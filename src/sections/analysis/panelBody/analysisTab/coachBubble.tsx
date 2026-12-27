@@ -45,6 +45,7 @@ import {
   engineDepthAtom,
   engineNameAtom,
   evaluationProgressAtom,
+  reviewFailedAtom,
   gameAtom,
   gameEvalAtom,
   showBestMoveArrowAtom,
@@ -54,7 +55,7 @@ import { useKeyMoments } from "../../hooks/useKeyMoments";
 import { useStudentInfo } from "../../hooks/useStudentSide";
 import MyGameToggle from "./myGameToggle";
 import { useCoachLevel } from "../../hooks/useCoachLevel";
-import { buildLine, describeMove, summarizeLine } from "./coachLine";
+import { buildLine, countFrom, describeMove, summarizeLine } from "./coachLine";
 import {
   coachModeAtom,
   toUci,
@@ -77,6 +78,7 @@ export default function CoachBubble() {
       reviewSettings.depth !== engineDepth);
   const position = useAtomValue(currentPositionAtom);
   const progress = useAtomValue(evaluationProgressAtom);
+  const reviewFailed = useAtomValue(reviewFailedAtom);
   const setShowArrow = useSetAtom(showBestMoveArrowAtom);
   const setCoachArrows = useSetAtom(coachArrowsAtom);
   const [mode, setMode] = useAtom(coachModeAtom);
@@ -157,7 +159,9 @@ export default function CoachBubble() {
   const comments = useMemo(() => {
     if (!gameEval || !gameMoves.length) return [];
     const fens = [gameMoves[0].before, ...gameMoves.map((m) => m.after)];
-    const rule = isDrawByRuleAt(fens, fens.length - 1);
+    // With a winner recorded, nobody claimed that draw.
+    const won = ["1-0", "0-1"].includes(game.getHeaders().Result ?? "");
+    const rule = won ? null : isDrawByRuleAt(fens, fens.length - 1);
     return reviewGame({
       moves: gameMoves,
       positions: gameEval.positions,
@@ -165,7 +169,7 @@ export default function CoachBubble() {
       level,
       drawRule: rule === "repetition" || rule === "fifty" ? rule : undefined,
     });
-  }, [gameEval, gameMoves, student, level]);
+  }, [game, gameEval, gameMoves, student, level]);
 
   const commentary = useMemo(() => {
     if (!lastMove || !position.lastEval || !position.eval) return undefined;
@@ -347,7 +351,9 @@ export default function CoachBubble() {
     text =
       progress > 0
         ? `I'm going through your game… ${Math.round(progress)}%`
-        : "Hi! I'm your coach. Press Analyze and I'll go through this game with you, move by move.";
+        : reviewFailed
+          ? "Sorry, something went wrong and I couldn't finish. Press Analyze to try again."
+          : "Hi! I'm your coach. Press Analyze and I'll go through this game with you, move by move.";
   } else if (mode.kind === "retry") {
     const who =
       mode.color === student ? "you" : mode.color === "w" ? "White" : "Black";
@@ -415,10 +421,12 @@ export default function CoachBubble() {
       actions.push(btn("Back to game", back, "mdi:keyboard-return"));
     } else {
       const step = line.step;
-      const startFen =
-        mode.startPly === 0
-          ? gameMoves[0]?.before
-          : gameMoves[mode.startPly - 1]?.after;
+      const startFen = countFrom(
+        gameMoves,
+        mode.startPly,
+        lineMoves,
+        mode.purpose
+      );
       mood = line.atEnd && mode.erred ? "thinking" : "happy";
       title = mode.title;
       text =
