@@ -44,7 +44,7 @@ No account, no paywall. Stockfish runs in your browser, and your games stay on y
   </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/coach.png" alt="The coach page: what keeps costing you points, and where you lose your advantage" width="820"></p>
+<p align="center"><img src="docs/screenshots/coach.png" alt="The coach page: the one thing to work on now with a button to practice it, what keeps costing you points, and where you lose your advantage" width="820"></p>
 
 ## How accurate is it?
 
