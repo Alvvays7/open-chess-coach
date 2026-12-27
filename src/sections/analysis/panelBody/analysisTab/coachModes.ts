@@ -6,6 +6,7 @@ import { moveLineUciToSan } from "@/lib/chess";
 import { CLASSIFICATION_COLORS } from "@/constants";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
+import { isTalking } from "@/lib/voice";
 import { Chess, Move } from "chess.js";
 import { atom, useSetAtom } from "jotai";
 import { useEffect, useMemo } from "react";
@@ -170,10 +171,14 @@ export function useLinePlayer({
       setMode({ ...mode, playing: false });
       return undefined;
     }
-    const t = setTimeout(
-      () => goStep(line.step + 1, true),
-      line.step === 0 ? 900 : 1500
-    );
+    // With his voice on, each move waits until he has said his words.
+    let waited = 0;
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      if (isTalking() && waited++ < 60) t = setTimeout(next, 250);
+      else goStep(line.step + 1, true);
+    };
+    t = setTimeout(next, line.step === 0 ? 900 : 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, line?.step, line?.exploring]);

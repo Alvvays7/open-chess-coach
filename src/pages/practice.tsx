@@ -123,6 +123,7 @@ function PuzzleBoard({ practice, boardBoxRef }: PuzzleBoardProps) {
   const coach = (
     <CoachSays
       talk={practice.talk}
+      quiet={practice.checking}
       caption={`${openingsOnly ? "Opening " : ""}${index + 1} of ${queue.length}`}
     />
   );

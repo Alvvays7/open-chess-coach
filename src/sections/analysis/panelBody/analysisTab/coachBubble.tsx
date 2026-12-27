@@ -4,7 +4,8 @@
 import { asset } from "@/lib/asset";
 import CoachAvatar from "@/components/coachAvatar";
 import SpeechBubble from "@/components/speechBubble";
-import CoachText from "@/components/coachText";
+import CoachText, { plainText } from "@/components/coachText";
+import CoachVoice from "@/components/coachVoice";
 import { useChessActions } from "@/hooks/useChessActions";
 import {
   CoachMeme,
@@ -317,8 +318,9 @@ export default function CoachBubble() {
   // ---- render -----------------------------------------------------------------
   let mood: CoachMood = "happy";
   let meme: CoachMeme | undefined;
-  let title: ReactNode = null;
-  let text: ReactNode = null;
+  let title: string | undefined;
+  let text: string | undefined;
+  let waiting = false; // these words will be gone in a moment
   const actions: ReactNode[] = [];
   const btn = (
     label: string,
@@ -341,6 +343,7 @@ export default function CoachBubble() {
 
   if (!gameEval) {
     mood = progress > 0 ? "thinking" : "happy";
+    waiting = progress > 0;
     text =
       progress > 0
         ? `I'm going through your game… ${Math.round(progress)}%`
@@ -370,6 +373,7 @@ export default function CoachBubble() {
       );
     } else if (mode.result === "checking") {
       mood = "thinking";
+      waiting = true;
       title = "Let me check that move…";
       text = "The engine didn't list it, so I'm working out how good it is.";
     } else if (mode.punish) {
@@ -476,17 +480,14 @@ export default function CoachBubble() {
       );
   } else if (lastMove && !commentary) {
     mood = "thinking";
+    waiting = true;
     text = "Let me look at this position…";
   } else if (lastMove && commentary) {
     mood = commentary.mood;
     meme = commentary.meme;
-    title = cls ? (
-      <>
-        {lastMove.san} is {moveClassificationLabels[cls]}
-      </>
-    ) : (
-      lastMove.san
-    );
+    title = cls
+      ? `${lastMove.san} is ${moveClassificationLabels[cls]}`
+      : lastMove.san;
     text = commentary.text;
     if (idx === undefined) {
       // A mistake while exploring: show what was better, or take it back.
@@ -579,6 +580,9 @@ export default function CoachBubble() {
 
   const showAi = mode.kind === "normal" && !!lastMove && !!commentary;
 
+  const aiWords =
+    showAi && ai.current?.status === "done" ? ai.current.text : undefined;
+
   const buttons = actions.length > 0 && (
     <Stack direction="row" flexWrap="wrap" gap={0.75} mt={isPhone ? 1 : 1.25}>
       {actions}
@@ -665,12 +669,17 @@ export default function CoachBubble() {
         spacing={isPhone ? 1 : 1.25}
         alignItems="flex-start"
       >
-        <CoachAvatar
-          mood={mood}
-          meme={meme}
-          bounceKey={`${board.fen()}|${mood}`}
-          size={isPhone ? 46 : 72}
-        />
+        <Stack spacing={0.5} alignItems="center">
+          <CoachAvatar
+            mood={mood}
+            meme={meme}
+            bounceKey={`${board.fen()}|${mood}`}
+            size={isPhone ? 46 : 72}
+          />
+          <CoachVoice
+            lines={waiting ? [] : [title, text, aiWords && plainText(aiWords)]}
+          />
+        </Stack>
         <SpeechBubble aria-live="polite" p={isPhone ? 1.25 : 1.5}>
           <Box
             // A line keeps one bubble while it plays: re-animating every step

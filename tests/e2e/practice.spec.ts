@@ -1,5 +1,13 @@
 import { expect, Page, test } from "@playwright/test";
-import { coach, fastEngine, review, TRAP } from "./helpers";
+import {
+  coach,
+  fastEngine,
+  review,
+  speech,
+  spoken,
+  TRAP,
+  voiceButton,
+} from "./helpers";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -166,4 +174,21 @@ test("practice: the daily goal is one button away", async ({ page }) => {
     page.getByRole("menuitemradio", { name: "10 puzzles a day" })
   ).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("0 done today")).toBeVisible();
+});
+
+test("practice: he reads the puzzle, the hint and the answer out loud", async ({
+  page,
+}) => {
+  await speech(page);
+  await practice(page);
+  await voiceButton(page).click();
+  const said = async () => (await spoken(page)).join(" ");
+  expect(await said()).toContain("you took the pawn on e5");
+  await button(page, "Hint").click();
+  await button(page, "Another hint").click();
+  await expect.poll(said).toContain("Look at your knight on f3.");
+  await move(page, "f3", "d4");
+  await expect.poll(said).toContain("knight takes d4");
+  const lines = await spoken(page);
+  expect(new Set(lines).size).toBe(lines.length);
 });

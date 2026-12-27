@@ -46,6 +46,11 @@ export default function PlayCoach() {
     [shown, threat]
   );
 
+  // His voice stops when you move, and goes on through his own move.
+  const turn = coach.game
+    .history({ verbose: true })
+    .filter((move) => move.color === you).length;
+
   const board = (
     <Board
       id="CoachBoard"
@@ -77,7 +82,7 @@ export default function PlayCoach() {
   if (isPhone)
     return match ? (
       <Stack alignItems="stretch" gap={1.25} width={boardSize}>
-        <CoachSays talk={match.talk} />
+        <CoachSays talk={match.talk} turn={turn} />
         {board}
         {match.over && <Result coach={coach} />}
         {stopped ? (
@@ -97,7 +102,7 @@ export default function PlayCoach() {
       <PlayPanel height={boardSize}>
         {match ? (
           <>
-            <CoachSays talk={match.talk}>
+            <CoachSays talk={match.talk} turn={turn}>
               {stopped && <StopChoices coach={coach} />}
             </CoachSays>
             {match.over ? (

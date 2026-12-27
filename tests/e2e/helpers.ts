@@ -34,3 +34,52 @@ export const TRAP = `[White "Gus"]
 [Result "0-1"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1`;
+
+// A stand-in for the browser's speech: it writes down what it's asked to say
+// and, like an iPhone, waits for a tap.
+declare global {
+  interface Window {
+    spoken: string[];
+    talking: boolean;
+  }
+}
+
+export const speech = (page: Page, localService = true) =>
+  page.addInitScript((localService) => {
+    let tapped = false;
+    const onTap = () => (tapped = true);
+    window.addEventListener("click", onTap, true);
+    window.spoken = [];
+    window.talking = false;
+    // The voices show up late, as in Chrome.
+    let voices: object[] = [];
+    setTimeout(() => {
+      voices = [
+        { name: "Daniel", voiceURI: "Daniel", lang: "en-GB", localService },
+      ];
+    }, 100);
+    class Utterance {
+      onstart?: () => void;
+      constructor(public text: string) {}
+    }
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      value: Utterance,
+    });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => voices,
+        cancel: () => (window.talking = false),
+        speak: (u: Utterance) => {
+          if (!tapped || !u.text) return;
+          window.spoken.push(u.text);
+          window.talking = true;
+          u.onstart?.();
+        },
+      },
+    });
+  }, localService);
+
+export const voiceButton = (page: Page) =>
+  page.getByRole("button", { name: "Coach's voice" });
+export const spoken = (page: Page) => page.evaluate(() => window.spoken);
+export const talking = (page: Page) => page.evaluate(() => window.talking);

@@ -3,6 +3,7 @@ import { Box, Stack, Typography } from "@mui/material";
 import Image from "next/image";
 import { ReactNode } from "react";
 import CoachAvatar from "@/components/coachAvatar";
+import CoachVoice from "@/components/coachVoice";
 import SpeechBubble from "@/components/speechBubble";
 import { asset } from "@/lib/asset";
 import { CoachTalk } from "./states";
@@ -13,10 +14,18 @@ const WORD_MS = 30;
 interface Props {
   talk: CoachTalk;
   caption?: string; // a few small words under his face
+  turn?: number; // your moves so far: when you move, his voice stops
+  quiet?: boolean; // words that will be gone in a moment aren't read
   children?: ReactNode; // your answers, right under his words
 }
 
-export default function CoachSays({ talk, caption, children }: Props) {
+export default function CoachSays({
+  talk,
+  caption,
+  turn,
+  quiet,
+  children,
+}: Props) {
   return (
     // Room for two bubbles, so nothing below moves when he talks.
     <Stack
@@ -33,6 +42,7 @@ export default function CoachSays({ talk, caption, children }: Props) {
             {caption}
           </Typography>
         )}
+        <CoachVoice lines={quiet ? [] : [talk.text, talk.note]} turn={turn} />
       </Stack>
       <Stack spacing={1.25} flex={1} minWidth={0}>
         <Stack spacing={0.75} alignItems="flex-start" aria-live="polite">

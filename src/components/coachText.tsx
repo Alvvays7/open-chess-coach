@@ -23,6 +23,13 @@ export const tidyLine = (line: string): { text: string; heading: boolean } => {
   return { text, heading };
 };
 
+// The same words without any markup, for the coach's voice.
+export const plainText = (text: string): string =>
+  text
+    .split("\n")
+    .map((line) => tidyLine(line).text.replace(/\*\*/g, ""))
+    .join("\n");
+
 export default function CoachText({ text }: { text: string }) {
   return (
     <>
