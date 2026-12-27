@@ -95,7 +95,10 @@ const moverWin = (line: LineEval | undefined, color: "w" | "b") => {
     return 50;
   }
 };
-export const moverMate = (line: LineEval | undefined, color: "w" | "b") => {
+export const moverMate = (
+  line: Pick<LineEval, "mate"> | undefined,
+  color: "w" | "b"
+) => {
   if (!line?.mate) return undefined;
   return color === "w" ? line.mate : -line.mate;
 };

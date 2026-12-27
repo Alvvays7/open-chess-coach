@@ -87,11 +87,11 @@ test("the game ends with a summary, and your mistakes go to Practice", async ({
     .last()
     .click();
   await expect(coach(page)).toContainText(
-    "In your game against me you played 2. Qg4, a blunder."
+    "Against me you moved the queen to g4."
   );
-  await button(page, "Show answer").click();
-  await expect(coach(page)).toContainText("The move was");
-  await button(page, "Next puzzle").click();
+  await button(page, "Show me").click();
+  await expect(coach(page)).toContainText(/again soon|few minutes/);
+  await button(page, "Finish").click();
   await page.getByRole("link", { name: "Back to the game" }).click();
   await expect(page.getByText("You resigned")).toBeVisible();
 

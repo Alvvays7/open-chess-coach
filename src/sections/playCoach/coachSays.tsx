@@ -12,10 +12,11 @@ const WORD_MS = 30;
 
 interface Props {
   talk: CoachTalk;
+  caption?: string; // a few small words under his face
   children?: ReactNode; // your answers, right under his words
 }
 
-export default function CoachSays({ talk, children }: Props) {
+export default function CoachSays({ talk, caption, children }: Props) {
   return (
     // Room for two bubbles, so nothing below moves when he talks.
     <Stack
@@ -25,7 +26,14 @@ export default function CoachSays({ talk, children }: Props) {
       width="100%"
       minHeight={{ xs: 128, md: 140 }}
     >
-      <CoachAvatar mood={talk.mood} meme={talk.meme} size={76} />
+      <Stack spacing={0.75} alignItems="center">
+        <CoachAvatar mood={talk.mood} meme={talk.meme} size={76} />
+        {caption && (
+          <Typography variant="caption" color="text.secondary">
+            {caption}
+          </Typography>
+        )}
+      </Stack>
       <Stack spacing={1.25} flex={1} minWidth={0}>
         <Stack spacing={0.75} alignItems="flex-start" aria-live="polite">
           <Bubble key={talk.text} text={talk.text} icon={talk.icon} />
