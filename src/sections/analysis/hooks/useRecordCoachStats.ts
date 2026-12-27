@@ -6,9 +6,9 @@ import {
   mySideIn,
   upsertRecord,
 } from "@/lib/coachHistory";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect } from "react";
-import { gameAtom, gameEvalAtom } from "../states";
+import { gameAtom, gameEvalAtom, notCountedAtom } from "../states";
 
 // Keeps the Coach page up to date, but only with the student's own games:
 // a game counts if they marked it as theirs before, or if one of the players
@@ -16,6 +16,7 @@ import { gameAtom, gameEvalAtom } from "../states";
 export const useRecordCoachStats = () => {
   const gameEval = useAtomValue(gameEvalAtom);
   const game = useAtomValue(gameAtom);
+  const setNotCounted = useSetAtom(notCountedAtom);
 
   useEffect(() => {
     if (!gameEval || game.history().length < 2) return;
@@ -27,8 +28,10 @@ export const useRecordCoachStats = () => {
     if (!side) return;
     try {
       upsertRecord(buildRecord(game, gameEval, side));
+      setNotCounted("");
     } catch (e) {
       console.error("Could not save coach stats", e);
+      setNotCounted(id);
     }
     // Only when a new evaluation arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps

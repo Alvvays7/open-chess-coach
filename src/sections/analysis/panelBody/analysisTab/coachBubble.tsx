@@ -15,7 +15,7 @@ import {
   reviewGame,
 } from "@/lib/commentary";
 import { isDrawByRuleAt, uciMoveParams } from "@/lib/chess";
-import { moveClassificationLabels } from "@/constants";
+import { ENGINE_FAILED, moveClassificationLabels } from "@/constants";
 import { buildGameStory, buildWatchedStory } from "@/lib/gameStory";
 import { MoveClassification } from "@/types/enums";
 import { playSoundFromMove } from "@/lib/sounds";
@@ -45,6 +45,7 @@ import {
   engineDepthAtom,
   engineNameAtom,
   evaluationProgressAtom,
+  engineFailedAtom,
   reviewFailedAtom,
   gameAtom,
   gameEvalAtom,
@@ -79,6 +80,7 @@ export default function CoachBubble() {
   const position = useAtomValue(currentPositionAtom);
   const progress = useAtomValue(evaluationProgressAtom);
   const reviewFailed = useAtomValue(reviewFailedAtom);
+  const engineFailed = useAtomValue(engineFailedAtom);
   const setShowArrow = useSetAtom(showBestMoveArrowAtom);
   const setCoachArrows = useSetAtom(coachArrowsAtom);
   const [mode, setMode] = useAtom(coachModeAtom);
@@ -351,9 +353,11 @@ export default function CoachBubble() {
     text =
       progress > 0
         ? `I'm going through your game… ${Math.round(progress)}%`
-        : reviewFailed
-          ? "Sorry, something went wrong and I couldn't finish. Press Analyze to try again."
-          : "Hi! I'm your coach. Press Analyze and I'll go through this game with you, move by move.";
+        : engineFailed
+          ? `${ENGINE_FAILED} Then press Analyze to try again.`
+          : reviewFailed
+            ? "Sorry, something went wrong and I couldn't finish. Press Analyze to try again."
+            : "Hi! I'm your coach. Press Analyze and I'll go through this game with you, move by move.";
   } else if (mode.kind === "retry") {
     const who =
       mode.color === student ? "you" : mode.color === "w" ? "White" : "Black";

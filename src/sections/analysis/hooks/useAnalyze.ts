@@ -6,6 +6,7 @@ import {
   evaluationProgressAtom,
   gameAtom,
   gameEvalAtom,
+  engineFailedAtom,
   reviewFailedAtom,
   savedEvalsAtom,
 } from "../states";
@@ -26,7 +27,9 @@ export const useAnalyze = () => {
   const engineName = useAtomValue(engineNameAtom);
   // Bumped to drop a review that's still running when another game opens.
   const [engineRun, setEngineRun] = useState(0);
-  const engine = useEngine(engineName, engineRun);
+  const { engine, failed, retry } = useEngine(engineName, engineRun);
+  const setEngineFailed = useSetAtom(engineFailedAtom);
+  useEffect(() => setEngineFailed(failed), [failed, setEngineFailed]);
   const runningIdRef = useRef<string | null>(null);
   useCurrentPosition(engine);
   const engineWorkersNb = useAtomValue(engineWorkersNbAtom);
@@ -191,5 +194,14 @@ export const useAnalyze = () => {
     gameId,
   ]);
 
+  // Without an engine, Analyze loads it again and the review follows by itself.
+  if (failed && gameId)
+    return {
+      analyze: () => {
+        setReviewFailed(false);
+        retry();
+      },
+      ready: true,
+    };
   return { analyze: handleAnalyze, ready: !!readyToAnalyse };
 };

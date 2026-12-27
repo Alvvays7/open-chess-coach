@@ -1,8 +1,8 @@
 // A live game against the coach. After each of your moves he rates it, stops
 // the game if it was costly, and otherwise says a word and replies.
 import { Chess } from "chess.js";
-import { useAtom, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo } from "react";
+import { useAtom, useSetAtom, useStore } from "jotai";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DEFAULT_ENGINE } from "@/constants";
 import { useChessActions } from "@/hooks/useChessActions";
 import { useEngine } from "@/hooks/useEngine";
@@ -17,14 +17,17 @@ import { stopWarning } from "@/lib/playCoach";
 import { Color, EngineName, MoveClassification } from "@/types/enums";
 import { createCoachEyes } from "./coachEyes";
 import {
+  changedElsewhere,
   coachBoardAtom,
   coachGameAtom,
   CoachTalk,
+  elsewhereAtom,
   forgetMatch,
   loadMatch,
   Match,
   matchAtom,
   newCoachGame,
+  SAVED_KEY,
   saveMatch,
 } from "./states";
 
@@ -37,7 +40,10 @@ export const useCoachGame = () => {
   const setBoard = useSetAtom(coachBoardAtom);
   const { playMove, goToMove } = useChessActions(coachGameAtom);
 
-  const engine = useEngine(
+  const store = useStore();
+  const [following, setFollowing] = useAtom(elsewhereAtom);
+
+  const { engine, failed, retry } = useEngine(
     isEngineSupported(DEFAULT_ENGINE) ? DEFAULT_ENGINE : EngineName.Stockfish11
   );
   const elo = match?.elo;
@@ -49,6 +55,7 @@ export const useCoachGame = () => {
   const fen = game.fen();
   const moves = game.history().length;
   const playing = !!match && !match.over;
+  const elsewhere = following && playing;
   const yourTurn = playing && game.turn() === match.you;
   const stop = match?.stop?.fen === fen ? match.stop : undefined;
   const stopped = !!stop && !stop.answer;
@@ -72,21 +79,48 @@ export const useCoachGame = () => {
     setMatch(saved.match);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Two tabs with the game open: the one that moved last has it, and the
+  // other one shows what happens there.
+  const follow = useCallback(() => {
+    const saved = loadMatch();
+    setFollowing(!!saved);
+    setGame(saved?.game ?? new Chess());
+    setMatch(saved?.match ?? null);
+  }, [setFollowing, setGame, setMatch]);
+
   useEffect(() => {
-    if (match) saveMatch(game, match);
-  }, [game, match]);
+    const onStorage = (e: StorageEvent) => {
+      if ((e.key === SAVED_KEY || e.key === null) && changedElsewhere())
+        follow();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [follow]);
+
+  useEffect(() => {
+    if (!match) return;
+    if (changedElsewhere()) follow();
+    else if (!following) saveMatch(game, match);
+  }, [game, match, following, follow]);
 
   // Your mistakes are ready in Practice once the game is over.
   const mistakes = (match?.over && match.mistakes) || undefined;
   const gameId = useMemo(() => getGameId(game), [game]);
+  const [inPractice, setInPractice] = useState(0);
   useEffect(() => {
     if (!mistakes?.length || !match) return;
-    saveLiveMistakes({
-      id: gameId,
-      student: match.you,
-      errors: mistakes,
-      pgn: game.pgn(),
-    });
+    try {
+      saveLiveMistakes({
+        id: gameId,
+        student: match.you,
+        errors: mistakes,
+        pgn: game.pgn(),
+      });
+      setInPractice(mistakes.length);
+    } catch (e) {
+      console.error("Could not save the mistakes", e); // storage is full
+      setInPractice(0);
+    }
   }, [gameId, mistakes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = (talk?: CoachTalk) =>
@@ -101,7 +135,7 @@ export const useCoachGame = () => {
   }, [game, setBoard]);
 
   useEffect(() => {
-    if (!eyes || !playing || stopped) return;
+    if (!eyes || !playing || stopped || elsewhere) return;
     let left = false; // the position changed, or you left the page
 
     const rateYourMove = async () => {
@@ -182,7 +216,7 @@ export const useCoachGame = () => {
     return () => {
       left = true;
     };
-  }, [eyes, fen, playing, stopped]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [eyes, fen, playing, stopped, elsewhere]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (you: Color, level: number) => {
     setGame(newCoachGame(you, level));
@@ -216,6 +250,15 @@ export const useCoachGame = () => {
       }));
     }
     const best = (await eyes?.look(fen))?.position.lines[0];
+    // Too late: you moved, or the game ended, while he was looking.
+    const now = store.get(matchAtom);
+    if (
+      store.get(coachGameAtom).fen() !== fen ||
+      !now ||
+      now.over ||
+      store.get(elsewhereAtom)
+    )
+      return;
     const idea = best && hintIdea(game, best);
     if (idea)
       update({
@@ -246,7 +289,9 @@ export const useCoachGame = () => {
 
   // Back to the start screen.
   const leave = () => {
+    if (changedElsewhere()) return follow(); // a new game in another tab
     forgetMatch();
+    setFollowing(false);
     setGame(new Chess());
     setMatch(null);
   };
@@ -255,6 +300,10 @@ export const useCoachGame = () => {
     game,
     match,
     ready: !!engine,
+    failed,
+    retry,
+    elsewhere,
+    playHere: () => setFollowing(false),
     playing,
     yourTurn,
     stopped,
@@ -268,6 +317,6 @@ export const useCoachGame = () => {
     resign,
     leave,
     gameId,
-    toPractice: mistakes?.length ?? 0,
+    toPractice: mistakes?.length ? inPractice : 0,
   };
 };

@@ -3,6 +3,7 @@ import { Box, Button, Stack, Typography } from "@mui/material";
 import { Icon } from "@iconify/react";
 import NextLink from "next/link";
 import { useEffect, useState } from "react";
+import { ENGINE_FAILED } from "@/constants";
 import { useOpenReview } from "@/sections/play/gameResult";
 import { useCoachGame } from "./useCoachGame";
 
@@ -21,18 +22,31 @@ export default function GameControls({
   );
   if (!match) return null;
 
+  if (coach.elsewhere)
+    return (
+      <Button variant="contained" onClick={coach.playHere} sx={APPEAR}>
+        Play here
+      </Button>
+    );
+
   if (playing) {
     const waiting = !coach.ready
       ? "Loading…"
       : !yourTurn && !stopped && "Thinking…";
     return (
       <Stack spacing={1}>
-        {tooLong && (
-          <Typography fontSize="0.9rem" color="text.secondary">
-            {coach.ready
-              ? "I got stuck. Reload the page: your game is saved."
-              : "Still loading. A slow connection can take a while."}
+        {coach.failed ? (
+          <Typography role="alert" fontSize="0.9rem">
+            {ENGINE_FAILED} Your game is saved.
           </Typography>
+        ) : (
+          tooLong && (
+            <Typography fontSize="0.9rem" color="text.secondary">
+              {coach.ready
+                ? "I got stuck. Reload the page: your game is saved."
+                : "Still loading. A slow connection can take a while."}
+            </Typography>
+          )
         )}
         <Box display="grid" gridTemplateColumns="repeat(3, 1fr)" gap={1}>
           <Button
@@ -44,15 +58,21 @@ export default function GameControls({
           >
             Take back
           </Button>
-          <Button
-            variant="contained"
-            sx={SMALL}
-            disabled={!coach.canHint}
-            onClick={coach.askHint}
-            startIcon={!waiting && <Icon icon="mdi:lightbulb-on-outline" />}
-          >
-            {waiting || "Hint"}
-          </Button>
+          {coach.failed ? (
+            <Button variant="contained" sx={SMALL} onClick={coach.retry}>
+              Try again
+            </Button>
+          ) : (
+            <Button
+              variant="contained"
+              sx={SMALL}
+              disabled={!coach.canHint}
+              onClick={coach.askHint}
+              startIcon={!waiting && <Icon icon="mdi:lightbulb-on-outline" />}
+            >
+              {waiting || "Hint"}
+            </Button>
+          )}
           <ResignButton onResign={coach.resign} />
         </Box>
       </Stack>

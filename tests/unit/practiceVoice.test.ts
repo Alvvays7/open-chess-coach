@@ -133,4 +133,13 @@ describe("the coach in Practice", () => {
     expect(waitFor(24 * 3600_000)).toBe("about 24 hours");
     expect(waitFor(3 * 24 * 3600_000)).toBe("about 3 days");
   });
+
+  it("only calls a piece new the first time it comes out", () => {
+    const why = (moves: string) => {
+      const p = puzzle(moves, "h3", "g1f3");
+      return say(p).solved(play(p, "Nf3"), false);
+    };
+    expect(why("a3 a6")).toContain("new piece");
+    expect(why("Nf3 a6 Ng1 h6")).not.toContain("new piece");
+  });
 });

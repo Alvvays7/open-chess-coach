@@ -47,6 +47,10 @@ export const engineWorkersNbAtom = atomWithStorage(
 export const evaluationProgressAtom = atom(0);
 // The review stopped halfway because the engine crashed.
 export const reviewFailedAtom = atom(false);
+// The game you're in that this browser had no room to count.
+export const notCountedAtom = atom("");
+// The engine can't be loaded, so there's nothing to review with yet.
+export const engineFailedAtom = atom(false);
 // The tab open under the coach's words; the choice is remembered.
 export type ReviewTab = "moves" | "graph" | "ask" | "engine";
 export const reviewTabAtom = atomWithStorage<ReviewTab>("review-tab", "moves");

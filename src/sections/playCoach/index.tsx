@@ -14,10 +14,15 @@ import GameControls, { StopChoices } from "./gameControls";
 import GameSummary, { Result } from "./gameSummary";
 import MoveList from "./moveList";
 import NewGame, { Side } from "./newGame";
-import { coachBoardAtom, coachGameAtom, matchAtom } from "./states";
+import { coachBoardAtom, coachGameAtom, CoachTalk, matchAtom } from "./states";
 import { useCoachGame } from "./useCoachGame";
 
 const showBadgeAtom = atom(true);
+
+const ELSEWHERE: CoachTalk = {
+  mood: "neutral",
+  text: "You're playing this game in another tab. You can watch it here, or go on in this one.",
+};
 
 const arrow = (uci: string, color: string) =>
   [uci.slice(0, 2), uci.slice(2, 4), color] as Arrow;
@@ -38,7 +43,10 @@ export default function PlayCoach() {
   };
 
   // The danger in red while he warns you, or the last step of a hint in green.
-  const { hint, stopped } = coach;
+  const { elsewhere } = coach;
+  const hint = elsewhere ? undefined : coach.hint;
+  const stopped = coach.stopped && !elsewhere;
+  const talk = elsewhere ? ELSEWHERE : match?.talk;
   const threat = stopped ? match?.talk.threat : undefined;
   const shown = threat ?? (hint?.step === 3 ? hint.uci : undefined);
   const arrows = useMemo(
@@ -54,7 +62,7 @@ export default function PlayCoach() {
   const board = (
     <Board
       id="CoachBoard"
-      canPlay={coach.playing && !coach.stopped ? you : false}
+      canPlay={coach.playing && !coach.stopped && !elsewhere ? you : false}
       gameAtom={coachGameAtom}
       boardSize={boardSize}
       whitePlayer={you === Color.White ? student : opponent}
@@ -82,7 +90,7 @@ export default function PlayCoach() {
   if (isPhone)
     return match ? (
       <Stack alignItems="stretch" gap={1.25} width={boardSize}>
-        <CoachSays talk={match.talk} turn={turn} />
+        <CoachSays talk={talk ?? match.talk} turn={turn} />
         {board}
         {match.over && <Result coach={coach} />}
         {stopped ? (
@@ -102,7 +110,7 @@ export default function PlayCoach() {
       <PlayPanel height={boardSize}>
         {match ? (
           <>
-            <CoachSays talk={match.talk} turn={turn}>
+            <CoachSays talk={talk ?? match.talk} turn={turn}>
               {stopped && <StopChoices coach={coach} />}
             </CoachSays>
             {match.over ? (

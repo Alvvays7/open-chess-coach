@@ -206,7 +206,7 @@ function Stat({
 }
 
 export default function BenchPage() {
-  const engine = useEngine(DEFAULT_ENGINE);
+  const { engine } = useEngine(DEFAULT_ENGINE);
   const [data, setData] = useState<Dataset | null>(null);
   const [count, setCount] = useState(10);
   const [running, setRunning] = useState(false);

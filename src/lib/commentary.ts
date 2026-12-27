@@ -67,6 +67,7 @@ export interface CommentaryInput {
   // leaves out the grade and the engine's line (Play the coach).
   coachPlays?: boolean;
   previous?: Move; // the move before this one, when there are no notes
+  moves?: Move[]; // the game so far, when there are no notes
   notes?: GameNotes; // what happened and was said earlier in this game
 }
 
@@ -751,14 +752,18 @@ const baseCommentary = (m: CommentaryInput): Commentary | undefined => {
   if (!why && better) {
     const other = toDo(better);
     const answer = playUci(better.after, best.pv[1]);
+    const earlier = m.moves ?? notes.moves;
     const idea = point(
       better,
       you,
-      answer && playUci(answer.after, best.pv[2])
+      answer && playUci(answer.after, best.pv[2]),
+      earlier
     );
     // The same idea only counts when the piece could stay there.
     const same =
-      !!idea && reply?.to !== played.to && idea === point(played, you);
+      !!idea &&
+      reply?.to !== played.to &&
+      idea === point(played, you, undefined, earlier);
     const because = same ? undefined : idea;
     // What the other side can do now, and couldn't have after the better move.
     const problem = allowed(reply, better, {

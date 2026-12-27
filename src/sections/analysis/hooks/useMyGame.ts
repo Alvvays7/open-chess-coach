@@ -9,9 +9,14 @@ import {
   removeRecord,
 } from "@/lib/coachHistory";
 import { isCoachGame } from "@/lib/playCoach";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
-import { boardOrientationAtom, gameAtom, gameEvalAtom } from "../states";
+import {
+  boardOrientationAtom,
+  gameAtom,
+  gameEvalAtom,
+  notCountedAtom,
+} from "../states";
 
 type Side = "w" | "b";
 
@@ -23,6 +28,7 @@ export const useMyGame = () => {
   const gameEval = useAtomValue(gameEvalAtom);
   const [side, setSide] = useState<Side | undefined>();
   const setOrientation = useSetAtom(boardOrientationAtom);
+  const [notCounted, setNotCounted] = useAtom(notCountedAtom);
 
   const id = game.history().length ? getGameId(game) : "";
 
@@ -62,10 +68,17 @@ export const useMyGame = () => {
       label: youSide ? "Add it" : `I'm ${nameOf(s)}`,
     })),
     knownSide: !!youSide,
+    noRoom: notCounted === id,
     include: (s: Side) => {
-      includeRecord(buildRecord(game, gameEval, s));
-      const name = s === "w" ? h.White : h.Black;
-      if (name !== "You") addMyName(name);
+      try {
+        includeRecord(buildRecord(game, gameEval, s));
+        const name = s === "w" ? h.White : h.Black;
+        if (name !== "You") addMyName(name);
+        setNotCounted("");
+      } catch (e) {
+        console.error("Could not save coach stats", e);
+        setNotCounted(id);
+      }
       // See the game from your side, like on Chess.com and Lichess.
       setOrientation(s === "w");
     },

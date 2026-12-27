@@ -11,7 +11,7 @@ import {
   VALUE,
 } from "@/lib/boardFacts";
 import { hintIdeas, ME, Rival } from "@/lib/coachHints";
-import { moveBefore, Puzzle } from "@/lib/practice";
+import { moveBefore, movesBefore, Puzzle } from "@/lib/practice";
 import { allowed, GameNotes, point, sayer } from "@/lib/reviewVoice";
 
 const PAST: Record<string, string> = {
@@ -99,7 +99,7 @@ const why = (move: Move, puzzle: Puzzle): string | undefined => {
       .some((reply) => reply.to === move.to)
   )
     return `It trades ${PIECE_NAME[move.piece]}s.`;
-  const does = point(move, true);
+  const does = point(move, true, undefined, movesBefore(puzzle));
   return does && `${cap(does)}.`;
 };
 

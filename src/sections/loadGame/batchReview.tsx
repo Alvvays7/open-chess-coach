@@ -40,7 +40,13 @@ type Status =
       startedAt: number;
       doneAt: number[]; // time each finished game took, ms
     }
-  | { kind: "done"; reviewed: number; failed: number; stopped: boolean };
+  | {
+      kind: "done";
+      reviewed: number;
+      failed: number;
+      stopped: boolean;
+      noRoom?: boolean; // the browser wouldn't save the last one
+    };
 
 const minutes = (ms: number) => {
   const m = Math.round(ms / 60000);
@@ -109,6 +115,7 @@ export default function BatchReview({
     const stopped = () => stopRef.current || runRef.current !== myRun;
     const doneAt: number[] = [];
     const counts = { reviewed: 0, failed: 0 };
+    let noRoom = false;
     countsRef.current = counts;
     setStatus({
       kind: "running",
@@ -181,10 +188,18 @@ export default function BatchReview({
         if (stopped()) break;
         saveEval(getGameId(game), gameEval);
         // Charts order games by savedAt: use when the game was played.
-        upsertRecord({
+        const record = {
           ...buildRecord(game, gameEval, g.mySide),
           savedAt: g.timestamp ?? Date.now(),
-        });
+        };
+        try {
+          upsertRecord(record);
+        } catch (e) {
+          // No room for this one, so none for the next.
+          console.error("Batch review: could not save a game", e);
+          noRoom = true;
+          break;
+        }
         counts.reviewed++;
       } catch (e) {
         if (stopped()) break;
@@ -197,7 +212,7 @@ export default function BatchReview({
     if (stopped()) return; // stop() already wrapped up this run
     engineRef.current?.shutdown();
     engineRef.current = null;
-    setStatus({ kind: "done", ...counts, stopped: false });
+    setStatus({ kind: "done", ...counts, stopped: false, noRoom });
   };
 
   // Shutting the engine down leaves the current game's analysis pending
@@ -301,7 +316,7 @@ export default function BatchReview({
   }
 
   if (status.kind === "done") {
-    const { reviewed, failed, stopped } = status;
+    const { reviewed, failed, stopped, noRoom } = status;
     // Stopped before anything new was saved: just go back to the offer.
     if (stopped && reviewed === 0 && todo.length) {
       return offer("Stopped. Start again whenever you like.");
@@ -315,7 +330,13 @@ export default function BatchReview({
             ? "Sorry, I couldn't review those games."
             : `${stopped ? "Stopped. " : "Done! "}${reviewed} game${reviewed === 1 ? "" : "s"} reviewed${failed ? `, ${failed} couldn't be read` : ""}.`}
         </Typography>
-        {anyOnCoach && (
+        {noRoom && (
+          <Typography fontSize="0.88rem">
+            I had to stop: this browser wouldn&apos;t save any more. Its storage
+            may be full, or this is a private window.
+          </Typography>
+        )}
+        {anyOnCoach && !noRoom && (
           <Typography fontSize="0.8rem" color="text.secondary">
             Your coach, practice puzzles and opening stats are up to date.
           </Typography>

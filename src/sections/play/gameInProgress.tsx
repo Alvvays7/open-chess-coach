@@ -5,7 +5,8 @@ import {
   Typography,
 } from "@mui/material";
 import { useAtom, useAtomValue } from "jotai";
-import { gameAtom, isGameInProgressAtom } from "./states";
+import { ENGINE_FAILED } from "@/constants";
+import { engineRetryAtom, gameAtom, isGameInProgressAtom } from "./states";
 import { useEffect } from "react";
 import UndoMoveButton from "./undoMoveButton";
 
@@ -16,6 +17,8 @@ export default function GameInProgress() {
   useEffect(() => {
     if (game.isGameOver()) setIsGameInProgress(false);
   }, [game, setIsGameInProgress]);
+
+  const engineRetry = useAtomValue(engineRetryAtom);
 
   const handleResign = () => {
     setIsGameInProgress(false);
@@ -38,8 +41,19 @@ export default function GameInProgress() {
         gap={2}
         size={12}
       >
-        <Typography>Game in progress</Typography>
-        <CircularProgress size={20} color="info" />
+        {engineRetry ? (
+          <>
+            <Typography role="alert">{ENGINE_FAILED}</Typography>
+            <Button variant="contained" onClick={engineRetry.retry}>
+              Try again
+            </Button>
+          </>
+        ) : (
+          <>
+            <Typography>Game in progress</Typography>
+            <CircularProgress size={20} color="info" />
+          </>
+        )}
       </Grid>
 
       <Grid container justifyContent="center" alignItems="center" size={12}>

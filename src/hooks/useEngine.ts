@@ -3,12 +3,14 @@ import { Stockfish11 } from "@/lib/engine/stockfish11";
 import { Stockfish18 } from "@/lib/engine/stockfish18";
 import { UciEngine } from "@/lib/engine/uciEngine";
 import { EngineName } from "@/types/enums";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // A crashed engine is replaced, but not forever: a position that crashes it
 // every time would keep the phone busy for nothing.
 const MAX_CRASHES = 3;
 
+// `failed`: it couldn't be downloaded, or it kept crashing. Nothing more
+// happens until `retry`.
 // Changing restartKey throws the engine away and starts a fresh one, which
 // is how a half-done review of a game that's no longer open gets dropped.
 export const useEngine = (
@@ -16,11 +18,14 @@ export const useEngine = (
   restartKey = 0
 ) => {
   const [engine, setEngine] = useState<UciEngine | null>(null);
-  const [crashes, setCrashes] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const crashes = useRef(0);
 
   useEffect(() => {
     let isMounted = true;
     let created: UciEngine | null = null;
+    setFailed(false);
     if (!engineName) return;
 
     if (engineName !== EngineName.Stockfish11 && !isWasmSupported()) {
@@ -36,11 +41,17 @@ export const useEngine = (
 
         created = newEngine;
         newEngine.onCrash = () => {
-          if (isMounted) setCrashes((n) => Math.min(n + 1, MAX_CRASHES));
+          if (!isMounted) return;
+          if (++crashes.current <= MAX_CRASHES) return setAttempt((n) => n + 1);
+          setEngine(null);
+          setFailed(true);
         };
         setEngine(newEngine);
       })
-      .catch((e) => console.error("The engine could not start", e));
+      .catch((e) => {
+        console.error("The engine could not start", e);
+        if (isMounted) setFailed(true);
+      });
 
     // Leaving the page (or switching engines) stops this engine: otherwise
     // its workers stay in memory and a half-done review keeps running.
@@ -49,9 +60,14 @@ export const useEngine = (
       created?.shutdown();
       setEngine((prev) => (prev === created ? null : prev));
     };
-  }, [engineName, restartKey, crashes]);
+  }, [engineName, restartKey, attempt]);
 
-  return engine;
+  const retry = useCallback(() => {
+    crashes.current = 0;
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { engine, failed, retry };
 };
 
 export const pickEngine = (engine: EngineName): Promise<UciEngine> => {

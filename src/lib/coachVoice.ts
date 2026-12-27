@@ -167,6 +167,7 @@ export const aboutYourMove = (game: Chess, m: CommentaryInput): Commentary => {
     ...m,
     coachPlays: true,
     previous: game.history({ verbose: true }).at(-2),
+    moves: game.history({ verbose: true }),
   });
   if (said && (slip || game.isGameOver()))
     return { ...said, text: said.text || "That helps me a little." };

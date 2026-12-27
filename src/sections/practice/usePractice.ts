@@ -66,6 +66,9 @@ export const usePractice = (flash: (good: boolean) => void) => {
       setNextDue(nextDueAt(all));
     };
     refresh();
+    // Another set of puzzles starts from its first one.
+    setIndex(0);
+    setFirstTries(0);
     window.addEventListener(HISTORY_EVENT, refresh);
     return () => window.removeEventListener(HISTORY_EVENT, refresh);
   }, [router.isReady, load]);

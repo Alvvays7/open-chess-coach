@@ -131,7 +131,8 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
     switch (typeof gameId) {
       case "string":
         if (!db) return;
-        getGame(parseInt(gameId)).then((game) => {
+        // Ids are whole numbers from 1; anything else is a broken link.
+        getGame(/^\d+$/.test(gameId) ? Number(gameId) : 0).then((game) => {
           setGameFromUrl(game);
           setGameFromUrlMissing(!game);
         });

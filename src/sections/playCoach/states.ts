@@ -39,6 +39,8 @@ export interface Match extends GameNotes {
 export const coachGameAtom = atom(new Chess());
 export const coachBoardAtom = atom<CurrentPosition>({});
 export const matchAtom = atom<Match | null>(null); // null: not started
+// The same game is being played in another tab: this one only shows it.
+export const elsewhereAtom = atom(false);
 
 export const newCoachGame = (you: Color, elo: number): Chess => {
   const coach = { name: COACH_NAME, rating: elo };
@@ -51,21 +53,40 @@ export const newCoachGame = (you: Color, elo: number): Chess => {
 
 // The game survives a reload, or a phone closing the page, until you start
 // the next one or open it in Game Review.
-const SAVED_KEY = "coach-game";
+export const SAVED_KEY = "coach-game";
 
-export const saveMatch = (game: Chess, match: Match) =>
-  window.localStorage.setItem(
-    SAVED_KEY,
-    JSON.stringify({ match, moves: game.history() })
-  );
+const saved = () => window.localStorage.getItem(SAVED_KEY);
+// What was saved when this tab last looked. If that changed since, another tab
+// went on with the game, and this one must not write over its moves.
+let known: string | null = null;
+const TAB = Math.random().toString(36).slice(2);
 
-export const forgetMatch = () => window.localStorage.removeItem(SAVED_KEY);
+export const changedElsewhere = () => saved() !== known;
+
+export const saveMatch = (game: Chess, match: Match) => {
+  try {
+    window.localStorage.setItem(
+      SAVED_KEY,
+      JSON.stringify({ match, moves: game.history(), tab: TAB })
+    );
+  } catch (e) {
+    console.error("Could not save the game", e); // storage is full
+  }
+  known = saved();
+};
+
+export const forgetMatch = () => {
+  window.localStorage.removeItem(SAVED_KEY);
+  known = null;
+};
 
 export const loadMatch = (): { game: Chess; match: Match } | undefined => {
+  known = saved();
   try {
-    const { match, moves } = JSON.parse(
-      window.localStorage.getItem(SAVED_KEY) ?? ""
-    ) as { match: Match; moves: string[] };
+    const { match, moves } = JSON.parse(known ?? "") as {
+      match: Match;
+      moves: string[];
+    };
     if (!match.talk.text) return undefined;
     const game = newCoachGame(match.you, match.elo);
     moves.forEach((move) => game.move(move));

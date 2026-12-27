@@ -1,6 +1,7 @@
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import {
   engineEloAtom,
+  engineRetryAtom,
   gameAtom,
   playerColorAtom,
   isGameInProgressAtom,
@@ -19,7 +20,12 @@ import { sleep } from "@/lib/helpers";
 
 export default function BoardContainer() {
   const engineName = useAtomValue(enginePlayNameAtom);
-  const engine = useEngine(engineName);
+  const { engine, failed, retry } = useEngine(engineName);
+  const setEngineRetry = useSetAtom(engineRetryAtom);
+  useEffect(
+    () => setEngineRetry(failed ? { retry } : null),
+    [failed, retry, setEngineRetry]
+  );
   const game = useAtomValue(gameAtom);
   const { white, black } = usePlayersData(gameAtom);
   const playerColor = useAtomValue(playerColorAtom);

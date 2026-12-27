@@ -113,17 +113,22 @@ export const recordAttempt = (id: string, solved: boolean) => {
 
 // The opponent's move just before the puzzle, to highlight on the board, if
 // the game is there and that move really leads to the puzzle's position.
-export const moveBefore = (puzzle: Puzzle): Move | undefined => {
-  if (!puzzle.pgn || puzzle.error.ply < 2) return undefined;
+export const moveBefore = (puzzle: Puzzle): Move | undefined =>
+  movesBefore(puzzle).at(-1);
+
+// All the moves up to the puzzle, on the same terms.
+export const movesBefore = ({ pgn, error }: Puzzle): Move[] => {
+  if (!pgn || error.ply < 2) return [];
   try {
     const game = new Chess();
-    game.loadPgn(puzzle.pgn);
-    const move = game.history({ verbose: true })[puzzle.error.ply - 2];
+    game.loadPgn(pgn);
+    const moves = game.history({ verbose: true }).slice(0, error.ply - 1);
     const board = (fen: string) => fen.split(" ").slice(0, 4).join(" ");
-    return move && board(move.after) === board(puzzle.error.fenBefore)
-      ? move
-      : undefined;
+    return moves.length === error.ply - 1 &&
+      board(moves[moves.length - 1].after) === board(error.fenBefore)
+      ? moves
+      : [];
   } catch {
-    return undefined;
+    return [];
   }
 };

@@ -20,3 +20,5 @@ export const opponentAtom = atomWithStorage<Opponent>(
   undefined,
   { getOnInit: true }
 );
+// Set while the engine isn't working: starts it again.
+export const engineRetryAtom = atom<{ retry: () => void } | null>(null);

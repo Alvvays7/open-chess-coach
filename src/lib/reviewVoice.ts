@@ -117,7 +117,8 @@ const mateThreat = (move: Move): string | undefined => {
 export const point = (
   move: Move,
   yours: boolean,
-  next?: Move
+  next?: Move,
+  earlier: Move[] = [] // the game so far
 ): string | undefined => {
   const after = new Chess(move.after);
   const enemy = move.color === "w" ? "b" : "w";
@@ -145,7 +146,7 @@ export const point = (
   if (safe) return `it looks after ${my} ${name(safe)}`;
   const met = goesAfter(move);
   if (met) return `it goes after ${the} ${name(met)}`;
-  if (isFirstOut(move)) return "it brings a new piece into the game";
+  if (isFirstOut(move, earlier)) return "it brings a new piece into the game";
   if (takesCenter(move)) return "it takes space in the center";
   if (move.piece === "r" && isOpenFile(after, move.to))
     return "it gives the rook a file with no pawns in the way";
@@ -221,11 +222,15 @@ export const allowed = (
   return `${their.name} can ${toDo(reply)} ${does}`;
 };
 
-const isFirstOut = (move: Move) =>
+// A knight or bishop leaving the square it started on, for the first time.
+const isFirstOut = (move: Move, earlier: Move[]) =>
   moveNumber(move) <= 14 &&
-  "nb".includes(move.piece) &&
+  (move.piece === "n" ? "bg" : move.piece === "b" ? "cf" : "").includes(
+    move.from[0]
+  ) &&
   move.from[1] === (move.color === "w" ? "1" : "8") &&
-  move.to[1] !== move.from[1];
+  move.to[1] !== move.from[1] &&
+  !earlier.some((m) => m.color === move.color && m.to === move.from);
 
 const takesCenter = (move: Move) =>
   moveNumber(move) <= 12 &&
@@ -483,7 +488,7 @@ export const whatItDid = (
       );
     },
     () => {
-      if (!isFirstOut(move)) return false;
+      if (!isFirstOut(move, notes.moves)) return false;
       const long = ["b2", "g2", "b7", "g7"].includes(move.to);
       if (long && move.piece === "b")
         return tell(

@@ -18,9 +18,11 @@ export default function MyGameToggle() {
       <Typography fontSize="0.85rem" color="text.secondary">
         {mine.againstCoach
           ? "A game against your coach. It doesn't count in your stats."
-          : mine.knownSide
-            ? "Add this game to your coach stats?"
-            : "Your game? Add it to your coach stats."}
+          : mine.noRoom
+            ? "This browser wouldn't save this game to your coach stats. Its storage may be full, or this is a private window. Try again?"
+            : mine.knownSide
+              ? "Add this game to your coach stats?"
+              : "Your game? Add it to your coach stats."}
       </Typography>
       {!mine.againstCoach &&
         mine.choices.map(({ side, label }) => (

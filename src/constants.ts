@@ -96,3 +96,6 @@ export const moveClassificationLabels: Record<MoveClassification, string> = {
   [MoveClassification.Mistake]: "a mistake",
   [MoveClassification.Blunder]: "a blunder",
 };
+
+export const ENGINE_FAILED =
+  "The chess engine isn't working. Check your internet connection.";
