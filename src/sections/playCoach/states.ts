@@ -34,6 +34,7 @@ export interface Match extends GameNotes {
   talk: CoachTalk;
   stop?: Stop;
   over?: boolean;
+  said?: string[]; // what he brought up from earlier games (memory.ts)
 }
 
 export const coachGameAtom = atom(new Chess());
@@ -80,10 +81,15 @@ export const forgetMatch = () => {
   known = null;
 };
 
-export const loadMatch = (): { game: Chess; match: Match } | undefined => {
+export const loadMatch = () => {
   known = saved();
+  return peekAtMatch();
+};
+
+// Only looks: this tab doesn't take the game over.
+export const peekAtMatch = (): { game: Chess; match: Match } | undefined => {
   try {
-    const { match, moves } = JSON.parse(known ?? "") as {
+    const { match, moves } = JSON.parse(saved() ?? "") as {
       match: Match;
       moves: string[];
     };

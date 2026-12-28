@@ -2,6 +2,7 @@
 // through the moves. Built from the engine review only, so it needs no AI.
 import { Chess } from "chess.js";
 import { GameEval } from "@/types/eval";
+import type { Memory } from "@/lib/memory";
 import { MoveClassification } from "@/types/enums";
 import { buildGameReport, formatMoveLabel } from "@/lib/gameReport";
 import { CoachMood, getMistakeTags, TAG_NAMES } from "@/lib/commentary";
@@ -20,7 +21,8 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const buildGameStory = (
   game: Chess,
   gameEval: GameEval,
-  student: "w" | "b"
+  student: "w" | "b",
+  memory?: Memory // what he remembers from your earlier games
 ): GameStory => {
   const report = buildGameReport(game, gameEval, student);
   const accRaw =
@@ -119,6 +121,9 @@ export const buildGameStory = (
                       ? `A draw, with ${acc}% accuracy.`
                       : `You played with ${acc}% accuracy.`
   );
+  // It takes the place of a line that says less.
+  const noBigMistake = memory?.kind === "cleaner";
+  if (memory && !noBigMistake) lines.push(memory.text);
 
   // 2. Opening (not for a game started from a set-up position, such as an
   // endgame drill: there was no opening)
@@ -128,11 +133,13 @@ export const buildGameStory = (
       .find((p) => p.opening)
       ?.opening?.split(":")[0];
     const openingName = opening ? `the ${opening}` : "the opening";
-    lines.push(
-      report.phaseLoss.opening < 15
-        ? `The opening went fine for you${opening ? `: that was ${openingName}` : ""}.`
-        : `You had a hard time in the opening${opening ? `, ${openingName}` : ""}.`
-    );
+    const fine = report.phaseLoss.opening < 15;
+    if (!fine || !memory || noBigMistake)
+      lines.push(
+        fine
+          ? `The opening went fine for you${opening ? `: that was ${openingName}` : ""}.`
+          : `You had a hard time in the opening${opening ? `, ${openingName}` : ""}.`
+      );
   }
 
   // 3. Turning point: the student's costliest move
@@ -160,9 +167,11 @@ export const buildGameStory = (
     );
   } else {
     lines.push(
-      result === "loss"
-        ? "You didn't make one big mistake, so don't be hard on yourself."
-        : "Not one big mistake, and that's something to be proud of."
+      memory && noBigMistake
+        ? memory.text
+        : result === "loss"
+          ? "You didn't make one big mistake, so don't be hard on yourself."
+          : "Not one big mistake, and that's something to be proud of."
     );
   }
 

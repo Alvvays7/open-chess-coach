@@ -17,6 +17,7 @@ import MyGamesProblems from "./myGamesProblems";
 interface Props {
   onPick: (game: Chess, whiteAtBottom: boolean) => void;
   flat?: boolean; // no card around it: it's already inside a window
+  quiet?: boolean; // the page has a more important button
 }
 
 const PAGE = 8;
@@ -32,7 +33,7 @@ const timeAgo = (ts?: number) => {
   return new Date(ts).toLocaleDateString();
 };
 
-export default function MyGames({ onPick, flat }: Props) {
+export default function MyGames({ onPick, flat, quiet }: Props) {
   const my = useMyGames();
   const { accounts, connected, names, games, historyTick } = my;
   const [editing, setEditing] = useState(false);
@@ -143,7 +144,7 @@ export default function MyGames({ onPick, flat }: Props) {
       )}
       <MyGamesProblems my={my} onFix={() => setEditing(true)} />
       {!!games?.length && (
-        <BatchReview games={games} historyTick={historyTick} />
+        <BatchReview games={games} historyTick={historyTick} quiet={quiet} />
       )}
       {games && games.length === 0 && (
         <Typography fontSize="0.85rem" color="text.secondary" py={1}>

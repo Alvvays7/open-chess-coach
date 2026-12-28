@@ -16,6 +16,7 @@ interface Props {
   onGame: (game: Chess, whiteAtBottom?: boolean) => Promise<unknown> | unknown;
   start?: "mine" | "paste";
   flat?: boolean; // no cards: it's already inside a window
+  quiet?: boolean; // the page has a more important button
 }
 
 export function PgnHelp() {
@@ -32,7 +33,12 @@ export function PgnHelp() {
   );
 }
 
-export default function PickGame({ onGame, start = "mine", flat }: Props) {
+export default function PickGame({
+  onGame,
+  start = "mine",
+  flat,
+  quiet,
+}: Props) {
   const [way, setWay] = useState(start);
 
   return (
@@ -65,7 +71,7 @@ export default function PickGame({ onGame, start = "mine", flat }: Props) {
 
       <Box sx={{ width: "100%", textAlign: "left" }}>
         {way === "mine" ? (
-          <MyGames flat={flat} onPick={onGame} />
+          <MyGames flat={flat} quiet={quiet} onPick={onGame} />
         ) : (
           <>
             <PgnDropBox hideHeader flat={flat} onGame={onGame} />

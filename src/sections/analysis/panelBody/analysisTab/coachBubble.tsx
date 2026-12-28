@@ -53,6 +53,7 @@ import {
 } from "../../states";
 import { useMoveExplanation } from "./explainMove";
 import { useKeyMoments } from "../../hooks/useKeyMoments";
+import { useMemories } from "../../hooks/useMemories";
 import { useStudentInfo } from "../../hooks/useStudentSide";
 import MyGameToggle from "./myGameToggle";
 import { useCoachLevel } from "../../hooks/useCoachLevel";
@@ -144,19 +145,6 @@ export default function CoachBubble() {
   const bestUci = position.lastEval?.bestMove;
   const nextKey = keyMoments.find((p) => p > (idx ?? boardMoves.length));
 
-  // The coach's summary of the whole game, shown at the start.
-  const story = useMemo(() => {
-    if (!gameEval || gameEval.positions.length !== gameMoves.length + 1)
-      return undefined;
-    try {
-      return watching
-        ? buildWatchedStory(game, gameEval)
-        : buildGameStory(game, gameEval, student);
-    } catch {
-      return undefined;
-    }
-  }, [game, gameEval, gameMoves.length, student, watching]);
-
   // What he says about each move of the game, and about a move you try out.
   const comments = useMemo(() => {
     if (!gameEval || !gameMoves.length) return [];
@@ -172,6 +160,22 @@ export default function CoachBubble() {
       drawRule: rule === "repetition" || rule === "fifty" ? rule : undefined,
     });
   }, [game, gameEval, gameMoves, student, level]);
+
+  // And what it reminds him of, from your earlier games.
+  const memories = useMemories(comments);
+
+  // The coach's summary of the whole game, shown at the start.
+  const story = useMemo(() => {
+    if (!gameEval || gameEval.positions.length !== gameMoves.length + 1)
+      return undefined;
+    try {
+      return watching
+        ? buildWatchedStory(game, gameEval)
+        : buildGameStory(game, gameEval, student, memories.story);
+    } catch {
+      return undefined;
+    }
+  }, [game, gameEval, gameMoves.length, student, watching, memories]);
 
   const commentary = useMemo(() => {
     if (!lastMove || !position.lastEval || !position.eval) return undefined;
@@ -535,6 +539,7 @@ export default function CoachBubble() {
       );
     } else {
       const mine = lastMove.color === student;
+      if (memories.move?.ply === idx) text += ` ${memories.move.text}`;
       // Nothing to explain on a book move or the only legal move.
       const worthExplaining =
         cls !== MoveClassification.Opening && cls !== MoveClassification.Forced;

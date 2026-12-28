@@ -9,10 +9,18 @@ import { useEngine } from "@/hooks/useEngine";
 import { uciMoveParams } from "@/lib/chess";
 import { hintAnswer, hintIdea } from "@/lib/coachHints";
 import { aboutMyMove, aboutYourMove } from "@/lib/coachVoice";
-import { closingAdvice, noteMove } from "@/lib/coachSummary";
+import { closingAdvice, noteMove, summarize } from "@/lib/coachSummary";
 import { getGameId, saveLiveMistakes } from "@/lib/coachHistory";
 import { isEngineSupported } from "@/lib/engine/shared";
 import { sleep } from "@/lib/helpers";
+import {
+  habitsIn,
+  notePlayed,
+  PlayedGame,
+  recallAtEnd,
+  recallAtMistake,
+  recallAtStart,
+} from "@/lib/memory";
 import { stopWarning } from "@/lib/playCoach";
 import { Color, EngineName, MoveClassification } from "@/types/enums";
 import { createCoachEyes } from "./coachEyes";
@@ -33,6 +41,7 @@ import {
 
 // Long enough to see his reaction before he moves.
 const REPLY_PAUSE_MS = 900;
+const A_FEW_MOVES = 10; // resigning before this isn't really losing
 
 export const useCoachGame = () => {
   const [game, setGame] = useAtom(coachGameAtom);
@@ -123,11 +132,44 @@ export const useCoachGame = () => {
     }
   }, [gameId, mistakes]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const finish = (talk?: CoachTalk) =>
-    update((m) => ({
+  // The game is over: what to take away from it, and what he'll remember.
+  const finish = (talk?: CoachTalk, resigned = false) => {
+    const m = store.get(matchAtom);
+    if (!m || m.over) return;
+    const slips = m.mistakes ?? [];
+    const plies = game.history().length;
+    const played: Omit<PlayedGame, "at" | "said"> = {
+      result: resigned
+        ? plies < A_FEW_MOVES
+          ? "left"
+          : "loss"
+        : !game.isCheckmate()
+          ? "draw"
+          : game.turn() === m.you
+            ? "loss"
+            : "win",
+      plies,
+      mistakes: summarize(game, m).mistakes,
+      habits: [...new Set(slips.flatMap(habitsIn))],
+    };
+    const said = m.said ?? [];
+    const memory = said.length < 2 ? recallAtEnd(played, slips) : undefined;
+    const advice = closingAdvice(game, m.you, m);
+    update({
       over: true,
-      talk: { ...(talk ?? m.talk), note: closingAdvice(game, m.you, m) },
-    }));
+      talk: {
+        ...(talk ?? m.talk),
+        note: memory?.instead
+          ? memory.text
+          : [memory?.text, advice].filter(Boolean).join(" ") || undefined,
+      },
+    });
+    notePlayed({
+      ...played,
+      at: Date.now(),
+      said: memory ? [...said, memory.kind] : said,
+    });
+  };
 
   // The board shows the last move, plus its badge once it's been rated.
   useEffect(() => {
@@ -158,19 +200,29 @@ export const useCoachGame = () => {
         return true;
       }
       const { fenBefore } = verdict.move;
-      update((m) => ({
-        stop: { fen, fenBefore, explained },
-        talk:
-          // A second slip in the same spot: explain it in full.
-          m.stop?.fenBefore === fenBefore
+      update((m) => {
+        // A second slip in the same spot: explain it in full.
+        const again = m.stop?.fenBefore === fenBefore;
+        // A slip you know from earlier games: he may say so, once a game.
+        const slip = m.mistakes?.at(-1)?.ply === moves;
+        const quiet = again || m.said?.some((k) => !k.startsWith("start"));
+        const memory =
+          slip && !quiet
+            ? recallAtMistake(m.mistakes ?? [], warning.text)
+            : undefined;
+        return {
+          stop: { fen, fenBefore, explained },
+          talk: again
             ? {
                 ...explained,
                 mood: "worried",
                 meme: undefined,
                 threat: warning.threat,
               }
-            : { mood: "worried", ...warning },
-      }));
+            : { mood: "worried", ...warning, note: memory?.text },
+          said: memory ? [...(m.said ?? []), memory.kind] : m.said,
+        };
+      });
       return false;
     };
 
@@ -219,17 +271,17 @@ export const useCoachGame = () => {
   }, [eyes, fen, playing, stopped, elsewhere]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (you: Color, level: number) => {
+    const memory = recallAtStart();
+    const first =
+      you === Color.White
+        ? "You have White, so you go first."
+        : "You have Black, so I'll go first.";
     setGame(newCoachGame(you, level));
     setMatch({
       you,
       elo: level,
-      talk: {
-        mood: "happy",
-        text:
-          you === Color.White
-            ? "You have White, so you go first. Good luck!"
-            : "You have Black, so I'll go first. Good luck!",
-      },
+      talk: { mood: "happy", text: `${first} ${memory?.text ?? "Good luck!"}` },
+      said: memory && [memory.kind],
     });
   };
 
@@ -285,7 +337,7 @@ export const useCoachGame = () => {
   };
 
   const resign = () =>
-    finish({ mood: "neutral", text: "Good game! Thanks for playing." });
+    finish({ mood: "neutral", text: "Good game! Thanks for playing." }, true);
 
   // Back to the start screen.
   const leave = () => {

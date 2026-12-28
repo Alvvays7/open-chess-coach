@@ -217,11 +217,18 @@ export const saveLiveMistakes = (game: LiveMistakes) => {
   notify();
 };
 
+// What he has already said about earlier games, and how your games against him
+// went (memory.ts).
+export const SAID_KEY = "coach-said";
+export const PLAYED_KEY = "coach-played";
+
 export const clearHistory = () => {
   window.localStorage.removeItem(HISTORY_KEY);
   window.localStorage.removeItem(LIVE_KEY);
   window.localStorage.removeItem(EXCLUDED_KEY);
   window.localStorage.removeItem(PLAN_KEY);
+  window.localStorage.removeItem(SAID_KEY);
+  window.localStorage.removeItem(PLAYED_KEY);
   notify();
 };
 

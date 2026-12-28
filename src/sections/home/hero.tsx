@@ -7,7 +7,9 @@ import { Icon } from "@iconify/react";
 import PickGame from "@/sections/loadGame/pickGame";
 import { useLoadPgn } from "@/sections/analysis/hooks/useLoadPgn";
 import { getGameFromPgn } from "@/lib/chess";
+import { useState } from "react";
 import CoachPreview from "./coachPreview";
+import Greeting, { hasBeenHere } from "./greeting";
 import CoachAvatar from "@/components/coachAvatar";
 import { NAV_ITEMS, SETTINGS_ITEM } from "@/sections/layout/navItems";
 
@@ -93,6 +95,10 @@ export default function Hero() {
     window.scrollTo({ top: 0 });
     return loadPgn(game, whiteAtBottom);
   };
+  // Decided when you arrive, so the page doesn't change under you.
+  const [beenHere] = useState(hasBeenHere);
+  const returning = beenHere && !missing;
+
   const openExample = () => open(getGameFromPgn(EXAMPLE_PGN));
 
   return (
@@ -127,35 +133,45 @@ export default function Hero() {
             width: "100%",
           }}
         >
-          <Typography
-            component="h1"
-            sx={{
-              fontSize: { xs: "2rem", md: "2.75rem" },
-              fontWeight: 650,
-              letterSpacing: "-0.035em",
-              lineHeight: 1.1,
-              textWrap: "balance",
-            }}
-          >
-            Understand every move you play.
-          </Typography>
-          <Typography
-            color="text.secondary"
-            sx={{
-              mt: 2,
-              mb: 3,
-              fontSize: { xs: "1rem", md: "1.1rem" },
-              maxWidth: 520,
-              lineHeight: 1.55,
-              textWrap: "balance",
-            }}
-          >
-            Pick one of your games or paste one, and a coach walks you through
-            it: your accuracy, your biggest mistakes, and what to play instead.
-            Stockfish runs right in your browser.
-          </Typography>
+          {returning ? (
+            <Greeting onGame={open} />
+          ) : (
+            <>
+              <Typography
+                component="h1"
+                sx={{
+                  fontSize: { xs: "2rem", md: "2.75rem" },
+                  fontWeight: 650,
+                  letterSpacing: "-0.035em",
+                  lineHeight: 1.1,
+                  textWrap: "balance",
+                }}
+              >
+                Understand every move you play.
+              </Typography>
+              <Typography
+                color="text.secondary"
+                sx={{
+                  mt: 2,
+                  mb: 3,
+                  fontSize: { xs: "1rem", md: "1.1rem" },
+                  maxWidth: 520,
+                  lineHeight: 1.55,
+                  textWrap: "balance",
+                }}
+              >
+                Pick one of your games or paste one, and a coach walks you
+                through it: your accuracy, your biggest mistakes, and what to
+                play instead. Stockfish runs right in your browser.
+              </Typography>
+            </>
+          )}
 
-          <PickGame onGame={open} start={missing ? "paste" : "mine"} />
+          <PickGame
+            onGame={open}
+            start={missing ? "paste" : "mine"}
+            quiet={returning}
+          />
 
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
             No game handy?{" "}
@@ -245,7 +261,7 @@ export default function Hero() {
         <Button
           component={NextLink}
           href="/play"
-          variant="contained"
+          variant={returning ? "outlined" : "contained"}
           size="large"
           sx={{ flexShrink: 0, width: { xs: "100%", sm: "auto" } }}
         >

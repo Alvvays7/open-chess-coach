@@ -74,10 +74,12 @@ export default function BatchReview({
   games,
   historyTick,
   onStart,
+  quiet,
 }: {
   games: MyGame[];
   historyTick: number;
   onStart?: () => void; // a run begins
+  quiet?: boolean; // the page has a more important button
 }) {
   const engineName = useAtomValue(engineNameAtom);
   const depth = useAtomValue(engineDepthAtom);
@@ -256,7 +258,7 @@ export default function BatchReview({
             </Typography>
           </Box>
           <Button
-            variant="contained"
+            variant={quiet ? "outlined" : "contained"}
             size="small"
             onClick={run}
             startIcon={<Icon icon="mdi:play-circle-outline" />}
