@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { CoachGameRecord, clearHistory } from "@/lib/coachHistory";
 import {
   habitsIn,
+  kindOf,
   loadPlayed,
   loadSaid,
   notePlayed,
@@ -47,6 +48,7 @@ describe("in a game review", () => {
     ]);
     expect(recall(games[3], games).move).toEqual({
       kind: "hung-piece",
+      said: "hung-piece",
       ply: 9,
       text: "That's the third game in a row where a knight was left open.",
     });
@@ -253,6 +255,36 @@ describe("in a game against him", () => {
     expect(recallAtEnd({ ...game, plies: 12 }, [], played)).toBeUndefined();
   });
 
+  it("puts it differently the next time", () => {
+    const won = (said: string[]) => live({ result: "win", said });
+    const starts = [won([])];
+    const heard: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const next = recallAtStart([
+        ...starts,
+        live({ result: "loss" }),
+        won([]),
+      ])!;
+      heard.push(next.text);
+      starts.push(won([next.said]));
+    }
+    expect(new Set(heard.slice(0, 4)).size).toBe(4);
+    expect(heard[4]).toBe(heard[0]);
+  });
+
+  it("has a second way to say the rare things", () => {
+    const lost = [1, 2, 3].map(() => live({}));
+    const win = { result: "win" as const, plies: 60, mistakes: 1, habits: [] };
+    expect(recallAtEnd(win, [], lost)?.text).toMatch(/^I'd won our last three/);
+    lost[0].said = ["end-relief"];
+    expect(recallAtEnd(win, [], lost)?.text).toBe(
+      "You got me! I'd won the three games before this one."
+    );
+    const at = Date.now() - 45 * DAY;
+    const back = [live({ at, said: ["start-break"] }), live({ at })];
+    expect(recallAtStart(back)?.text).toMatch(/glad you're back/);
+  });
+
   it("is forgotten when you delete your history", () => {
     notePlayed(live({}));
     noteSaid("a", {});
@@ -279,6 +311,10 @@ const COUNTS = "zero one two three four five six seven eight nine ten".split(
   " "
 );
 const RANKS: Record<string, number> = { third: 3, fifth: 5, eighth: 8 };
+const num = (word = "") => {
+  const n = COUNTS.indexOf(word.toLowerCase());
+  return n >= 0 ? n : (RANKS[word] ?? parseInt(word));
+};
 const THINGS: [RegExp, Slip[]][] = [
   [/a knight was left open/, ["knight"]],
   [/a bishop was left open/, ["bishop"]],
@@ -297,42 +333,60 @@ const isTrue = (text: string, now: Played, past: Played[]): boolean => {
     while (past[n] && test(past[n])) n++;
     return n;
   };
-  const nth = (word: string) => RANKS[word] ?? parseInt(word);
   let m;
-  if ((m = text.match(/the (\w+) game in a row/)))
-    return has(now) && run(has) + 1 === nth(m[1]);
+  if (
+    (m =
+      text.match(/the (\w+) game in a row/) ??
+      text.match(/that's (\w+) games in a row/))
+  )
+    return has(now) && run(has) + 1 === num(m[1]);
+  if ((m = text.match(/^In the (\w+) games before this one, .* too\.$/)))
+    return has(now) && run(has) === num(m[1]);
   if ((m = text.match(/(\w+) of your last five/)))
-    return (
-      has(now) &&
-      1 + past.slice(0, 4).filter(has).length === COUNTS.indexOf(m[1])
-    );
-  if (/In each of the three games/.test(text))
+    return has(now) && 1 + past.slice(0, 4).filter(has).length === num(m[1]);
+  if (/in each of the three games before/i.test(text))
     return !has(now) && past.length >= 3 && past.slice(0, 3).every(has);
-  if ((m = text.match(/play this opponent, you (won|lost)/))) {
+  if (/this opponent/.test(text)) {
     const last = past.find((g) => g.opponent === now.opponent)!;
-    return m[1] === "won"
-      ? last.result === "win" && now.result === "loss"
-      : last.result === "loss" && now.result === "win";
+    const lost = /you lost|You lost/.test(text);
+    if (!lost && !/you won|You beat/.test(text)) return false;
+    return lost
+      ? last.result === "loss" && now.result === "win"
+      : last.result === "win" && now.result === "loss";
   }
-  if (/The four games before this one/.test(text))
+  if (/The four games before this one|each of the four games before/.test(text))
     return !now.slips?.length && past.slice(0, 4).every((g) => g.slips?.length);
-  if (/most accurate game/.test(text))
+  if (/most accurate game|a more accurate game/.test(text))
     return past.every((g) => g.accuracy! < now.accuracy!);
   if ((m = text.match(/lose (\w+) in a row/)))
     return (
-      now.result === "win" &&
-      run((g) => g.result === "loss") === COUNTS.indexOf(m[1])
+      now.result === "win" && run((g) => g.result === "loss") === num(m[1])
     );
-  if ((m = text.match(/the (\w+) win in a row/)))
+  if (
+    (m =
+      text.match(/the (\w+) win in a row/) ??
+      text.match(/(?:you win|makes it) (\w+) in a row/))
+  )
     return (
-      now.result === "win" && run((g) => g.result === "win") + 1 === nth(m[1])
+      now.result === "win" && run((g) => g.result === "win") + 1 === num(m[1])
     );
-  if ((m = text.match(/saw you in the (.+), the opening was hard/))) {
+  if (
+    (m =
+      text.match(/saw you in the (.+), the opening was hard/) ??
+      text.match(/^The (.+) gave you trouble the last time/))
+  ) {
     const last = past.find((g) => g.opening === m![1] && g.you === now.you)!;
     return last.openingLoss! >= 20 && now.openingLoss! < 10;
   }
   return false; // something nobody checks
 };
+
+// A sentence without what differs between games, to compare the wording.
+const shape = (text: string) =>
+  text
+    .replace(/Italian Game|Sicilian Defense/, "X")
+    .replace(/(a|your) (knight|bishop|queen|piece) was left open/i, "X")
+    .replace(/\b(two|three|four|five|seven|eight|third|fifth|eighth)\b/gi, "N");
 
 describe("over many simulated players", () => {
   const spoken: string[] = [];
@@ -378,6 +432,28 @@ describe("over many simulated players", () => {
       .map(({ g }) => g);
     let saved: Played[] = [];
     const first = new Map<number, string>();
+    const heard = new Map<string, string>(); // kind -> how he last put it
+    const told = new Map<number, (string | undefined)[]>();
+    // Some have heard him before, so every wording gets its turn.
+    if (seed % 2)
+      window.localStorage.setItem(
+        "coach-said",
+        JSON.stringify([
+          ...[
+            "rematch",
+            "avoided",
+            "cleaner",
+            "best",
+            "relief",
+            "opening",
+            "roll",
+          ].map((kind) => ({
+            id: `old-${kind}`,
+            story: `${kind}#${seed % 3}`,
+          })),
+          { id: "old" },
+        ])
+      );
     let previous: Said = { id: "" };
 
     for (const g of order) {
@@ -403,7 +479,15 @@ describe("over many simulated players", () => {
       if (!first.has(g.n)) {
         if (story) expect(story.kind).not.toBe(previous.story);
         if (move) expect(move.kind).not.toBe(previous.move);
+        for (const m of [story, move])
+          if (m) expect(shape(m.text)).not.toBe(heard.get(m.kind));
+        told.set(g.n, [story?.said, move?.said]);
+      } else {
+        const [s, m] = told.get(g.n)!;
+        if (story) expect(story.said).toBe(s);
+        if (move) expect(move.said).toBe(m);
       }
+      for (const m of [story, move]) if (m) heard.set(m.kind, shape(m.text));
       first.set(g.n, "seen");
       noteSaid(now.id, memories);
       previous = { id: now.id, story: story?.kind, move: move?.kind };
@@ -415,16 +499,19 @@ describe("over many simulated players", () => {
     const often = roll();
     const past: { result: string; slips: Slip[] }[] = [];
     let before: string[] = [];
+    const heard = new Map<string, string>();
     for (let n = 0; n < 20; n++) {
       const said: string[] = [];
       const say = (
-        m: { kind: string; text: string } | undefined,
+        m: { kind: string; text: string; said: string } | undefined,
         ok: boolean
       ) => {
         if (!m) return;
         expect(ok, `${m.text} (game ${n})`).toBe(true);
-        expect(before).not.toContain(m.kind);
-        said.push(m.kind);
+        expect(before.map(kindOf)).not.toContain(m.kind);
+        expect(shape(m.text)).not.toBe(heard.get(m.kind));
+        heard.set(m.kind, shape(m.text));
+        said.push(m.said);
         chats.push(m.text);
       };
       const last = past[0];
@@ -434,19 +521,22 @@ describe("over many simulated players", () => {
       };
       const start = recallAtStart();
       const opening = start?.text ?? "";
+      const streak =
+        opening.match(/won our last (\w+) games/) ??
+        opening.match(/beaten me (\w+) times/) ??
+        opening.match(/I've lost (\w+) in a row/);
       say(
         start,
-        /You won last/.test(opening)
-          ? last.result === "win"
-          : /I won last/.test(opening)
-            ? last.result === "loss"
-            : /a draw/.test(opening)
-              ? last.result === "draw"
-              : /You've won our last/.test(opening)
-                ? COUNTS.indexOf(opening.match(/last (\w+) games/)![1]) ===
-                  row((g) => g.result === "win")
-                : /^Last time/.test(opening) &&
-                  last.slips.some((s) => opening.includes(s))
+        streak
+          ? row((g) => g.result === "win") === num(streak[1])
+          : /was left open/.test(opening)
+            ? last.slips.some((s) => opening.includes(s))
+            : /You won|You beat me|You got me|I lost/.test(opening)
+              ? last.result === "win"
+              : /I won|went my way/.test(opening)
+                ? last.result === "loss"
+                : /a draw|We drew|Nobody won/.test(opening) &&
+                  last.result === "draw"
       );
       const slips: Slip[] =
         roll() < often ? [pick2(roll, ["knight", "queen", "fork"])] : [];
@@ -456,15 +546,20 @@ describe("over many simulated players", () => {
         const thing = THINGS.find(([re]) => re.test(m?.text ?? ""))?.[1] ?? [];
         const has = (g: { slips: Slip[] }) =>
           g.slips.some((s) => thing.includes(s));
-        const nth = m?.text.match(/our (\w+) game in a row/)?.[1];
-        const some = m?.text.match(/(\w+) of our last five/)?.[1];
+        const text = m?.text ?? "";
+        const nth =
+          text.match(/our (\w+) game in a row/) ??
+          text.match(/that's (\w+) games in a row/);
+        const earlier = text.match(/^In our last (\w+) games, .* too\.$/);
+        const some = text.match(/(\w+) of our last five/);
         say(
           m,
           has({ slips }) &&
             (nth
-              ? row(has) + 1 === RANKS[nth]
-              : 1 + past.slice(0, 4).filter(has).length ===
-                COUNTS.indexOf(some!))
+              ? row(has) + 1 === num(nth[1])
+              : earlier
+                ? row(has) === num(earlier[1])
+                : 1 + past.slice(0, 4).filter(has).length === num(some?.[1]))
         );
       }
       const left = roll() < 0.06;
@@ -485,24 +580,32 @@ describe("over many simulated players", () => {
       if (!left) {
         const m = recallAtEnd(game, errors);
         const text = m?.text ?? "";
-        const num = COUNTS.indexOf(
-          text.match(/(\w+)(\.| games| wins)/)?.[1]?.toLowerCase() ?? ""
-        );
         const thing = THINGS.find(([re]) => re.test(text))?.[1] ?? [];
+        const lost =
+          text.match(/I'd won our last (\w+) games/) ??
+          text.match(/I'd won the (\w+) games before/);
+        const clean =
+          text.match(/there were (\w+)\./) ??
+          text.match(/you made (\w+) big mistakes/);
+        const won =
+          text.match(/That's (\w+) wins in a row/) ??
+          text.match(/beaten me (\w+) times/) ??
+          text.match(/That's (\w+) in a row against me/);
         say(
           m,
-          /I'd won/.test(text)
-            ? result === "win" && row((g) => g.result === "loss") === num
-            : /Not one big/.test(text)
-              ? !slips.length && last.slips.length * 3 === num
-              : /In our last three/.test(text)
-                ? !slips.some((s) => thing.includes(s)) &&
+          lost
+            ? result === "win" &&
+                row((g) => g.result === "loss") === num(lost[1])
+            : clean
+              ? !slips.length && last.slips.length * 3 === num(clean[1])
+              : won
+                ? result === "win" &&
+                  row((g) => g.result === "win") + 1 === num(won[1])
+                : /in our last three games/i.test(text) &&
+                  !slips.some((s) => thing.includes(s)) &&
                   past
                     .slice(0, 3)
                     .every((g) => g.slips.some((s) => thing.includes(s)))
-                : /wins in a row/.test(text) &&
-                  result === "win" &&
-                  row((g) => g.result === "win") + 1 === num
         );
       }
       notePlayed({ ...game, at: Date.now(), said });

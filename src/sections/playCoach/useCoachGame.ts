@@ -167,7 +167,7 @@ export const useCoachGame = () => {
     notePlayed({
       ...played,
       at: Date.now(),
-      said: memory ? [...said, memory.kind] : said,
+      said: memory ? [...said, memory.said] : said,
     });
   };
 
@@ -220,7 +220,7 @@ export const useCoachGame = () => {
                 threat: warning.threat,
               }
             : { mood: "worried", ...warning, note: memory?.text },
-          said: memory ? [...(m.said ?? []), memory.kind] : m.said,
+          said: memory ? [...(m.said ?? []), memory.said] : m.said,
         };
       });
       return false;
@@ -281,7 +281,7 @@ export const useCoachGame = () => {
       you,
       elo: level,
       talk: { mood: "happy", text: `${first} ${memory?.text ?? "Good luck!"}` },
-      said: memory && [memory.kind],
+      said: memory && [memory.said],
     });
   };
 

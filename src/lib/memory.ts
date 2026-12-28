@@ -20,6 +20,12 @@ import { GameEval } from "@/types/eval";
 export interface Memory {
   kind: string;
   text: string;
+  said: string; // to write down: the kind, and which wording he used
+}
+// Something he could say, in each of the ways he can say it.
+interface Idea {
+  kind: string;
+  ways: string[];
 }
 export interface MoveMemory extends Memory {
   ply: number;
@@ -42,6 +48,19 @@ const ordinal = (n: number) => ORDINALS[n] ?? `${n}th`;
 // How long a streak has to be for him to bring it up: not at every game.
 const worthSaying = (n: number) =>
   n === 3 || n === 5 || n === 8 || (n > 8 && n % 4 === 0);
+
+// "rematch" is his first wording, "rematch#2" his third.
+export const kindOf = (said?: string) => said?.split("#")[0];
+const wayOf = (said: string) => Number(said.split("#")[1] ?? 0) || 0;
+const inWords = ({ kind, ways }: Idea, way: number): Memory => {
+  const n = way % ways.length;
+  return { kind, text: ways[n], said: n ? `${kind}#${n}` : kind };
+};
+// The wording after the one you heard last. `said` is oldest first.
+const nextWords = (idea: Idea, said: (string | undefined)[]): Memory => {
+  const last = [...said].reverse().find((s) => kindOf(s) === idea.kind);
+  return inWords(idea, last === undefined ? 0 : wayOf(last) + 1);
+};
 
 // ---- what went wrong in a move -----------------------------------------------
 
@@ -144,7 +163,7 @@ const habitMemory = (
   before: Before[],
   complete: boolean,
   ours: boolean
-): Memory | undefined => {
+): Idea | undefined => {
   const mine = habitsIn(mistake);
   // The first thing wrong with the move is what he talks about.
   const tag = mine[0];
@@ -156,10 +175,15 @@ const habitMemory = (
     const known = gap === -1 ? complete : !before[gap].unsure;
     const streak = (gap === -1 ? before.length : gap) + 1;
     // Past eight games it would only be nagging.
+    const what = describeHabit(habit);
     if (known && streak <= 8 && worthSaying(streak))
       return {
         kind: tag,
-        text: `That's ${ours ? "our" : "the"} ${ordinal(streak)} game in a row where ${describeHabit(habit)}.`,
+        ways: [
+          `That's ${ours ? "our" : "the"} ${ordinal(streak)} game in a row where ${what}.`,
+          `In ${ours ? "our last" : "the"} ${count(streak - 1)} games${ours ? "" : " before this one"}, ${what} too.`,
+          `This is one to watch: that's ${count(streak)} games in a row where ${what}.`,
+        ],
       };
     const lately = before.slice(0, 4);
     const times = 1 + lately.filter((g) => g.habits.includes(habit)).length;
@@ -171,7 +195,11 @@ const habitMemory = (
     )
       return {
         kind: tag,
-        text: `That's ${count(times)} of ${ours ? "our" : "your"} last five games where ${describeHabit(habit)}.`,
+        ways: [
+          `That's ${count(times)} of ${ours ? "our" : "your"} last five games where ${what}.`,
+          `I've seen this a few times now: in ${count(times)} of ${ours ? "our" : "your"} last five games, ${what}.`,
+          `Here's something to watch: ${what} in ${count(times)} of ${ours ? "our" : "your"} last five games.`,
+        ],
       };
   }
   return undefined;
@@ -182,15 +210,21 @@ const avoidedMemory = (
   now: string[],
   before: Before[],
   ours: boolean
-): Memory | undefined => {
+): Idea | undefined => {
   const last = before.slice(0, 3);
   if (last.length < 3) return;
   for (const tag of ["hung-piece", "allowed-fork"]) {
     if (now.includes(tag) || !last.every((g) => g.habits.includes(tag)))
       continue;
+    const when = ours
+      ? "our last three games"
+      : "each of the three games before this one";
     return {
       kind: "avoided",
-      text: `In ${ours ? "our last three games" : "each of the three games before this one"}, ${describeHabit(tag)}. Not this time!`,
+      ways: [
+        `In ${when}, ${describeHabit(tag)}. Not this time!`,
+        `In ${when}, ${describeHabit(tag)}. This one was different, well done!`,
+      ],
     };
   }
   return undefined;
@@ -291,7 +325,7 @@ const storyMemories = (
   habits: string[],
   { games, complete }: Trail,
   history: CoachGameRecord[]
-): (Memory | undefined)[] => {
+): (Idea | undefined)[] => {
   const inARow = (result: Result) => {
     const end = games.findIndex((g) => g.result !== result);
     if (end === -1) return complete ? games.length : 0;
@@ -299,7 +333,7 @@ const storyMemories = (
   };
   const others = history.filter((r) => !isSameGame(r, now));
 
-  const rematch = (): Memory | undefined => {
+  const rematch = (): Idea | undefined => {
     const opponent = opponentOf(now);
     if (NOT_A_PERSON.test(opponent.trim())) return;
     const met = others.filter((r) => same(opponentOf(r), opponent));
@@ -308,17 +342,25 @@ const storyMemories = (
     if (last.result === "loss" && now.result === "win")
       return {
         kind: "rematch",
-        text: "The last time I saw you play this opponent, you lost. Not this time!",
+        ways: [
+          "The last time I saw you play this opponent, you lost. Not this time!",
+          "You got your revenge! The last time I saw you play this opponent, you lost.",
+          "You lost to this opponent the last time I saw you two play, so this one must feel great.",
+        ],
       };
     if (last.result === "win" && now.result === "loss")
       return {
         kind: "rematch",
-        text: "The last time I saw you play this opponent, you won, so I know you can do it.",
+        ways: [
+          "The last time I saw you play this opponent, you won, so I know you can do it.",
+          "It didn't work out this time, but you won the last time I saw you play this opponent.",
+          "You beat this opponent the last time I saw you two play. You can do it again.",
+        ],
       };
     return undefined;
   };
 
-  const cleaner = (): Memory | undefined => {
+  const cleaner = (): Idea | undefined => {
     const last = games.slice(0, 4);
     if (!isWhole(now) || bigMistakes(now) || worstLoss(now) >= 10) return;
     if (
@@ -328,39 +370,52 @@ const storyMemories = (
       return;
     return {
       kind: "cleaner",
-      text: "The four games before this one all had a big mistake in them. This one didn't!",
+      ways: [
+        "The four games before this one all had a big mistake in them. This one didn't!",
+        "I saw a big mistake in each of the four games before this one, but not here. Well done!",
+      ],
     };
   };
 
-  const best = (): Memory | undefined => {
+  const best = (): Idea | undefined => {
     const accuracy = Math.round(now.accuracy);
     if (!isWhole(now) || games.filter(isWhole).length < 5) return;
     if (others.some((r) => Math.round(r.accuracy) >= accuracy)) return;
     return {
       kind: "best",
-      text: "That's the most accurate game I've seen from you so far!",
+      ways: [
+        "That's the most accurate game I've seen from you so far!",
+        "I haven't seen you play a more accurate game than this one!",
+      ],
     };
   };
 
-  const relief = (): Memory | undefined => {
+  const relief = (): Idea | undefined => {
     const losses = inARow("loss");
     if (now.result !== "win" || losses < 3 || losses > 10) return;
     return {
       kind: "relief",
-      text: `Before this one I saw you lose ${count(losses)} in a row, so this win must feel good.`,
+      ways: [
+        `Before this one I saw you lose ${count(losses)} in a row, so this win must feel good.`,
+        `I saw you lose ${count(losses)} in a row before this one. You kept going, and it paid off!`,
+      ],
     };
   };
 
-  const roll = (): Memory | undefined => {
+  const roll = (): Idea | undefined => {
     const wins = inARow("win") + 1;
     if (now.result !== "win" || !worthSaying(wins)) return;
     return {
       kind: "roll",
-      text: `That's the ${ordinal(wins)} win in a row I've seen from you.`,
+      ways: [
+        `That's the ${ordinal(wins)} win in a row I've seen from you.`,
+        `With this one, I've seen you win ${count(wins)} in a row. Very nice!`,
+        `This win makes it ${count(wins)} in a row that I've seen from you!`,
+      ],
     };
   };
 
-  const opening = (): Memory | undefined => {
+  const opening = (): Idea | undefined => {
     const name = family(now);
     if (!name || !isWhole(now) || now.phaseLoss.opening >= 10) return;
     const last = games.find(
@@ -369,7 +424,10 @@ const storyMemories = (
     if (!last || !isWhole(last) || last.phaseLoss.opening < 20) return;
     return {
       kind: "opening",
-      text: `The last time I saw you in the ${name}, the opening was hard for you. It went much better this time.`,
+      ways: [
+        `The last time I saw you in the ${name}, the opening was hard for you. It went much better this time.`,
+        `The ${name} gave you trouble the last time I saw you play it. This time the opening went much better.`,
+      ],
     };
   };
 
@@ -442,8 +500,19 @@ export const recallForReview = ({
   // the last game you looked at.
   const then = said.find((s) => s.id === record.id);
   const last = said.at(-1);
-  const isFine = (part: "story" | "move") => (m?: Memory) =>
-    !!m && (then ? then[part] === m.kind : last?.[part] !== m.kind);
+  const words = (part: "story" | "move", idea?: Idea): Memory | undefined => {
+    if (!idea) return;
+    const before = then?.[part];
+    if (then)
+      return before && kindOf(before) === idea.kind
+        ? inWords(idea, wayOf(before))
+        : undefined;
+    if (kindOf(last?.[part]) === idea.kind) return;
+    return nextWords(
+      idea,
+      said.map((s) => s[part])
+    );
+  };
 
   const errors = [...(record.errors ?? [])].sort((a, b) => a.ply - b.ply);
   // Also the bare tags: his words about a move can still mention those.
@@ -451,9 +520,9 @@ export const recallForReview = ({
     ...habitsIn(e),
     ...e.tags,
   ]);
-  const story = storyMemories(record, habits, recent, history).find(
-    isFine("story")
-  );
+  const story = storyMemories(record, habits, recent, history)
+    .map((idea) => words("story", idea))
+    .find((m) => !!m);
 
   let before: Before[] | undefined;
   let move: MoveMemory | undefined;
@@ -464,8 +533,8 @@ export const recallForReview = ({
     habitsIn(e).forEach((h) => seen.add(h));
     if (!TOPIC[tag].test(commentAt(e.ply) ?? "")) continue;
     before ??= recent.games.slice(0, 40).map(beforeOf);
-    const m = habitMemory(e, before, recent.complete, false);
-    if (m && isFine("move")(m)) {
+    const m = words("move", habitMemory(e, before, recent.complete, false));
+    if (m) {
       move = { ...m, ply: e.ply };
       break;
     }
@@ -477,7 +546,7 @@ export const recallForReview = ({
 
 export interface Said {
   id: string;
-  story?: string;
+  story?: string; // Memory's `said`
   move?: string;
 }
 const MAX_SAID = 100;
@@ -504,8 +573,8 @@ export const noteSaid = (id: string, { story, move }: ReviewMemories) => {
   const all = loadSaid();
   const entry = all.find((s) => s.id === id) ?? {
     id,
-    story: story?.kind,
-    move: move?.kind,
+    story: story?.said,
+    move: move?.said,
   };
   write(SAID_KEY, [...all.filter((s) => s.id !== id), entry].slice(-MAX_SAID));
 };
@@ -519,7 +588,7 @@ export interface PlayedGame {
   plies: number;
   mistakes: number;
   habits: string[];
-  said?: string[]; // the memories he brought up
+  said?: string[]; // the memories he brought up: each one's `said`
 }
 const MAX_PLAYED = 50;
 
@@ -543,12 +612,19 @@ const liveRow = (played: PlayedGame[], result: Result) => {
 };
 
 const firstNew = (
-  options: (Memory | false | undefined)[],
+  ideas: (Idea | false | undefined)[],
   played: PlayedGame[]
-) =>
-  options.find(
-    (m): m is Memory => !!m && !played.at(-1)?.said?.includes(m.kind)
+): Memory | undefined => {
+  const lately = played.at(-1)?.said?.map(kindOf);
+  const idea = ideas.find((i): i is Idea => !!i && !lately?.includes(i.kind));
+  return (
+    idea &&
+    nextWords(
+      idea,
+      played.flatMap((g) => g.said ?? [])
+    )
   );
+};
 
 // How he starts a new game, instead of "Good luck!".
 export const recallAtStart = (
@@ -558,34 +634,62 @@ export const recallAtStart = (
   const last = played.at(-1);
   if (!last || last.result === "left") return;
   if (now - last.at > LONG_BREAK)
-    return {
-      kind: "start-break",
-      text: "It's been a while since our last game. Good to see you again!",
-    };
+    return nextWords(
+      {
+        kind: "start-break",
+        ways: [
+          "It's been a while since our last game. Good to see you again!",
+          "It's been a while! I'm glad you're back for another game.",
+        ],
+      },
+      played.flatMap((g) => g.said ?? [])
+    );
   const wins = liveRow(played, "win");
   const open = last.habits.find((h) => h.startsWith("hung-piece:"));
   return firstNew(
     [
       worthSaying(wins) && {
         kind: "start-roll",
-        text: `You've won our last ${count(wins)} games, so I'd better wake up.`,
+        ways: [
+          `You've won our last ${count(wins)} games, so I'd better wake up.`,
+          `You've beaten me ${count(wins)} times in a row. I'd like a win too!`,
+          `I've lost ${count(wins)} in a row to you. Time to do something about that!`,
+        ],
       },
       last.result !== "win" &&
         !!open && {
           kind: "start-habit",
-          text: `Last time ${describeHabit(open)}, so keep an eye on your pieces.`,
+          ways: [
+            `Last time ${describeHabit(open)}, so keep an eye on your pieces.`,
+            `One thing from last time: ${describeHabit(open)}. Before you move, check that your pieces are safe.`,
+            `Take your time and watch your pieces. Last time ${describeHabit(open)}.`,
+          ],
         },
       last.result === "win" && {
         kind: "start-win",
-        text: "You won last time, so I'll be careful.",
+        ways: [
+          "You won last time, so I'll be careful.",
+          "You beat me last time. Can you do it again?",
+          "You got me last time, so now I want my revenge!",
+          "I lost our last game. Let's see how this one goes!",
+        ],
       },
       last.result === "loss" && {
         kind: "start-loss",
-        text: "I won last time. Let's see if you can get me back!",
+        ways: [
+          "I won last time. Let's see if you can get me back!",
+          "I won the last one. This one could be yours!",
+          "Ready for your revenge? I won our last game.",
+          "Our last game went my way. Show me what you've got!",
+        ],
       },
       last.result === "draw" && {
         kind: "start-draw",
-        text: "Last time was a draw. Let's settle it!",
+        ways: [
+          "Last time was a draw. Let's settle it!",
+          "We drew last time. Let's see who gets this one!",
+          "Nobody won last time. Let's try that again!",
+        ],
       },
     ],
     played
@@ -627,16 +731,22 @@ export const recallAtEnd = (
     last?.plies >= LONG_ENOUGH &&
     last.mistakes >= 3 && {
       kind: "end-clean",
-      text: `Not one big mistake! Last time there were ${count(last.mistakes)}.`,
-      instead: true,
+      ways: [
+        `Not one big mistake! Last time there were ${count(last.mistakes)}.`,
+        `Last time you made ${count(last.mistakes)} big mistakes. This time, not one!`,
+        `No big mistakes at all, and last time there were ${count(last.mistakes)}. Well done!`,
+      ],
     };
-  return firstNew(
+  const memory = firstNew(
     [
       game.result === "win" &&
         losses >= 3 &&
         losses <= 10 && {
           kind: "end-relief",
-          text: `I'd won our last ${count(losses)} games, so well done!`,
+          ways: [
+            `I'd won our last ${count(losses)} games, so well done!`,
+            `You got me! I'd won the ${count(losses)} games before this one.`,
+          ],
         },
       clean,
       long &&
@@ -648,9 +758,14 @@ export const recallAtEnd = (
       game.result === "win" &&
         worthSaying(wins) && {
           kind: "end-roll",
-          text: `That's ${count(wins)} wins in a row for you.`,
+          ways: [
+            `That's ${count(wins)} wins in a row for you.`,
+            `You've now beaten me ${count(wins)} times in a row!`,
+            `That's ${count(wins)} in a row against me. I'll want a rematch!`,
+          ],
         },
     ],
     played
   );
+  return memory && { ...memory, instead: memory.kind === "end-clean" };
 };
