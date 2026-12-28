@@ -1,10 +1,11 @@
-# Copying Open Chess Coach
+# License and credits
 
 Open Chess Coach is a modified version of [Chesskit](https://github.com/GuillaumeSD/Chesskit)
 by GuillaumeSD. The original copyright notice below still applies, and all
-modifications are released under the same license (GNU AGPL v3).
+modifications are released under the same license (GNU AGPL v3). Chess engine:
+[Stockfish](https://stockfishchess.org) via [stockfish.js](https://github.com/nmrugg/stockfish.js).
 
-# Copying Chesskit
+## Original Chesskit notice
 
 Any file in this project that does not state otherwise and is not listed as an
 exception below is part of chesskit.
@@ -13,7 +14,7 @@ Chesskit is free software; you can redistribute and/or modify it under the terms
 of the GNU Affero General Public License as published by the Free Software
 Foundation; version 3 of the License.
 
-See the LICENSE file for a copy of the _GNU Affero General Public License_.
+See the [LICENCE](../LICENCE) file for a copy of the _GNU Affero General Public License_.
 
 ## Exceptions (free)
 

@@ -112,8 +112,4 @@ Tests: `npm test` (unit), and `npm run build && npm run test:e2e` (browser tests
 
 Bug reports, ideas and pull requests are welcome. Use **Report a problem** at the bottom of any page, or see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Credits and license
-
-Built on [Chesskit](https://github.com/GuillaumeSD/Chesskit) by GuillaumeSD, which provides the board, the Stockfish integration, move classification and game loading. Chess engine: [Stockfish](https://stockfishchess.org) via [stockfish.js](https://github.com/nmrugg/stockfish.js).
-
-Licensed under the GNU Affero General Public License v3, like Chesskit: you may use, change and share it freely, but if you share or host a modified version, its source code must stay open under the same license. See [LICENCE](LICENCE) and [COPYING.md](COPYING.md), which also lists the piece sets' licenses.
+[License and credits](docs/CREDITS.md)
