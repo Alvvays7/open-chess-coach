@@ -1,4 +1,5 @@
-// Practice your own mistakes as puzzles, with the coach next to the board.
+// Practice your own mistakes as puzzles, with the coach next to the board, and
+// ready-made puzzles when none of yours are due.
 import { APP_NAME } from "@/branding";
 import Board from "@/components/board";
 import { PageTitle } from "@/components/pageTitle";
@@ -11,7 +12,6 @@ import StartHere from "@/sections/loadGame/startHere";
 import PlayPanel from "@/sections/play/playPanel";
 import { usePlayBoardSize } from "@/sections/play/usePlayBoardSize";
 import CoachSays from "@/sections/playCoach/coachSays";
-import GoalMenu from "@/sections/practice/goalMenu";
 import PracticeControls from "@/sections/practice/practiceControls";
 import { Practice, usePractice } from "@/sections/practice/usePractice";
 import { Color } from "@/types/enums";
@@ -19,7 +19,9 @@ import {
   Box,
   Button,
   Grid2 as Grid,
+  Link,
   Stack,
+  Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
@@ -67,10 +69,7 @@ export default function PracticePage() {
       alignItems="start"
       gap={{ xs: 1.5, md: 4 }}
     >
-      <PageTitle
-        title={`${APP_NAME} · Practice your mistakes`}
-        heading="Practice your mistakes"
-      />
+      <PageTitle title={`${APP_NAME} · Practice`} heading="Practice" />
       {queue && puzzle ? (
         <PuzzleBoard practice={practice} boardBoxRef={boardBoxRef} />
       ) : (
@@ -121,14 +120,34 @@ function PuzzleBoard({ practice, boardBoxRef }: PuzzleBoardProps) {
       />
     </Box>
   );
+  // Yours are counted from the last ready-made one, if any came before them.
+  const before = queue.slice(0, index).map((p) => !!p.starter);
+  const from = before.lastIndexOf(true) + 1;
+  const count = `${index - from + 1} of ${queue.length - from}`;
   const coach = (
     <CoachSays
       talk={practice.talk}
       quiet={practice.checking}
-      caption={`${focus === "opening" ? "Opening " : ""}${index + 1} of ${queue.length}`}
+      caption={
+        puzzle.starter
+          ? "From Lichess"
+          : `${focus === "opening" ? "Opening " : ""}${count}`
+      }
     />
   );
-  const controls = <PracticeControls practice={practice} />;
+  const controls = (
+    <>
+      <PracticeControls practice={practice} />
+      {puzzle.starter && !practice.nextDue && (
+        <Typography variant="body2" color="text.secondary" textAlign="center">
+          <Link component={NextLink} href="/coach" color="inherit">
+            Review your games
+          </Link>{" "}
+          to practice your own mistakes.
+        </Typography>
+      )}
+    </>
+  );
 
   // On a phone he sits across the board from you, as in Play.
   return isPhone ? (
@@ -150,7 +169,7 @@ function PuzzleBoard({ practice, boardBoxRef }: PuzzleBoardProps) {
 
 // Nothing to solve: all done for now, or no mistakes yet.
 function NoPuzzle({ practice }: { practice: Practice }) {
-  const { queue, nextDue, firstTries, onlyGame, focus } = practice;
+  const { queue, nextDue, firstTries, onlyGame, focus, noMore } = practice;
   const [href, label] = onlyGame
     ? ["/play", "Back to the game"]
     : isPattern(focus)
@@ -163,21 +182,25 @@ function NoPuzzle({ practice }: { practice: Practice }) {
     : "";
   const score =
     total > 1 ? `You got ${firstTries} of ${total} on the first try. ` : "";
-  const text = total
-    ? `That's all of them for now. ${score}${back}`
-    : nextDue
-      ? `You're all caught up. ${back} New ones come from the games you review.`
-      : `Nothing to practice yet. Mistakes from your own games turn into puzzles here. ${getStarted.hint}`;
+  const text = noMore
+    ? "I couldn't load any more puzzles. Check your connection and try again."
+    : total
+      ? `That's all of them for now. ${score}${back}`
+      : nextDue
+        ? `You're all caught up. ${back} New ones come from the games you review.`
+        : `Nothing to practice yet. Mistakes from your own games turn into puzzles here. ${getStarted.hint}`;
 
   return (
     <Box width="100%" maxWidth={560} px={2} pt={{ md: 6 }}>
       <CoachSays talk={{ mood: "happy", text }}>
         {(total > 0 || nextDue) && (
           <Stack direction="row" gap={1}>
-            <Button variant="contained" component={NextLink} href={href}>
+            <Button variant="contained" onClick={practice.more}>
+              Keep going
+            </Button>
+            <Button component={NextLink} href={href}>
               {label}
             </Button>
-            <GoalMenu sx={{ px: 1.5 }} />
           </Stack>
         )}
       </CoachSays>

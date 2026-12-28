@@ -341,7 +341,7 @@ const fakeChessCom = async (page: Page) => {
 };
 
 test("empty pages ask for your username right there", async ({ page }) => {
-  for (const path of ["/coach", "/practice", "/openings"]) {
+  for (const path of ["/coach", "/openings"]) {
     await page.goto(path);
     await expect(page.getByLabel("Chess.com username")).toBeVisible();
     await expect(page.locator('a[href$="#my-games"]')).toHaveCount(0);

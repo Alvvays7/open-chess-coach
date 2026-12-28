@@ -24,7 +24,7 @@ No account, no paywall. Stockfish runs in your browser, and your games stay on y
 - **Play a live game against the coach.** He tells you what each move does and stops you before a costly mistake counts: *"Careful! I can take your knight there."* Take it back, or play on. Stuck? A hint gives you an idea first, then the piece, then the move. He plays at your level, down to 300, and makes the mistakes real players make there ([how →](docs/CALIBRATION.md#how-strong-the-coach-plays)).
 - **Review any game, move by move.** The coach says what happened in plain words: *"That leaves your knight on f3 open. Black can take it with the pawn."* Retry a mistake yourself, or watch the engine's line play out on the board.
 - **Your games in one click.** Add your Chess.com or Lichess username once and your recent games are ready to review. Or paste any PGN or Lichess link.
-- **Practice your own mistakes.** Every mistake becomes a puzzle, from games you review and games against the coach, and spaced repetition brings it back until you get it. Set a daily goal and keep a streak.
+- **Practice your own mistakes.** Every mistake becomes a puzzle, from games you review and games against the coach, and spaced repetition brings it back until you get it. When none are due, there are ready-made puzzles from Lichess at your level. Set a daily goal and keep a streak.
 - **A coach page that knows your weak spots.** The one mistake to work on now, with a button that starts just those puzzles. Then which phase costs you the most, how you use your clock, and how your accuracy is trending.
 - **Your openings.** How you score in each one, where your theory ends, and the slip you keep making, with the better move.
 - **A roadmap from 500 to 2200.** Six stages with goals measured on real players' games, checked against your own.
@@ -102,7 +102,7 @@ Tests: `npm test` (unit), and `npm run build && npm run test:e2e` (browser tests
 | Your games from Chess.com and Lichess | `src/lib/myAccounts.ts`, `src/sections/loadGame/` |
 | Coach page and saved stats | `src/sections/coach/`, `src/lib/nextStep.ts` (his words), `src/lib/coachHistory.ts`, `src/lib/patterns.ts` |
 | Playing the coach | `src/lib/playCoach.ts`, `src/lib/coachSummary.ts`, `src/lib/humanMoves.ts` (his moves), `src/lib/coachVoice.ts` (his words), `src/sections/playCoach/` |
-| Practice, streak and daily goal | `src/pages/practice.tsx`, `src/lib/practice.ts`, `src/lib/habit.ts` |
+| Practice, streak and daily goal | `src/pages/practice.tsx`, `src/lib/practice.ts`, `src/lib/starters.ts` (ready-made puzzles), `src/lib/habit.ts` |
 | Openings | `src/pages/openings.tsx` |
 | Roadmap | `src/sections/roadmap/`, `src/lib/roadmapVoice.ts` (the coach's words), `src/data/roadmap.ts` |
 | AI providers, prompts and chat | `src/lib/ai.ts`, `src/lib/coach.ts`, `src/lib/coachChat.ts` |

@@ -1,4 +1,4 @@
-// Practice your own mistakes: every mistake or blunder from your counted games
+// Your own mistakes as puzzles (starters.ts has ready-made ones): every mistake or blunder from your counted games
 // becomes a puzzle. Spaced repetition: solved puzzles come back later and
 // later, missed ones come back soon. Stored on this device only.
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/lib/coachHistory";
 import { isPattern, showsPattern } from "@/lib/patterns";
 import { COACH_NAME } from "@/lib/playCoach";
+import type { Starter } from "@/lib/starters";
 import { Chess, Move } from "chess.js";
 
 export interface Puzzle {
@@ -18,6 +19,10 @@ export interface Puzzle {
   error: CoachError;
   live?: boolean; // from a game against the coach
   pgn?: string; // the whole game, to show the move that led to the puzzle
+  // A ready-made puzzle, not a mistake you made. It can take several moves:
+  // `last` when this one ends it.
+  starter?: Starter;
+  last?: boolean;
 }
 
 interface SrsEntry {
@@ -29,7 +34,7 @@ const SRS_KEY = "practice-srs";
 const DAY = 24 * 60 * 60 * 1000;
 const INTERVALS = [10 * 60 * 1000, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY];
 
-const loadSrs = (): Record<string, SrsEntry> => {
+export const loadSrs = (): Record<string, SrsEntry> => {
   try {
     const v = JSON.parse(window.localStorage.getItem(SRS_KEY) || "{}");
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -98,11 +103,17 @@ export const nextDueAt = (puzzles: Puzzle[]): number | undefined => {
   return dues.length ? Math.min(...dues) : undefined;
 };
 
-export const recordAttempt = (id: string, solved: boolean) => {
+const LAST_BOX = INTERVALS.length - 1;
+export const isLearned = (e: SrsEntry) => e.box === LAST_BOX;
+
+// `once`: a puzzle that needn't come back if you solve it the first time.
+export const recordAttempt = (id: string, solved: boolean, once = false) => {
   const srs = loadSrs();
-  const box = solved
-    ? Math.min((srs[id]?.box ?? 0) + 1, INTERVALS.length - 1)
-    : 0;
+  const box = !solved
+    ? 0
+    : once && !srs[id]
+      ? LAST_BOX
+      : Math.min((srs[id]?.box ?? 0) + 1, LAST_BOX);
   srs[id] = { box, due: Date.now() + INTERVALS[box] };
   try {
     window.localStorage.setItem(SRS_KEY, JSON.stringify(srs));

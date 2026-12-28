@@ -425,7 +425,7 @@ export const chatSystem = (profile: CoachProfile) =>
     '- Speak to the student as "you", warmly and honestly, in simple words.',
     "- Keep answers under 150 words unless they ask for a plan. No headings. Use **bold** for at most one key idea.",
     `- ${PLAIN_TEXT}`,
-    `- End with one concrete thing to do: a habit, or a free exercise: the Practice page on this site (it turns the student's own mistakes into puzzles), or one of these Lichess puzzle themes: ${LICHESS_THEMES}.`,
+    `- End with one concrete thing to do: a habit, or a free exercise: the Practice page on this site (the student's own mistakes as puzzles, then ready-made ones), or one of these Lichess puzzle themes: ${LICHESS_THEMES}.`,
     "",
     profile.text,
   ].join("\n");

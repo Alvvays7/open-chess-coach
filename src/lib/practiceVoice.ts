@@ -126,24 +126,39 @@ export const practiceVoice = (
   };
   const because = (move: Move) => {
     const reason = why(move, puzzle);
-    return (
-      (reason && maybe([reason], 4)) ??
-      maybe([
-        "Better than {played}.",
-        "I like that more than {played}.",
-      ])?.replace("{played}", error.san)
-    );
+    const said = reason && maybe([reason], 4);
+    if (said || !error.san) return said;
+    return maybe([
+      "Better than {played}.",
+      "I like that more than {played}.",
+    ])?.replace("{played}", error.san);
   };
   const join = (...parts: (string | undefined)[]) =>
     parts.filter(Boolean).join(" ");
 
   return {
-    ask: () => {
+    // `intro` goes before the first ready-made puzzle.
+    ask: (intro?: string) => {
       const played = moveIn(error.fenBefore, error.san);
       const last = moveBefore(puzzle);
       const opponent = puzzle.live ? "me" : puzzle.opponent;
-      if (!played)
-        return `You're ${error.color === "w" ? "White" : "Black"}. What's the best move?`;
+      const you = error.color === "w" ? "White" : "Black";
+      if (puzzle.starter)
+        return join(
+          intro,
+          pick(
+            [
+              "You're {you}. What's the best move?",
+              "{they} just {last}. What would you play?",
+              "You're {you}, and {they} just {last}. What now?",
+              "{they} {last}. Find your best move.",
+              "It's your move with {you}. What do you see?",
+              "You have {you}. {they} just {last}. Any ideas?",
+            ],
+            { you, they: rival.they, last: last ? did(last) : "moved" }
+          )
+        );
+      if (!played) return `You're ${you}. What's the best move?`;
       return pick(
         [
           "Against {opponent} you {did}. What's better?",
@@ -276,6 +291,31 @@ export const practiceVoice = (
           : ""
       );
     },
+
+    // Your move was right (or he showed it), and the puzzle goes on.
+    goesOn: (move: Move, reply: Move, shown: boolean) =>
+      join(
+        pick(
+          shown
+            ? ["{san} is the move.", "It starts with {san}.", "I'd play {san}."]
+            : [
+                "Yes, {san}.",
+                "{san}, good.",
+                "Right, {san}.",
+                "That's it, {san}.",
+              ],
+          { san: move.san }
+        ),
+        pick(
+          [
+            "{they} {did}. What now?",
+            "Then {they} {did}. And now?",
+            "{they} {did}. How do you go on?",
+            "Now {they} {did}. What's next?",
+          ],
+          { they: rival.they, did: did(reply) }
+        )
+      ),
 
     shown: () =>
       good &&

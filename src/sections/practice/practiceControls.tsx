@@ -15,7 +15,9 @@ export default function PracticeControls({ practice }: { practice: Practice }) {
 
   const main = done
     ? {
-        label: index + 1 < queue.length ? "Next puzzle" : "Finish",
+        // (a ready-made one is always followed by another)
+        label:
+          puzzle.starter || index + 1 < queue.length ? "Next puzzle" : "Finish",
         icon: "mdi:arrow-right",
         onClick: next,
       }
@@ -29,7 +31,7 @@ export default function PracticeControls({ practice }: { practice: Practice }) {
 
   return (
     <Box display="grid" gridTemplateColumns="1fr 2fr 1fr" gap={1} width="100%">
-      {done && !puzzle.live ? (
+      {done && !puzzle.live && !puzzle.starter ? (
         <Button
           variant="outlined"
           color="inherit"

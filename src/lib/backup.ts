@@ -72,6 +72,7 @@ const PROGRESS_KEYS = [
   "roadmap-done",
   "coach-goal",
   "coach-plan",
+  "starter-level",
 ];
 export const hasProgress = async (): Promise<boolean> => {
   const filled = (v: string | null) => v !== null && v !== "" && v !== "[]";

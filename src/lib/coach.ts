@@ -173,7 +173,7 @@ Use exactly these four bold labels, each followed by 1-3 short sentences:
 **The story:** how the game went, turning points included.
 **What went well:** something genuine the student did right.
 **Lessons:** the 2-3 recurring causes behind the errors above (e.g. missed checks, undefended pieces), citing move numbers. You have no clock times, so say nothing about speed or rushing.
-**Practice next:** ONE concrete, free exercise for this week that targets the main lesson: a Lichess puzzle theme (only these: ${LICHESS_THEMES}) or the Practice page on this site, which turns the student's own mistakes into puzzles.
+**Practice next:** ONE concrete, free exercise for this week that targets the main lesson: a Lichess puzzle theme (only these: ${LICHESS_THEMES}) or the Practice page on this site, which has the student's own mistakes as puzzles, then ready-made ones.
 Under 220 words total.`;
 };
 
@@ -220,7 +220,7 @@ ${moments || "- none recorded"}
 Look at the moments above to find the 1-2 recurring causes (for example: leaving pieces undefended, missing checks and captures, ignoring the opponent's threat, poor endgame technique, unfamiliar opening).
 Then write, using these bold labels:
 **Your main weakness:** 1-2 sentences, citing evidence from the stats/moments.
-**Day 1:** ... through **Day 7:** one task per day, 15-30 minutes each, using only free resources: Lichess puzzles by theme (only these themes: ${LICHESS_THEMES}), the Practice page on this site (it turns the student's own mistakes into puzzles), or re-reviewing their own games here. Mix practice with at least one rated game per two days.
+**Day 1:** ... through **Day 7:** one task per day, 15-30 minutes each, using only free resources: Lichess puzzles by theme (only these themes: ${LICHESS_THEMES}), the Practice page on this site (the student's own mistakes as puzzles, then ready-made ones), or re-reviewing their own games here. Mix practice with at least one rated game per two days.
 **How to tell it's working:** one measurable target for next week (e.g. blunders per game below a number).
 Keep the whole plan under 250 words.`;
 };

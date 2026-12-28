@@ -47,7 +47,7 @@ const AFTER: { href: string; title: string; text: string }[] = [
   {
     href: "/practice",
     title: "Practice",
-    text: "Every mistake you make comes back as a puzzle, so you don't make it twice.",
+    text: "Your mistakes come back as puzzles, so you don't make them twice. There are ready-made ones too.",
   },
   {
     href: "/openings",

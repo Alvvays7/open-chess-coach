@@ -52,6 +52,7 @@ public/piece/firi | [James Faure](https://github.com/jfaure/Firi-pieceset) | [CC
 public/piece/chicago | [Benjamin Friedrich](https://github.com/benjfriedrich/chess-foundry-pack) | [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/)
 public/piece/iowa | [Benjamin Friedrich](https://github.com/benjfriedrich/chess-foundry-pack) | [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/)
 public/piece/oslo | [Benjamin Friedrich](https://github.com/benjfriedrich/chess-foundry-pack) | [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/)
+src/data/starterPuzzles.json | [Lichess puzzle database](https://database.lichess.org/#puzzles) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
 ## Exceptions (non-free)
 
