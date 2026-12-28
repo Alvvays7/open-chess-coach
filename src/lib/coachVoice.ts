@@ -18,6 +18,7 @@ import {
   newlySafe,
   PIECE_NAME,
   playUci,
+  pliesPlayed,
   safeFork,
   VALUE,
 } from "@/lib/boardFacts";
@@ -122,11 +123,13 @@ const whatItDoes = (
   if (opening)
     return vary(game, `This is the ${opening}.`, `Ah, the ${opening}.`);
 
-  const early = game.history().length <= 24;
-  const firstMove = !game
-    .history({ verbose: true })
-    .slice(0, -1)
-    .some((m) => m.to === move.from);
+  const early = pliesPlayed(game) <= 24;
+  const firstMove =
+    move.from[1] === (move.color === "w" ? "1" : "8") &&
+    !game
+      .history({ verbose: true })
+      .slice(0, -1)
+      .some((m) => m.to === move.from);
   if (early && "nb".includes(move.piece) && firstMove)
     return "cdef".includes(move.to[0]) && "3456".includes(move.to[1])
       ? vary(
@@ -201,7 +204,7 @@ export const aboutYourMove = (game: Chess, m: CommentaryInput): Commentary => {
 // Why he made his own move, in a few words.
 const whyIMoved = (game: Chess, move: Move): string => {
   const mine = PIECE_NAME[move.piece];
-  const ply = game.history().length;
+  const ply = pliesPlayed(game);
 
   const opening = newOpening(game);
   if (opening) return `That's the ${opening}.`;

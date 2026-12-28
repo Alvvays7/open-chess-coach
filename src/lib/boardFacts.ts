@@ -199,6 +199,11 @@ export const isEndgame = (board: Chess) =>
 export const moveNumber = (move: Move) =>
   Number(move.before.split(" ")[5]) || 1;
 
+// How many moves both sides have made. Counted from the move number, because a
+// game can start from a position in the middle.
+export const pliesPlayed = (game: Chess) =>
+  (game.moveNumber() - 1) * 2 + (game.turn() === "b" ? 1 : 0);
+
 export const isAlone = (board: Chess, color: Color) =>
   pieces(board).filter((p) => p.color === color).length === 1;
 

@@ -2,11 +2,14 @@
 import { Box, Stack, Typography } from "@mui/material";
 import { Chess } from "chess.js";
 import { useEffect, useRef } from "react";
+import { moveNumber } from "@/lib/boardFacts";
 import { currentOpening } from "@/lib/coachVoice";
 
 export default function MoveList({ game }: { game: Chess }) {
   const list = useRef<HTMLDivElement>(null);
-  const moves = game.history();
+  const moves = game.history({ verbose: true });
+  // Playing on from a review can start with a move by Black.
+  const blackFirst = moves[0]?.color === "b";
   const opening = currentOpening(game);
 
   useEffect(() => {
@@ -45,17 +48,22 @@ export default function MoveList({ game }: { game: Chess }) {
           pt: 1.25,
         }}
       >
-        {moves.map((san, i) => {
+        {moves.map((move, i) => {
           const latest = i === moves.length - 1;
           return [
-            i % 2 === 0 && (
+            (i === 0 || move.color === "w") && (
               <Typography
                 key={`n${i}`}
                 fontSize="0.85rem"
                 color="text.secondary"
                 py={0.4}
               >
-                {i / 2 + 1}.
+                {moveNumber(move)}.
+              </Typography>
+            ),
+            i === 0 && blackFirst && (
+              <Typography key="skipped" fontSize="0.9rem" px={1} py={0.3}>
+                …
               </Typography>
             ),
             <Box key={i}>
@@ -72,7 +80,7 @@ export default function MoveList({ game }: { game: Chess }) {
                   fontWeight: latest ? 600 : 400,
                 }}
               >
-                {san}
+                {move.san}
               </Typography>
             </Box>,
           ];

@@ -55,6 +55,7 @@ import { useMoveExplanation } from "./explainMove";
 import { useKeyMoments } from "../../hooks/useKeyMoments";
 import { useMemories } from "../../hooks/useMemories";
 import { useStudentInfo } from "../../hooks/useStudentSide";
+import { usePlayFromHere } from "../../playFromHere";
 import MyGameToggle from "./myGameToggle";
 import { useCoachLevel } from "../../hooks/useCoachLevel";
 import { buildLine, countFrom, describeMove, summarizeLine } from "./coachLine";
@@ -88,6 +89,7 @@ export default function CoachBubble() {
   const { goToMove } = useChessActions(boardAtom);
   const setBoard = useSetAtom(boardAtom);
   const ai = useMoveExplanation();
+  const { playInstead } = usePlayFromHere();
   const isPhone = useMediaQuery(useTheme().breakpoints.down("sm"));
 
   const { side: student, watching } = useStudentInfo();
@@ -556,6 +558,9 @@ export default function CoachBubble() {
         if (whyBtn) actions.push(whyBtn);
         actions.push(
           btn("Best move", () => showBest(idx), "mdi:lightbulb-on-outline")
+        );
+        actions.push(
+          btn("Take back and play", playInstead, "mdi:chess-knight")
         );
       }
       const theirBigError =

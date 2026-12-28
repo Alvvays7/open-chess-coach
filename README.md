@@ -23,6 +23,7 @@ No account, no paywall. Stockfish runs in your browser, and your games stay on y
 
 - **Play a live game against the coach.** He tells you what each move does and stops you before a costly mistake counts: *"Careful! I can take your knight there."* Take it back, or play on. Stuck? A hint gives you an idea first, then the piece, then the move. He plays at your level, down to 300, and makes the mistakes real players make there ([how →](docs/CALIBRATION.md#how-strong-the-coach-plays)).
 - **Review any game, move by move.** The coach says what happened in plain words: *"That leaves your knight on f3 open. Black can take it with the pawn."* Retry a mistake yourself, or watch the engine's line play out on the board.
+- **Play on from any position.** In a review, pick a move and play it out against the coach, or take back a mistake and try again. One tap brings you back to the review.
 - **Your games in one click.** Add your Chess.com or Lichess username once and your recent games are ready to review. Or paste any PGN or Lichess link.
 - **Practice your own mistakes.** Every mistake becomes a puzzle, from games you review and games against the coach, and spaced repetition brings it back until you get it. When none are due, there are ready-made puzzles from Lichess at your level. Set a daily goal and keep a streak.
 - **A coach page that knows your weak spots.** The one mistake to work on now, with a button that starts just those puzzles. Then which phase costs you the most, how you use your clock, and how your accuracy is trending.

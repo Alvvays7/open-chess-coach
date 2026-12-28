@@ -1,4 +1,4 @@
-import { Stack, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Stack, useMediaQuery, useTheme } from "@mui/material";
 import { atom, useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
 import { Arrow, Square } from "react-chessboard/dist/chessboard/types";
@@ -9,6 +9,7 @@ import OpponentPicker from "@/sections/play/opponentPicker";
 import PlayPanel from "@/sections/play/playPanel";
 import { usePlayBoardSize } from "@/sections/play/usePlayBoardSize";
 import { Color } from "@/types/enums";
+import BackToReview from "./backToReview";
 import CoachSays from "./coachSays";
 import GameControls, { StopChoices } from "./gameControls";
 import GameSummary, { Result } from "./gameSummary";
@@ -59,12 +60,14 @@ export default function PlayCoach() {
     .history({ verbose: true })
     .filter((move) => move.color === you).length;
 
+  // On a phone, the way back to the review fits under a slightly smaller board.
+  const room = isPhone && match?.from ? 48 : 0;
   const board = (
     <Board
       id="CoachBoard"
       canPlay={coach.playing && !coach.stopped && !elsewhere ? you : false}
       gameAtom={coachGameAtom}
-      boardSize={boardSize}
+      boardSize={boardSize - room}
       whitePlayer={you === Color.White ? student : opponent}
       blackPlayer={you === Color.White ? opponent : student}
       boardOrientation={you}
@@ -91,7 +94,7 @@ export default function PlayCoach() {
     return match ? (
       <Stack alignItems="stretch" gap={1.25} width={boardSize}>
         <CoachSays talk={talk ?? match.talk} turn={turn} />
-        {board}
+        <Box alignSelf="center">{board}</Box>
         {match.over && <Result coach={coach} />}
         {stopped ? (
           <StopChoices coach={coach} />
@@ -99,6 +102,7 @@ export default function PlayCoach() {
           <GameControls coach={coach} />
         )}
         {match.over && <GameSummary coach={coach} />}
+        <BackToReview coach={coach} />
       </Stack>
     ) : (
       <PlayPanel>{newGame}</PlayPanel>
@@ -128,6 +132,7 @@ export default function PlayCoach() {
               <MoveList game={coach.game} />
             )}
             <GameControls coach={coach} />
+            <BackToReview coach={coach} />
           </>
         ) : (
           newGame

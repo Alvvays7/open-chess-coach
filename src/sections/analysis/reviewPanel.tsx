@@ -9,6 +9,7 @@ import CoachBubble from "./panelBody/analysisTab/coachBubble";
 import GameSummary from "./panelBody/analysisTab/gameSummary";
 import ShareGame from "./panelBody/analysisTab/shareGame";
 import LoadGame from "./panelHeader/loadGame";
+import { AskToReplace } from "./playFromHere";
 import ReviewControls from "./reviewControls";
 import ReviewTabs from "./reviewTabs";
 import { reviewDialogAtom } from "./states";
@@ -46,6 +47,7 @@ export default function ReviewPanel() {
 
       <GameSummary />
       <ShareGame />
+      <AskToReplace />
       <EngineSettingsDialog
         open={dialog === "settings"}
         onClose={() => setDialog(null)}

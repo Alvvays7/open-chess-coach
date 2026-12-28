@@ -7,6 +7,7 @@
 import { Chess, Color, PieceSymbol, Square } from "chess.js";
 import weights from "@/data/humanMoves.json";
 import { openings } from "@/data/openings";
+import { pliesPlayed } from "@/lib/boardFacts";
 import { getLineWinPercentage } from "@/lib/engine/helpers/winPercentage";
 import { LineEval } from "@/types/eval";
 
@@ -99,7 +100,7 @@ export const describeMoves = (game: Chess, lines: LineEval[]): Candidate[] => {
   const history = game.history({ verbose: true });
   const theirLast = history.at(-1);
   const myLast = history.at(-2);
-  const ply = history.length;
+  const ply = pliesPlayed(game);
   const queensOn = game
     .board()
     .flat()

@@ -17,6 +17,7 @@ import { useRouter } from "next/router";
 import { useState } from "react";
 import { useKeyMoments } from "./hooks/useKeyMoments";
 import { useMyGame } from "./hooks/useMyGame";
+import { usePlayFromHere } from "./playFromHere";
 import {
   boardAtom,
   evaluationProgressAtom,
@@ -46,6 +47,7 @@ export default function MoreMenu({ analyze, toStart, toEnd, flip, sx }: Props) {
   const { goToMove } = useChessActions(boardAtom);
   const keyMoments = useKeyMoments();
   const mine = useMyGame();
+  const { playFromHere } = usePlayFromHere();
 
   const ply = board.history().length;
   const hasMoves = game.history().length > 0;
@@ -103,6 +105,8 @@ export default function MoreMenu({ analyze, toStart, toEnd, flip, sx }: Props) {
         transformOrigin={{ vertical: "bottom", horizontal: "right" }}
         slotProps={{ list: { dense: true, "aria-label": "More" } }}
       >
+        {item("Play from here", "mdi:chess-knight", playFromHere)}
+        <Divider />
         {item("Flip board", "mdi:swap-vertical", flip)}
         {item("Start of the game", "mdi:skip-backward-outline", toStart)}
         {item("End of the game", "mdi:skip-forward-outline", toEnd)}

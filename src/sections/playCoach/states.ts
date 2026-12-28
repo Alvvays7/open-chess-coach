@@ -28,12 +28,23 @@ export interface Stop {
   answer?: "take back" | "play on";
 }
 
+// A game that starts from a review ("Play from here"): its position, what he
+// says first, and the way back to the same move.
+export interface From {
+  fen: string;
+  intro: string;
+  pgn: string; // the reviewed game
+  board: string; // the board you left, as a PGN; empty at the start
+  whiteAtBottom: boolean;
+}
+
 export interface Match extends GameNotes {
   you: Color;
   elo: number;
   talk: CoachTalk;
   stop?: Stop;
   over?: boolean;
+  from?: From;
   said?: string[]; // what he brought up from earlier games (memory.ts)
 }
 
@@ -43,10 +54,10 @@ export const matchAtom = atom<Match | null>(null); // null: not started
 // The same game is being played in another tab: this one only shows it.
 export const elsewhereAtom = atom(false);
 
-export const newCoachGame = (you: Color, elo: number): Chess => {
+export const newCoachGame = (you: Color, elo: number, fen?: string): Chess => {
   const coach = { name: COACH_NAME, rating: elo };
   const student = { name: "You" };
-  return setGameHeaders(new Chess(), {
+  return setGameHeaders(new Chess(fen), {
     white: you === Color.White ? student : coach,
     black: you === Color.White ? coach : student,
   });
@@ -94,10 +105,35 @@ export const peekAtMatch = (): { game: Chess; match: Match } | undefined => {
       moves: string[];
     };
     if (!match.talk.text) return undefined;
-    const game = newCoachGame(match.you, match.elo);
+    const game = newCoachGame(match.you, match.elo, match.from?.fen);
     moves.forEach((move) => game.move(move));
     return { game, match };
   } catch {
     return undefined; // nothing saved, or not readable
   }
 };
+
+// The game against him that isn't finished yet, if there is one.
+export const unfinishedMatch = () => {
+  const saved = peekAtMatch();
+  return saved && !saved.match.over && saved.game.history().length
+    ? saved
+    : undefined;
+};
+
+export const startFromAtom = atom(
+  null,
+  (_get, set, you: Color, elo: number, from: From) => {
+    const game = newCoachGame(you, elo, from.fen);
+    const match: Match = {
+      you,
+      elo,
+      from,
+      talk: { mood: "happy", text: from.intro },
+    };
+    saveMatch(game, match);
+    set(elsewhereAtom, false);
+    set(coachGameAtom, game);
+    set(matchAtom, match);
+  }
+);

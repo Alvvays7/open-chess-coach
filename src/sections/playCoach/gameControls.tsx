@@ -112,7 +112,7 @@ export default function GameControls({
           Review
         </Button>
       )}
-      <Button variant="outlined" sx={SMALL} onClick={coach.leave}>
+      <Button variant="outlined" sx={SMALL} onClick={coach.playAgain}>
         Play again
       </Button>
     </Box>

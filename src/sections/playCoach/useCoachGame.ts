@@ -22,6 +22,7 @@ import {
   recallAtStart,
 } from "@/lib/memory";
 import { stopWarning } from "@/lib/playCoach";
+import { loadPuzzles } from "@/lib/practice";
 import { Color, EngineName, MoveClassification } from "@/types/enums";
 import { createCoachEyes } from "./coachEyes";
 import {
@@ -37,6 +38,7 @@ import {
   newCoachGame,
   SAVED_KEY,
   saveMatch,
+  startFromAtom,
 } from "./states";
 
 // Long enough to see his reaction before he moves.
@@ -49,6 +51,7 @@ export const useCoachGame = () => {
   const setBoard = useSetAtom(coachBoardAtom);
   const { playMove, goToMove } = useChessActions(coachGameAtom);
 
+  const startFrom = useSetAtom(startFromAtom);
   const store = useStore();
   const [following, setFollowing] = useAtom(elsewhereAtom);
 
@@ -119,13 +122,23 @@ export const useCoachGame = () => {
   useEffect(() => {
     if (!mistakes?.length || !match) return;
     try {
+      // Playing on from a review can lead to the same mistake again: Practice
+      // needs each position once.
+      const known = match.from
+        ? loadPuzzles().filter((p) => p.recordId !== gameId)
+        : [];
+      const fresh = mistakes.filter(
+        (e) => !known.some((p) => p.error.fenBefore === e.fenBefore)
+      );
+      setInPractice(0);
+      if (!fresh.length) return;
       saveLiveMistakes({
         id: gameId,
         student: match.you,
-        errors: mistakes,
+        errors: fresh,
         pgn: game.pgn(),
       });
-      setInPractice(mistakes.length);
+      setInPractice(fresh.length);
     } catch (e) {
       console.error("Could not save the mistakes", e); // storage is full
       setInPractice(0);
@@ -153,7 +166,10 @@ export const useCoachGame = () => {
       habits: [...new Set(slips.flatMap(habitsIn))],
     };
     const said = m.said ?? [];
-    const memory = said.length < 2 ? recallAtEnd(played, slips) : undefined;
+    // A game from a review is only for trying things: he doesn't count it.
+    const counts = !m.from;
+    const memory =
+      counts && said.length < 2 ? recallAtEnd(played, slips) : undefined;
     const advice = closingAdvice(game, m.you, m);
     update({
       over: true,
@@ -164,11 +180,12 @@ export const useCoachGame = () => {
           : [memory?.text, advice].filter(Boolean).join(" ") || undefined,
       },
     });
-    notePlayed({
-      ...played,
-      at: Date.now(),
-      said: memory ? [...said, memory.said] : said,
-    });
+    if (counts)
+      notePlayed({
+        ...played,
+        at: Date.now(),
+        said: memory ? [...said, memory.said] : said,
+      });
   };
 
   // The board shows the last move, plus its badge once it's been rated.
@@ -205,7 +222,8 @@ export const useCoachGame = () => {
         const again = m.stop?.fenBefore === fenBefore;
         // A slip you know from earlier games: he may say so, once a game.
         const slip = m.mistakes?.at(-1)?.ply === moves;
-        const quiet = again || m.said?.some((k) => !k.startsWith("start"));
+        const quiet =
+          again || !!m.from || m.said?.some((k) => !k.startsWith("start"));
         const memory =
           slip && !quiet
             ? recallAtMistake(m.mistakes ?? [], warning.text)
@@ -339,7 +357,12 @@ export const useCoachGame = () => {
   const resign = () =>
     finish({ mood: "neutral", text: "Good game! Thanks for playing." }, true);
 
-  // Back to the start screen.
+  // Back to the start screen, or to the position you came with.
+  const playAgain = () => {
+    if (!match?.from || changedElsewhere()) return leave();
+    startFrom(match.you, match.elo, match.from);
+  };
+
   const leave = () => {
     if (changedElsewhere()) return follow(); // a new game in another tab
     forgetMatch();
@@ -367,6 +390,7 @@ export const useCoachGame = () => {
     playOn,
     takeBack,
     resign,
+    playAgain,
     leave,
     gameId,
     toPractice: mistakes?.length ? inPractice : 0,

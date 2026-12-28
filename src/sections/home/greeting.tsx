@@ -15,16 +15,15 @@ import {
 import { hasAccounts, loadAccounts } from "@/lib/myAccounts";
 import { duePuzzles, loadPuzzles } from "@/lib/practice";
 import { pendingGames } from "@/sections/loadGame/batchReview";
-import { peekAtMatch } from "@/sections/playCoach/states";
+import { unfinishedMatch } from "@/sections/playCoach/states";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { Chess } from "chess.js";
 import NextLink from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const unfinishedGame = () => {
-  const saved = peekAtMatch();
-  if (!saved || saved.match.over || !saved.game.history().length) return;
-  return { yourTurn: saved.game.turn() === saved.match.you };
+  const saved = unfinishedMatch();
+  return saved && { yourTurn: saved.game.turn() === saved.match.you };
 };
 
 export const hasBeenHere = (): boolean =>

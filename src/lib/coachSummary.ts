@@ -1,5 +1,5 @@
 // What the coach remembers of a live game, and how he sums it up at the end.
-import { moveNumber } from "@/lib/boardFacts";
+import { moveNumber, pliesPlayed } from "@/lib/boardFacts";
 import { Chess } from "chess.js";
 import { CoachError, toCoachError } from "@/lib/coachHistory";
 import { CommentaryInput, MistakeTag } from "@/lib/commentary";
@@ -35,7 +35,7 @@ const mistakeIn = (game: Chess, m: CommentaryInput): CoachError | undefined => {
       fenBefore: move.before,
       classification: m.classification,
       winLoss: Math.max(0, win() - win(m.lineAfter)),
-      phase: getPhase(ply, move.before, false),
+      phase: getPhase(pliesPlayed(game), move.before, false),
     },
     move.lan,
     m.linesBefore,
