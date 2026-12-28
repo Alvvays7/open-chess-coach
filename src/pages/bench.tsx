@@ -335,7 +335,7 @@ export default function BenchPage() {
   return (
     <Box sx={{ maxWidth: 1000, mx: "auto", px: 2, py: 4 }}>
       <Head>
-        <title>Benchmark · Open Chess Coach</title>
+        <title>Benchmark · ChessAlvvaysOn</title>
         <meta name="robots" content="noindex" />
       </Head>
       <Typography component="h1" variant="h4" fontWeight={650} gutterBottom>

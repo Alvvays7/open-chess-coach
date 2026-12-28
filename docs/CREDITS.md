@@ -1,6 +1,6 @@
 # License and credits
 
-Open Chess Coach is a modified version of [Chesskit](https://github.com/GuillaumeSD/Chesskit)
+ChessAlvvaysOn is a modified version of [Chesskit](https://github.com/GuillaumeSD/Chesskit)
 by GuillaumeSD. The original copyright notice below still applies, and all
 modifications are released under the same license (GNU AGPL v3). Chess engine:
 [Stockfish](https://stockfishchess.org) via [stockfish.js](https://github.com/nmrugg/stockfish.js).

@@ -65,7 +65,7 @@ export const variantOf = (pgn: string): string | undefined => {
 };
 
 const variantError = (v: string) => ({
-  error: `This is a ${v} game. Open Chess Coach only reviews standard chess: the engine and the coach don't know ${v} rules, so the review would be wrong.`,
+  error: `This is a ${v} game. ChessAlvvaysOn only reviews standard chess: the engine and the coach don't know ${v} rules, so the review would be wrong.`,
 });
 
 export type GameInput =

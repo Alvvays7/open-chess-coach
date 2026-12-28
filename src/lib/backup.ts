@@ -138,11 +138,11 @@ export const parseBackup = (
   try {
     data = JSON.parse(text);
   } catch {
-    return { error: "This file isn't an Open Chess Coach backup." };
+    return { error: "This file isn't a ChessAlvvaysOn backup." };
   }
   const b = data as Partial<Backup> | null;
   if (!b || typeof b !== "object" || b.app !== BACKUP_APP)
-    return { error: "This file isn't an Open Chess Coach backup." };
+    return { error: "This file isn't a ChessAlvvaysOn backup." };
   if (typeof b.format !== "number" || b.format > BACKUP_FORMAT)
     return {
       error:

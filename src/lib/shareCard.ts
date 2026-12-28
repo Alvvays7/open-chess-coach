@@ -186,7 +186,7 @@ export async function drawShareCard(data: ShareCardData): Promise<Blob> {
   ctx.restore();
   ctx.fillStyle = INK;
   ctx.font = font(650, 22);
-  ctx.fillText("Open Chess Coach", x + fs + 16, PAD + 32);
+  ctx.fillText("ChessAlvvaysOn", x + fs + 16, PAD + 32);
   ctx.fillStyle = MUTED;
   ctx.font = font(450, 17);
   ctx.fillText("Free game review", x + fs + 16, PAD + 56);

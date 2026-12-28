@@ -2,7 +2,7 @@
 
 <img src="public/apple-touch-icon.png" width="72" alt="">
 
-# Open Chess Coach
+# ChessAlvvaysOn
 
 **A free chess coach. Review your games, or play live against him.**<br>
 No account, no paywall. Stockfish runs in your browser, and your games stay on your device.

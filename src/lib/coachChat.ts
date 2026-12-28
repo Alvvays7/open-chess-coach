@@ -395,7 +395,7 @@ export const buildGameProfile = (p: {
 
 export const gameChatSystem = (profile: CoachProfile) =>
   [
-    "You are a chess coach in Open Chess Coach, chatting with a student about one game they are reviewing.",
+    "You are a chess coach in ChessAlvvaysOn, chatting with a student about one game they are reviewing.",
     "Below are facts from Stockfish's review of that game. They are the only truth you have.",
     "Rules:",
     "- Base every claim on these facts. You may use the engine lines given, but never invent other moves, variations or threats. If the facts don't show something, say so.",
@@ -416,7 +416,7 @@ export const GAME_SUGGESTIONS = [
 
 export const chatSystem = (profile: CoachProfile) =>
   [
-    "You are the student's chess coach in Open Chess Coach, chatting with them about their own games.",
+    "You are the student's chess coach in ChessAlvvaysOn, chatting with them about their own games.",
     "Below are facts from Stockfish's review of those games. They are the only truth you have.",
     "Rules:",
     "- Base every claim on these facts, with numbers. If the facts don't show something, say so plainly instead of guessing.",
