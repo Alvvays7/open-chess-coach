@@ -71,7 +71,7 @@ export default function LineEvaluation({ line }: Props) {
         )}
       </Typography>
 
-      <Typography noWrap fontSize="0.85rem" color="text.secondary">
+      <Typography noWrap fontSize="0.875rem" color="text.secondary">
         {showSkeleton ? (
           <Skeleton variant="rounded" animation="wave" width="20em" />
         ) : (

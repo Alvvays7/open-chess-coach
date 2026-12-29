@@ -347,7 +347,7 @@ export default function CoachBubble() {
       color={primary ? "primary" : "inherit"}
       startIcon={icon && !isPhone ? <Icon icon={icon} /> : undefined}
       onClick={onClick}
-      sx={{ py: 0.4, px: isPhone ? 1 : 1.25, fontSize: "0.8rem", minWidth: 0 }}
+      sx={{ py: 0.25, px: isPhone ? 1 : 1.25, fontSize: "0.8rem", minWidth: 0 }}
     >
       {label}
     </Button>
@@ -725,7 +725,7 @@ export default function CoachBubble() {
                 direction="row"
                 alignItems="center"
                 spacing={0.75}
-                mb={0.4}
+                mb={0.5}
               >
                 {mode.kind === "normal" && cls && lastMove && (
                   <Image
@@ -735,14 +735,14 @@ export default function CoachBubble() {
                     height={18}
                   />
                 )}
-                <Typography fontWeight={600} fontSize="0.93rem">
+                <Typography fontWeight={600} fontSize="0.95rem">
                   {title}
                 </Typography>
               </Stack>
             )}
             {text && (
               <Typography
-                fontSize="0.9rem"
+                fontSize="0.875rem"
                 lineHeight={isPhone ? 1.38 : undefined}
                 color={title ? "text.secondary" : "text.primary"}
               >
@@ -753,14 +753,14 @@ export default function CoachBubble() {
             {showAi && ai.current?.status === "loading" && (
               <Stack direction="row" alignItems="center" spacing={1} mt={1}>
                 <CircularProgress size={14} />
-                <Typography fontSize="0.85rem" color="text.secondary">
+                <Typography fontSize="0.875rem" color="text.secondary">
                   Thinking…
                 </Typography>
               </Stack>
             )}
             {showAi && ai.current?.status === "done" && (
               <Typography
-                fontSize="0.9rem"
+                fontSize="0.875rem"
                 mt={1}
                 pt={1}
                 sx={{ borderTop: 1, borderColor: "divider" }}
@@ -770,7 +770,7 @@ export default function CoachBubble() {
             )}
             {showAi && ai.current?.status === "error" && (
               <Typography
-                fontSize="0.82rem"
+                fontSize="0.8rem"
                 color="error"
                 mt={1}
                 sx={{ wordBreak: "break-word" }}
@@ -782,7 +782,7 @@ export default function CoachBubble() {
               </Typography>
             )}
             {showAi && ai.notConfigured && (
-              <Typography fontSize="0.82rem" color="text.secondary" mt={1}>
+              <Typography fontSize="0.8rem" color="text.secondary" mt={1}>
                 Connect an AI in{" "}
                 <Link component={NextLink} href="/ai-settings">
                   AI settings
@@ -846,7 +846,7 @@ function LineControls({
         alignItems="center"
         columnGap={0.5}
         rowGap={0.25}
-        sx={{ fontSize: "0.85rem", fontVariantNumeric: "tabular-nums" }}
+        sx={{ fontSize: "0.875rem", fontVariantNumeric: "tabular-nums" }}
       >
         <IconButton
           size="small"
@@ -880,7 +880,7 @@ function LineControls({
                 border: 0,
                 borderRadius: "6px",
                 px: 0.5,
-                py: 0.1,
+                py: 0,
                 cursor: "pointer",
                 "&:hover": { bgcolor: "action.hover" },
               }}
@@ -925,14 +925,14 @@ function LineAiText({
     return (
       <Stack direction="row" alignItems="center" spacing={1} mt={1}>
         <CircularProgress size={14} />
-        <Typography fontSize="0.85rem" color="text.secondary">
+        <Typography fontSize="0.875rem" color="text.secondary">
           Thinking…
         </Typography>
       </Stack>
     );
   if (explanation.status === "error")
     return (
-      <Typography fontSize="0.82rem" color="error" mt={1}>
+      <Typography fontSize="0.8rem" color="error" mt={1}>
         {explanation.text}{" "}
         <Link component={NextLink} href="/ai-settings">
           Check AI settings
@@ -941,7 +941,7 @@ function LineAiText({
     );
   return (
     <Typography
-      fontSize="0.9rem"
+      fontSize="0.875rem"
       mt={1}
       pt={1}
       sx={{ borderTop: 1, borderColor: "divider" }}

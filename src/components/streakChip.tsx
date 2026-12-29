@@ -55,7 +55,7 @@ export default function StreakChip() {
     <Tooltip
       title={
         doneToday
-          ? `Daily goal done: ${today} of ${goal} puzzles. ${streak}-day streak!`
+          ? `Daily goal done: ${today} of ${goal} puzzles. ${streak}-day streak.`
           : streak
             ? `${streak}-day practice streak. Today: ${today} of ${goal} puzzles, solve them to keep it going.`
             : `Solve ${goal} practice puzzles today to start a streak (${today} of ${goal} done).`
@@ -91,7 +91,7 @@ export default function StreakChip() {
         />
         {streak > 0 && (
           <Typography
-            fontSize="0.85rem"
+            fontSize="0.875rem"
             fontWeight={600}
             sx={{ fontVariantNumeric: "tabular-nums" }}
           >

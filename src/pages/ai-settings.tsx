@@ -273,7 +273,7 @@ export default function AiSettingsPage() {
         {status.kind === "saved" && <Alert severity="success">Saved.</Alert>}
         {status.kind === "ok" && (
           <Alert severity="success">
-            It works! The coach says: <em>“{status.reply}”</em>
+            It works. The coach says: “{status.reply}”
           </Alert>
         )}
         {status.kind === "error" && (

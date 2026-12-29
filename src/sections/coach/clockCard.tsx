@@ -17,7 +17,7 @@ export default function ClockCard({ records }: { records: CoachGameRecord[] }) {
           const findings = timeFindings(s);
           return (
             <Box key={s.speed}>
-              <Typography fontSize="0.85rem" color="text.secondary" mb={0.5}>
+              <Typography fontSize="0.875rem" color="text.secondary" mb={0.5}>
                 {SPEED_NAMES[s.speed]} · {plural(s.games, "game")}
               </Typography>
               <Stack spacing={1}>

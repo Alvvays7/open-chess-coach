@@ -82,7 +82,7 @@ export default function StartHere({ onStart }: Props) {
       {my.loading && (
         <Stack direction="row" alignItems="center" gap={1} py={1}>
           <CircularProgress size={16} />
-          <Typography fontSize="0.85rem" color="text.secondary">
+          <Typography fontSize="0.875rem" color="text.secondary">
             Loading your recent games…
           </Typography>
         </Stack>
@@ -91,7 +91,7 @@ export default function StartHere({ onStart }: Props) {
       <MyGamesProblems my={my} onFix={() => setEditing(true)} />
 
       {games && games.length === 0 && (
-        <Typography fontSize="0.85rem" color="text.secondary">
+        <Typography fontSize="0.875rem" color="text.secondary">
           No recent games found. Play a game, then come back here.
         </Typography>
       )}
@@ -107,7 +107,7 @@ export default function StartHere({ onStart }: Props) {
             }}
           />
           {pending.length === 0 && !ran && (
-            <Typography fontSize="0.85rem" color="text.secondary">
+            <Typography fontSize="0.875rem" color="text.secondary">
               Your recent games are already reviewed. Pick any of them on the{" "}
               <Link component={NextLink} href="/" color="inherit">
                 Review page

@@ -14,7 +14,7 @@ export default function BackupReminder({ games }: { games: number }) {
 
   return (
     <Box textAlign="center">
-      <Typography fontSize="0.85rem" color="text.secondary">
+      <Typography fontSize="0.875rem" color="text.secondary">
         Your {games} reviewed games and your progress are saved only in this
         browser.{" "}
         {clearsUnusedData()

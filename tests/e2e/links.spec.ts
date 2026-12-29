@@ -22,7 +22,7 @@ test("unknown pages get the coach's not-found page", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("link", { name: "Review a game" }).click();
   await expect(
-    page.getByRole("heading", { name: "Understand every move you play." })
+    page.getByRole("heading", { name: "Understand every move you play" })
   ).toBeVisible();
 });
 
@@ -385,6 +385,6 @@ test("the Saved page explains itself when empty", async ({ page }) => {
   await expect(page.getByRole("list", { name: "Saved games" })).toBeHidden();
   await page.getByRole("link", { name: "Review a game" }).click();
   await expect(
-    page.getByRole("heading", { name: "Understand every move you play." })
+    page.getByRole("heading", { name: "Understand every move you play" })
   ).toBeVisible();
 });

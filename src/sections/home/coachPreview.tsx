@@ -67,7 +67,7 @@ const SLIDES: Slide[] = [
     mood: "excited",
     meme: "mindblown",
     chips: [
-      { label: "Show the idea", icon: "mdi:creation-outline" },
+      { label: "Show the idea", icon: "mdi:play-circle-outline" },
       { label: "Next key moment", icon: "mdi:skip-next-outline" },
     ],
   },
@@ -106,10 +106,9 @@ export default function CoachPreview() {
       }}
     >
       <Typography
-        variant="overline"
+        fontSize="0.8rem"
         color="text.secondary"
         sx={{
-          letterSpacing: "0.08em",
           lineHeight: 1,
           display: "block",
           mb: 1.5,
@@ -167,7 +166,7 @@ export default function CoachPreview() {
                   direction="row"
                   alignItems="center"
                   spacing={0.75}
-                  mb={0.4}
+                  mb={0.5}
                 >
                   <Image
                     src={asset(`icons/${sl.icon}.png`)}
@@ -175,11 +174,11 @@ export default function CoachPreview() {
                     width={18}
                     height={18}
                   />
-                  <Typography fontWeight={600} fontSize="0.93rem">
+                  <Typography fontWeight={600} fontSize="0.95rem">
                     {sl.title}
                   </Typography>
                 </Stack>
-                <Typography fontSize="0.9rem" color="text.secondary">
+                <Typography fontSize="0.875rem" color="text.secondary">
                   {sl.text}
                 </Typography>
                 {/* What the buttons look like; the real ones live in the review. */}
@@ -197,7 +196,7 @@ export default function CoachPreview() {
                         display: "inline-flex",
                         alignItems: "center",
                         gap: 0.5,
-                        py: 0.4,
+                        py: 0.5,
                         px: 1.25,
                         borderRadius: 1,
                         fontSize: "0.8rem",

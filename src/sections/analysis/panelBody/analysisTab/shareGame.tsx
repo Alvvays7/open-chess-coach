@@ -210,7 +210,7 @@ export default function ShareGame() {
     try {
       const link = await buildShareLink(game, student);
       await navigator.clipboard.writeText(link);
-      setNote("Link copied! Anyone can open the game with it.");
+      setNote("Link copied. Anyone can open the game with it.");
     } catch {
       setNote("Your browser didn't allow copying the link.");
     }
@@ -221,7 +221,7 @@ export default function ShareGame() {
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": blob }),
       ]);
-      setNote("Copied! Paste it anywhere.");
+      setNote("Copied. Paste it anywhere.");
     } catch {
       setNote("Your browser didn't allow copying. Use Download instead.");
     }
@@ -308,7 +308,7 @@ export default function ShareGame() {
                 Copy image
               </Button>
             )}
-            <Typography fontSize="0.85rem" color="text.secondary">
+            <Typography fontSize="0.875rem" color="text.secondary">
               {note}
             </Typography>
           </Stack>

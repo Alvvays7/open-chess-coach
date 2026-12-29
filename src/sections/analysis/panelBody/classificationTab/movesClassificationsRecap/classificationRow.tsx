@@ -83,7 +83,7 @@ export default function ClassificationRow({ classification }: Props) {
         flex={1}
         style={{ cursor: whiteNb ? "pointer" : "default" }}
         onClick={() => handleClick(Color.White)}
-        fontSize="0.9rem"
+        fontSize="0.875rem"
       >
         {whiteNb}
       </Grid>
@@ -107,7 +107,7 @@ export default function ClassificationRow({ classification }: Props) {
           }}
         />
 
-        <Typography align="center" fontSize="0.9rem">
+        <Typography align="center" fontSize="0.875rem">
           {classification === "splendid"
             ? "Brilliant"
             : capitalize(classification)}
@@ -121,7 +121,7 @@ export default function ClassificationRow({ classification }: Props) {
         flex={1}
         style={{ cursor: blackNb ? "pointer" : "default" }}
         onClick={() => handleClick(Color.Black)}
-        fontSize="0.9rem"
+        fontSize="0.875rem"
       >
         {blackNb}
       </Grid>

@@ -169,7 +169,7 @@ export default function GameSummary() {
               {report.keyMoments.map((m) => momentItem(m))}
             </List>
           ) : (
-            <Typography fontSize="0.9rem" color="text.secondary">
+            <Typography fontSize="0.875rem" color="text.secondary">
               No inaccuracies or worse. Clean game!
             </Typography>
           )}
@@ -226,7 +226,7 @@ export default function GameSummary() {
                 aria-live="polite"
               >
                 <CircularProgress size={16} />
-                <Typography fontSize="0.9rem" color="text.secondary">
+                <Typography fontSize="0.875rem" color="text.secondary">
                   The coach is reviewing your game…
                 </Typography>
               </Box>

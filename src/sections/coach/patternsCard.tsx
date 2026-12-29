@@ -51,7 +51,7 @@ export default function PatternsCard({
                 href={p.puzzles.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                fontSize="0.85rem"
+                fontSize="0.875rem"
                 color="inherit"
               >
                 {p.puzzles.label} ↗

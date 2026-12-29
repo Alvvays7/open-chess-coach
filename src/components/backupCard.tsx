@@ -101,7 +101,7 @@ export default function BackupCard({
             : "Back up your progress"}
         </Typography>
       </Stack>
-      <Typography color="text.secondary" fontSize="0.9rem" mb={1.5}>
+      <Typography color="text.secondary" fontSize="0.875rem" mb={1.5}>
         {restoreOnly
           ? "Bring your games, stats and Roadmap progress here from a backup file."
           : "Your games, stats, Roadmap progress and settings live only in this browser. Download a backup file to keep them safe, or to move them to another device or browser. Your AI key is never put in the file."}
@@ -165,7 +165,7 @@ export default function BackupCard({
                 {plural(pending.summary.savedGames, "saved game")}, with your
                 progress and settings.
               </Typography>
-              <Typography color="text.secondary" fontSize="0.9rem">
+              <Typography color="text.secondary" fontSize="0.875rem">
                 It replaces everything the app has in this browser now. Anything
                 you did here since that backup will be lost.
               </Typography>

@@ -15,7 +15,7 @@ export default function MyGameToggle() {
       flexWrap="wrap"
       mt={1.25}
     >
-      <Typography fontSize="0.85rem" color="text.secondary">
+      <Typography fontSize="0.875rem" color="text.secondary">
         {mine.againstCoach
           ? "A game against your coach. It doesn't count in your stats."
           : mine.noRoom
@@ -32,7 +32,7 @@ export default function MyGameToggle() {
             variant="outlined"
             color="inherit"
             onClick={() => mine.include(side)}
-            sx={{ fontSize: "0.8rem", py: 0.4, px: 1.25, minWidth: 0 }}
+            sx={{ fontSize: "0.8rem", py: 0.5, px: 1.25, minWidth: 0 }}
           >
             <Typography
               component="span"

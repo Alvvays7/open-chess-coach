@@ -11,7 +11,7 @@ export default function MovesNbChip({ movesNb }: Props) {
   return (
     <Tooltip title="Number of Moves" sx={{ overflow: "hidden" }}>
       <Chip
-        icon={<Icon icon="heroicons:hashtag-20-solid" />}
+        icon={<Icon icon="mdi:pound" />}
         label={`${Math.ceil(movesNb / 2)} moves`}
         size="small"
       />

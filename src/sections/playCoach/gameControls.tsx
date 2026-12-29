@@ -36,12 +36,12 @@ export default function GameControls({
     return (
       <Stack spacing={1}>
         {coach.failed ? (
-          <Typography role="alert" fontSize="0.9rem">
+          <Typography role="alert" fontSize="0.875rem">
             {ENGINE_FAILED} Your game is saved.
           </Typography>
         ) : (
           tooLong && (
-            <Typography fontSize="0.9rem" color="text.secondary">
+            <Typography fontSize="0.875rem" color="text.secondary">
               {coach.ready
                 ? "I got stuck. Reload the page: your game is saved."
                 : "Still loading. A slow connection can take a while."}

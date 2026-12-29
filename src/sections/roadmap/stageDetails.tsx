@@ -55,7 +55,7 @@ export default function StageDetails({ stage, roadmap }: Props) {
               </Typography>
               {goalStats && (
                 <Typography
-                  fontSize="0.85rem"
+                  fontSize="0.875rem"
                   color="text.secondary"
                   whiteSpace="nowrap"
                 >
@@ -79,7 +79,7 @@ export default function StageDetails({ stage, roadmap }: Props) {
           Skills{" "}
           <Typography
             component="span"
-            fontSize="0.85rem"
+            fontSize="0.875rem"
             color="text.secondary"
           >
             {ticked} of {stage.skills.length} ticked

@@ -45,7 +45,7 @@ export default function CoachTabs({ records, stats, level }: Props) {
               component={NextLink}
               href="/roadmap"
               color="inherit"
-              fontSize="0.85rem"
+              fontSize="0.875rem"
             >
               Your roadmap →
             </Link>

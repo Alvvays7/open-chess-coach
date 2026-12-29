@@ -45,7 +45,7 @@ export default function Hero({ roadmap }: { roadmap: Roadmap }) {
             </Button>
           )}
           {puzzles.total > 0 && !puzzles.due && (
-            <Typography fontSize="0.85rem" color="text.secondary">
+            <Typography fontSize="0.875rem" color="text.secondary">
               All practiced for today
             </Typography>
           )}

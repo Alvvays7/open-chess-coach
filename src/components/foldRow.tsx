@@ -48,7 +48,7 @@ export default function FoldRow({
           <Typography
             component="span"
             color="text.secondary"
-            fontSize="0.85rem"
+            fontSize="0.875rem"
           >
             {aside}
           </Typography>

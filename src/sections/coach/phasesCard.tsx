@@ -16,8 +16,8 @@ export default function PhasesCard({ stats }: { stats: CoachStats }) {
         {(Object.keys(PHASES) as Phase[]).map((p) => (
           <Box key={p}>
             <Stack direction="row" justifyContent="space-between">
-              <Typography fontSize="0.9rem">{PHASES[p]}</Typography>
-              <Typography fontSize="0.9rem" color="text.secondary">
+              <Typography fontSize="0.875rem">{PHASES[p]}</Typography>
+              <Typography fontSize="0.875rem" color="text.secondary">
                 {Math.round(stats.phaseShare[p] * 100)}%
               </Typography>
             </Stack>

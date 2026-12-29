@@ -8,7 +8,7 @@ import { Color } from "@/types/enums";
 
 export const resultLabel = (game: Chess, you: Color, opponent: string) => {
   if (game.isCheckmate())
-    return `${game.turn() === you ? opponent : "You"} won by checkmate!`;
+    return `${game.turn() === you ? opponent : "You"} won by checkmate`;
   if (game.isInsufficientMaterial()) return "Draw by insufficient material";
   if (game.isStalemate()) return "Draw by stalemate";
   if (game.isThreefoldRepetition()) return "Draw by threefold repetition";

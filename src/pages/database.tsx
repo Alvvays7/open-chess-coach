@@ -89,7 +89,7 @@ export default function SavedGames() {
             justifyContent="space-between"
             gap={1.5}
           >
-            <Typography fontSize="0.9rem" color="text.secondary">
+            <Typography fontSize="0.875rem" color="text.secondary">
               {plural(games.length, "saved game")}, kept in this browser only
             </Typography>
             <Stack direction="row" gap={1}>
@@ -103,7 +103,7 @@ export default function SavedGames() {
                     select: { native: true },
                     htmlInput: { "aria-label": "Sort games" },
                   }}
-                  sx={{ "& select": { fontSize: "0.875rem", py: 0.9 } }}
+                  sx={{ "& select": { fontSize: "0.875rem", py: 1 } }}
                 >
                   {Object.entries(SORTS).map(([value, label]) => (
                     <option key={value} value={value}>

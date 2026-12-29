@@ -194,7 +194,7 @@ export default function Privacy() {
         </Box>
       </Section>
 
-      <Typography color="text.secondary" sx={{ mt: 5, fontSize: "0.9rem" }}>
+      <Typography color="text.secondary" sx={{ mt: 5, fontSize: "0.875rem" }}>
         The app is open source, so all of this can be checked in{" "}
         <Link href={REPO_URL} target="_blank" rel="noopener noreferrer">
           its code

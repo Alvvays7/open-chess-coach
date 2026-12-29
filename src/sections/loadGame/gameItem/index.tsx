@@ -1,4 +1,4 @@
-import { LIFT_ON_HOVER } from "@/theme";
+import { CARD_HOVER } from "@/theme";
 import type React from "react";
 import {
   ListItem,
@@ -36,8 +36,7 @@ export const GameItem: React.FC<Props> = ({
       sx={{
         borderRadius: 2,
         mb: 1.5,
-        ...LIFT_ON_HOVER,
-        "&:hover": { backgroundColor: theme.palette.action.hover },
+        ...CARD_HOVER,
         border: `1px solid ${theme.palette.divider}`,
         cursor: "pointer",
       }}

@@ -119,7 +119,7 @@ export default function ReviewedGames({
                     (you: {r.student === "w" ? "White" : "Black"})
                   </Typography>
                   <Typography
-                    fontSize="0.72rem"
+                    fontSize="0.75rem"
                     color="text.secondary"
                     noWrap
                     sx={{

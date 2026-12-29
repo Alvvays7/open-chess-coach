@@ -11,7 +11,7 @@ export default function TimeControlChip({ timeControl }: Props) {
   return (
     <Tooltip title="Time Control">
       <Chip
-        icon={<Icon icon="material-symbols:timer-outline" />}
+        icon={<Icon icon="mdi:timer-outline" />}
         label={timeControl}
         size="small"
       />

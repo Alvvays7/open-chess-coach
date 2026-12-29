@@ -25,14 +25,11 @@ const tokens = {
   },
 } as const;
 
-// Clickable cards rise a little under the mouse (not on touch screens).
-export const LIFT_ON_HOVER = {
-  transition: "transform 150ms ease-out, box-shadow 150ms, border-color 150ms",
+// Clickable cards change color under the mouse (not on touch screens).
+export const CARD_HOVER = {
+  transition: "background-color 150ms ease-out, border-color 150ms ease-out",
   "@media (hover: hover)": {
-    "&:hover": {
-      transform: "translateY(-2px)",
-      boxShadow: "0 6px 20px rgba(0, 0, 0, 0.07)",
-    },
+    "&:hover": { bgcolor: "action.hover", borderColor: "text.secondary" },
   },
 } as const;
 

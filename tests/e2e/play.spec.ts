@@ -185,7 +185,7 @@ test("he opens the game when you play Black", async ({ page }) => {
 test("a checkmate ends the game", async ({ page }) => {
   await resumeGame(page, "w", ["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6"]);
   await move(page, "h5", "f7");
-  await expect(page.getByText("You won by checkmate!")).toBeVisible({
+  await expect(page.getByText("You won by checkmate")).toBeVisible({
     timeout: 60_000,
   });
   await button(page, "Play again").click();

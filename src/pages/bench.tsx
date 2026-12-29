@@ -195,9 +195,9 @@ function Stat({
       <Typography fontSize="1.6rem" fontWeight={650}>
         {value}
       </Typography>
-      <Typography fontSize="0.9rem">{label}</Typography>
+      <Typography fontSize="0.875rem">{label}</Typography>
       {sub && (
-        <Typography fontSize="0.78rem" color="text.secondary">
+        <Typography fontSize="0.8rem" color="text.secondary">
           {sub}
         </Typography>
       )}
@@ -381,7 +381,7 @@ export default function BenchPage() {
           </Button>
         )}
         <Typography
-          fontSize="0.9rem"
+          fontSize="0.875rem"
           color="text.secondary"
           data-testid="bench-status"
         >
@@ -492,7 +492,7 @@ export default function BenchPage() {
           </Table>
 
           <Typography
-            fontSize="0.85rem"
+            fontSize="0.875rem"
             color="text.secondary"
             sx={{ mb: 3, mt: -2, maxWidth: 720 }}
           >

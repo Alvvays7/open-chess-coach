@@ -1,33 +1,26 @@
-// What the coach says when you come back: hello, and the one thing that's most
+// What the coach says when you come back: the one thing that's most
 // worth doing next. Everything comes from what's saved on this device.
 import { resultFor } from "@/lib/coachHistory";
 import { friendlyDay } from "@/lib/gameDate";
 import { MyAccounts, MyGame } from "@/lib/myAccounts";
 
 export type Next =
-  | { kind: "review"; game: MyGame; text: string; button: string }
+  | {
+      kind: "review";
+      game: MyGame;
+      title: string;
+      text: string;
+      button: string;
+    }
   | {
       kind: "play" | "practice";
       href: string;
+      title: string;
       text: string;
       button: string;
     };
 
 const FRESH = 14 * 24 * 60 * 60 * 1000;
-
-export const hello = (name?: string, now = new Date()): string => {
-  if (!name) return "Welcome back!";
-  const hour = now.getHours();
-  const words =
-    hour < 5
-      ? "Hello"
-      : hour < 12
-        ? "Good morning"
-        : hour < 18
-          ? "Good afternoon"
-          : "Good evening";
-  return `${words}, ${name}.`;
-};
 
 const aboutGame = (g: MyGame): string => {
   const opponent = (g.mySide === "w" ? g.black : g.white).name;
@@ -59,6 +52,7 @@ export const nextThing = ({
   const review: Next | undefined = newest && {
     kind: "review",
     game: newest,
+    title: "A game to review",
     text: aboutGame(newest),
     button: "Review the game",
   };
@@ -67,6 +61,7 @@ export const nextThing = ({
     return {
       kind: "play",
       href: "/play",
+      title: "Your unfinished game",
       text: `Our game isn't finished yet.${coachGame.yourTurn ? " It's your move." : ""}`,
       button: "Continue the game",
     };
@@ -74,6 +69,7 @@ export const nextThing = ({
     return {
       kind: "practice",
       href: "/practice",
+      title: "Puzzles to practice",
       text:
         puzzles === 1
           ? "One of your mistakes is ready as a puzzle. Want to try it?"
@@ -84,6 +80,7 @@ export const nextThing = ({
     review ?? {
       kind: "play",
       href: "/play",
+      title: "Ready for a game",
       text: "Good to see you. Fancy a game?",
       button: "Play a game",
     }

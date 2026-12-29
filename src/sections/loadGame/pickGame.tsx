@@ -55,7 +55,7 @@ export default function PickGame({
             textTransform: "none",
             px: 1.75,
             gap: 0.75,
-            fontSize: "0.85rem",
+            fontSize: "0.875rem",
           },
         }}
       >

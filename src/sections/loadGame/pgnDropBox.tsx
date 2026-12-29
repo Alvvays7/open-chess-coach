@@ -119,7 +119,7 @@ export default function PgnDropBox({
             htmlInput: { "aria-label": "Paste a PGN or a Lichess game link" },
             input: {
               sx: {
-                fontSize: "0.9rem",
+                fontSize: "0.875rem",
                 fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
               },
             },
@@ -130,7 +130,7 @@ export default function PgnDropBox({
 
         {choices.length > 1 && (
           <Box>
-            <Typography fontSize="0.9rem" sx={{ mb: 1 }}>
+            <Typography fontSize="0.875rem" sx={{ mb: 1 }}>
               This file has {choices.length} games. Pick one:
             </Typography>
             <Stack
@@ -176,7 +176,7 @@ export default function PgnDropBox({
             variant="outlined"
             size="large"
             component="label"
-            startIcon={<Icon icon="material-symbols:upload" />}
+            startIcon={<Icon icon="mdi:upload" />}
           >
             Upload file
             <input

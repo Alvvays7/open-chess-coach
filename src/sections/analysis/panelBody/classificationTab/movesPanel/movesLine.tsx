@@ -16,7 +16,7 @@ export default function MovesLine({ moves, moveNb }: Props) {
       wrap="nowrap"
       size={12}
     >
-      <Typography width="2rem" fontSize="0.9rem">
+      <Typography width="2rem" fontSize="0.875rem">
         {moveNb}.
       </Typography>
 

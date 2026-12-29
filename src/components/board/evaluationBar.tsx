@@ -63,7 +63,7 @@ export default function EvaluationBar({
           color={boardOrientation === Color.White ? "#FFFFFF" : "#262624"}
           textAlign="center"
           width="100%"
-          fontSize={{ xs: "0.9rem", sm: "1rem" }}
+          fontSize={{ xs: "0.875rem", sm: "1rem" }}
         >
           {(evalBar.whiteBarPercentage < 50 &&
             boardOrientation === Color.White) ||
@@ -97,7 +97,7 @@ export default function EvaluationBar({
           color={boardOrientation === Color.White ? "#262624" : "#FFFFFF"}
           textAlign="center"
           width="100%"
-          fontSize={{ xs: "0.9rem", sm: "1rem" }}
+          fontSize={{ xs: "0.875rem", sm: "1rem" }}
         >
           {(evalBar.whiteBarPercentage >= 50 &&
             boardOrientation === Color.White) ||

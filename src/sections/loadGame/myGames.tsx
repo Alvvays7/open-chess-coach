@@ -91,7 +91,7 @@ export default function MyGames({ onPick, flat, quiet }: Props) {
         alignItems="center"
         gap={1}
       >
-        <Typography fontSize="0.85rem" color="text.secondary" noWrap>
+        <Typography fontSize="0.875rem" color="text.secondary" noWrap>
           {names}
         </Typography>
         <Stack direction="row" gap={0.5} flexShrink={0}>
@@ -127,14 +127,14 @@ export default function MyGames({ onPick, flat, quiet }: Props) {
               alignItems="center"
               gap={1.25}
               px={1}
-              py={0.9}
+              py={1}
               aria-hidden
             >
               <Skeleton variant="rounded" width={22} height={22} />
               <Box sx={{ flex: 1 }}>
                 <Skeleton
                   width={`${48 - i * 8}%`}
-                  sx={{ fontSize: "0.88rem" }}
+                  sx={{ fontSize: "0.875rem" }}
                 />
                 <Skeleton width="30%" sx={{ fontSize: "0.75rem" }} />
               </Box>
@@ -147,7 +147,7 @@ export default function MyGames({ onPick, flat, quiet }: Props) {
         <BatchReview games={games} historyTick={historyTick} quiet={quiet} />
       )}
       {games && games.length === 0 && (
-        <Typography fontSize="0.85rem" color="text.secondary" py={1}>
+        <Typography fontSize="0.875rem" color="text.secondary" py={1}>
           No recent games found. Play a game and press Refresh.
         </Typography>
       )}

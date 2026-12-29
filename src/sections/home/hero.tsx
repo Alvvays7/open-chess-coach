@@ -1,4 +1,4 @@
-import { LIFT_ON_HOVER } from "@/theme";
+import { CARD_HOVER } from "@/theme";
 import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import NextLink from "next/link";
 import { Chess } from "chess.js";
@@ -147,7 +147,7 @@ export default function Hero() {
                   textWrap: "balance",
                 }}
               >
-                Understand every move you play.
+                Understand every move you play
               </Typography>
               <Typography
                 color="text.secondary"
@@ -209,7 +209,7 @@ export default function Hero() {
                   <Icon icon={p.icon} height={18} />
                 </Box>
                 <Box>
-                  <Typography sx={{ fontWeight: 600, fontSize: "0.9rem" }}>
+                  <Typography sx={{ fontWeight: 600, fontSize: "0.875rem" }}>
                     {p.title}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
@@ -309,8 +309,7 @@ export default function Hero() {
                 display: "block",
                 color: "inherit",
                 textDecoration: "none",
-                ...LIFT_ON_HOVER,
-                "&:hover": { borderColor: "text.secondary" },
+                ...CARD_HOVER,
               }}
             >
               <Stack direction="row" alignItems="center" spacing={1} mb={0.75}>

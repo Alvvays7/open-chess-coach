@@ -116,7 +116,7 @@ export default function ReviewTabs() {
         </Box>
         <Box {...panel("engine")}>
           {isRetrying ? (
-            <Typography fontSize="0.85rem" color="text.secondary">
+            <Typography fontSize="0.875rem" color="text.secondary">
               Hidden while you look for the move.
             </Typography>
           ) : (

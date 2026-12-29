@@ -22,7 +22,7 @@ export default function MoveList({ game }: { game: Chess }) {
     >
       {opening && (
         <Typography
-          fontSize="0.85rem"
+          fontSize="0.875rem"
           color="text.secondary"
           noWrap
           title={opening}
@@ -54,26 +54,26 @@ export default function MoveList({ game }: { game: Chess }) {
             (i === 0 || move.color === "w") && (
               <Typography
                 key={`n${i}`}
-                fontSize="0.85rem"
+                fontSize="0.875rem"
                 color="text.secondary"
-                py={0.4}
+                py={0.5}
               >
                 {moveNumber(move)}.
               </Typography>
             ),
             i === 0 && blackFirst && (
-              <Typography key="skipped" fontSize="0.9rem" px={1} py={0.3}>
+              <Typography key="skipped" fontSize="0.875rem" px={1} py={0.25}>
                 …
               </Typography>
             ),
             <Box key={i}>
               <Typography
                 component="span"
-                fontSize="0.9rem"
+                fontSize="0.875rem"
                 sx={{
                   display: "inline-block",
                   px: 1,
-                  py: 0.3,
+                  py: 0.25,
                   borderRadius: 1.5,
                   transition: "background-color 200ms",
                   bgcolor: latest ? "action.selected" : "transparent",

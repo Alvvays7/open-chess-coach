@@ -247,7 +247,7 @@ export default function BatchReview({
           gap={1.25}
         >
           <Box>
-            <Typography fontSize="0.88rem" fontWeight={600}>
+            <Typography fontSize="0.875rem" fontWeight={600}>
               {allNew
                 ? `Review your last ${todo.length} games in one go`
                 : `${todo.length} of your last ${Math.min(games.length, BATCH)} games aren't reviewed yet`}
@@ -285,10 +285,10 @@ export default function BatchReview({
       <Box sx={box} aria-live="polite">
         <Stack direction="row" justifyContent="space-between" gap={1}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography fontSize="0.88rem" fontWeight={600}>
+            <Typography fontSize="0.875rem" fontWeight={600}>
               Reviewing game {status.index + 1} of {status.total}
             </Typography>
-            <Typography fontSize="0.78rem" color="text.secondary" noWrap>
+            <Typography fontSize="0.8rem" color="text.secondary" noWrap>
               {status.opponent
                 ? `vs ${status.opponent}`
                 : "Starting the engine…"}
@@ -327,13 +327,13 @@ export default function BatchReview({
       reviewed > 0 || todo.length < Math.min(games.length, BATCH);
     return (
       <Box sx={box} aria-live="polite">
-        <Typography fontSize="0.88rem" fontWeight={600}>
+        <Typography fontSize="0.875rem" fontWeight={600}>
           {reviewed === 0
             ? "Sorry, I couldn't review those games."
             : `${stopped ? "Stopped. " : "Done! "}${reviewed} game${reviewed === 1 ? "" : "s"} reviewed${failed ? `, ${failed} couldn't be read` : ""}.`}
         </Typography>
         {noRoom && (
-          <Typography fontSize="0.88rem">
+          <Typography fontSize="0.875rem">
             I had to stop: this browser wouldn&apos;t save any more. Its storage
             may be full, or this is a private window.
           </Typography>

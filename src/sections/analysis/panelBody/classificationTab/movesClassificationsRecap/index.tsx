@@ -19,7 +19,7 @@ export default function MovesClassificationsRecap() {
       container
       justifyContent="center"
       alignItems="center"
-      rowGap={0.7}
+      rowGap={0.75}
       sx={{ position: "sticky", top: 0 }}
       size={6}
     >
@@ -30,13 +30,13 @@ export default function MovesClassificationsRecap() {
         wrap="nowrap"
         size={12}
       >
-        <Typography flex={1} align="center" noWrap fontSize="0.9rem">
+        <Typography flex={1} align="center" noWrap fontSize="0.875rem">
           {white.name}
         </Typography>
 
         <Typography width="7rem" />
 
-        <Typography flex={1} align="center" noWrap fontSize="0.9rem">
+        <Typography flex={1} align="center" noWrap fontSize="0.875rem">
           {black.name}
         </Typography>
       </Grid>
@@ -49,13 +49,13 @@ export default function MovesClassificationsRecap() {
           wrap="nowrap"
           size={12}
         >
-          <Typography flex={1} align="center" fontSize="0.9rem">
+          <Typography flex={1} align="center" fontSize="0.875rem">
             {rating.white ? Math.round(rating.white) : "–"}
           </Typography>
-          <Typography width="7rem" fontSize="0.9rem">
+          <Typography width="7rem" fontSize="0.875rem">
             Plays like
           </Typography>
-          <Typography flex={1} align="center" fontSize="0.9rem">
+          <Typography flex={1} align="center" fontSize="0.875rem">
             {rating.black ? Math.round(rating.black) : "–"}
           </Typography>
         </Grid>

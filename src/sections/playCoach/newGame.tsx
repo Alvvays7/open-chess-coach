@@ -102,7 +102,7 @@ function Choice<T extends string>({
 }: ChoiceProps<T>) {
   return (
     <Stack spacing={0.75}>
-      <Typography fontSize="0.85rem" color="text.secondary">
+      <Typography fontSize="0.875rem" color="text.secondary">
         {label}
       </Typography>
       <ToggleButtonGroup

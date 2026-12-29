@@ -14,7 +14,7 @@ interface Props {
 
 export const Result = ({ coach: { game, match } }: Props) =>
   match && (
-    <Typography component="h2" fontSize="1.15rem" fontWeight={600}>
+    <Typography component="h2" fontSize="1.1rem" fontWeight={600}>
       {resultLabel(game, match.you, COACH_NAME)}
     </Typography>
   );
@@ -55,7 +55,7 @@ export default function GameSummary({ coach }: Props) {
       )}
 
       {toPractice > 0 && (
-        <Typography fontSize="0.9rem" color="text.secondary">
+        <Typography fontSize="0.875rem" color="text.secondary">
           {toPractice === 1
             ? "One mistake is saved in Practice, so you can try it again."
             : `${toPractice} mistakes are saved in Practice, so you can try them again.`}
@@ -67,7 +67,7 @@ export default function GameSummary({ coach }: Props) {
 
 const Tile = ({ value, label }: { value: string | number; label: string }) => (
   <Box bgcolor="action.hover" borderRadius={1} px={1.5} py={1.25}>
-    <Typography fontSize="1.15rem" fontWeight={600} noWrap>
+    <Typography fontSize="1.1rem" fontWeight={600} noWrap>
       {value}
     </Typography>
     <Typography fontSize="0.8rem" color="text.secondary" noWrap>

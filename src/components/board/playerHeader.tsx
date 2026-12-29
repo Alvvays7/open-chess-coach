@@ -83,7 +83,7 @@ export default function PlayerHeader({
           columnGap={1}
         >
           <Typography
-            fontSize="0.9rem"
+            fontSize="0.875rem"
             noWrap
             sx={slim ? { flexShrink: 0, maxWidth: "6.5rem" } : undefined}
           >
@@ -92,7 +92,7 @@ export default function PlayerHeader({
               <Typography
                 component="span"
                 marginLeft={0.5}
-                fontSize="0.9rem"
+                fontSize="0.875rem"
                 fontWeight="200"
               >
                 ({player.rating})

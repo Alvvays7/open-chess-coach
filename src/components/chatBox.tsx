@@ -254,7 +254,7 @@ export default function ChatBox({
                 {!draft && (
                   <>
                     <CircularProgress size={16} />
-                    <Typography fontSize="0.9rem" color="text.secondary">
+                    <Typography fontSize="0.875rem" color="text.secondary">
                       Your coach is thinking…
                     </Typography>
                   </>

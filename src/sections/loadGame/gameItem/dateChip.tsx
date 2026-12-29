@@ -11,7 +11,7 @@ export default function DateChip({ date }: Props) {
   return (
     <Tooltip title="Date Played">
       <Chip
-        icon={<Icon icon="material-symbols:calendar-today" />}
+        icon={<Icon icon="mdi:calendar-blank-outline" />}
         label={date}
         size="small"
       />

@@ -9,8 +9,7 @@ const seed = (page: Page, saved: Record<string, unknown>) =>
         localStorage.setItem(key, JSON.stringify(value));
   }, saved);
 
-const HELLO = /^(Good (morning|afternoon|evening)|Hello), gus\.$/;
-const hello = (page: Page) => page.getByRole("heading", { level: 1 });
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const main = (page: Page, name: string) =>
   page.getByRole("main").getByRole("button", { name, exact: true });
 
@@ -40,7 +39,7 @@ const chessCom = async (page: Page, ready: Promise<unknown>) => {
   });
 };
 
-test("he greets you at once, and your new game arrives without a jump", async ({
+test("he names the next thing at once, and your new game arrives without a jump", async ({
   page,
 }) => {
   await fastEngine(page);
@@ -48,7 +47,7 @@ test("he greets you at once, and your new game arrives without a jump", async ({
   let answer = () => {};
   await chessCom(page, new Promise<void>((r) => (answer = r)));
   await page.goto("/");
-  await expect(hello(page)).toHaveText(HELLO);
+  await expect(title(page)).toHaveText("Ready for a game");
   await expect(page.getByText("Good to see you. Fancy a game?")).toBeVisible();
   const before = await page
     .getByRole("link", { name: "Play a game", exact: true })
@@ -56,6 +55,7 @@ test("he greets you at once, and your new game arrives without a jump", async ({
 
   answer();
   await expect(page.getByText("You lost to Hal today.")).toBeVisible();
+  await expect(title(page)).toHaveText("A game to review");
   const after = await main(page, "Review the game").boundingBox();
   expect(after?.y).toBe(before?.y);
 
@@ -82,7 +82,7 @@ test("he offers to go on with the game you didn't finish", async ({ page }) => {
     },
   });
   await page.goto("/");
-  await expect(hello(page)).toHaveText("Welcome back!");
+  await expect(title(page)).toHaveText("Your unfinished game");
   await expect(
     page.getByText("Our game isn't finished yet. It's your move.")
   ).toBeVisible();
@@ -95,7 +95,7 @@ test("he offers to go on with the game you didn't finish", async ({ page }) => {
 
 test("a new visitor isn't welcomed back", async ({ page }) => {
   await page.goto("/");
-  await expect(hello(page)).toHaveText("Understand every move you play.");
+  await expect(title(page)).toHaveText("Understand every move you play");
 });
 
 // Three games Gus lost to Hal, a day apart.

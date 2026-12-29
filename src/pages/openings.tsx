@@ -29,7 +29,7 @@ function OpeningRow({ g }: { g: OpeningGroup }) {
   return (
     <FoldRow title={g.family} aside={resultsOf(g)}>
       <Stack spacing={0.75}>
-        <Typography fontSize="0.9rem">
+        <Typography fontSize="0.875rem">
           {slip ? (
             <>
               {capital(slipWords(g))}{" "}
@@ -46,7 +46,7 @@ function OpeningRow({ g }: { g: OpeningGroup }) {
             "No opening mistakes here."
           )}
         </Typography>
-        <Typography fontSize="0.85rem" color="text.secondary">
+        <Typography fontSize="0.875rem" color="text.secondary">
           {[
             `${Math.round(g.accuracy)}% accuracy`,
             g.errors.length > 1 && `${g.errors.length} opening mistakes in all`,
@@ -56,7 +56,7 @@ function OpeningRow({ g }: { g: OpeningGroup }) {
             .join(" · ")}
         </Typography>
         {lines.length > 0 && (
-          <Typography fontSize="0.85rem" color="text.secondary">
+          <Typography fontSize="0.875rem" color="text.secondary">
             {lines.length === 1 ? "Line" : "Lines"} you&apos;ve played:{" "}
             {lines.join(", ")}
           </Typography>
@@ -74,7 +74,7 @@ function Side({ title, groups }: { title: string; groups: OpeningGroup[] }) {
     <Card
       title={title}
       action={
-        <Typography fontSize="0.85rem" color="text.secondary">
+        <Typography fontSize="0.875rem" color="text.secondary">
           {plural(
             groups.reduce((a, g) => a + g.games, 0),
             "game"
@@ -97,13 +97,13 @@ function Side({ title, groups }: { title: string; groups: OpeningGroup[] }) {
               <Typography
                 key={g.key}
                 component="li"
-                fontSize="0.9rem"
+                fontSize="0.875rem"
                 sx={{ listStyle: "none" }}
               >
                 {g.family}{" "}
                 <Typography
                   component="span"
-                  fontSize="0.85rem"
+                  fontSize="0.875rem"
                   color="text.secondary"
                 >
                   {g.wins ? "won" : g.losses ? "lost" : g.draws ? "drew" : ""}{" "}

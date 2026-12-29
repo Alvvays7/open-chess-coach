@@ -45,7 +45,7 @@ function GameTooltip({ active, payload }: TooltipProps<number, string>) {
       <Typography fontSize="0.8rem" fontWeight={600}>
         Game {p.n}: {p.label}
       </Typography>
-      <Typography fontSize="0.78rem" color="text.secondary">
+      <Typography fontSize="0.8rem" color="text.secondary">
         {p.accuracy.toFixed(1)}% accuracy · {p.blunders} blunder
         {p.blunders === 1 ? "" : "s"}, {p.errors - p.blunders} mistake
         {p.errors - p.blunders === 1 ? "" : "s"}
@@ -73,14 +73,14 @@ function ChartCard({
         pt: 1,
       }}
     >
-      <Typography fontSize="0.85rem" color="text.secondary">
+      <Typography fontSize="0.875rem" color="text.secondary">
         {title}
       </Typography>
       <Typography fontSize="1.4rem" fontWeight={650} lineHeight={1.3}>
         {headline}
       </Typography>
       {sub && (
-        <Typography fontSize="0.78rem" color="text.secondary">
+        <Typography fontSize="0.8rem" color="text.secondary">
           {sub}
         </Typography>
       )}
@@ -116,7 +116,7 @@ export default function ProgressCharts({
 
   if (data.length < 2) {
     return (
-      <Typography fontSize="0.9rem" color="text.secondary">
+      <Typography fontSize="0.875rem" color="text.secondary">
         Your progress chart appears after 2 counted games.
       </Typography>
     );

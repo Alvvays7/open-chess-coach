@@ -39,7 +39,7 @@ export default function GameRow({
         justifyContent: "flex-start",
         gap: 1.25,
         px: 1,
-        py: 0.9,
+        py: 1,
         flex: 1,
         minWidth: 0,
         width: "100%",
@@ -59,7 +59,7 @@ export default function GameRow({
           flexShrink: 0,
           display: "grid",
           placeItems: "center",
-          fontSize: "0.72rem",
+          fontSize: "0.75rem",
           fontWeight: 700,
           color: result ? "#fff" : "text.secondary",
           bgcolor: result ? RESULT_STYLE[result].color : "action.hover",
@@ -72,7 +72,7 @@ export default function GameRow({
         )}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography fontSize="0.88rem" noWrap>
+        <Typography fontSize="0.875rem" noWrap>
           {title}
           {rating ? (
             <Typography
@@ -93,7 +93,7 @@ export default function GameRow({
         <Typography
           fontSize="0.75rem"
           color="text.secondary"
-          sx={{ display: "flex", alignItems: "center", gap: 0.4 }}
+          sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
         >
           <Icon icon="mdi:check" /> Reviewed
         </Typography>

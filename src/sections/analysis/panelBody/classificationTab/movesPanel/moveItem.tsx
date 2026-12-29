@@ -92,7 +92,7 @@ export default function MoveItem({
       <PrettyMoveSan
         san={san}
         color={moveColor}
-        typographyProps={{ fontSize: "0.9rem" }}
+        typographyProps={{ fontSize: "0.875rem" }}
       />
     </Grid>
   );

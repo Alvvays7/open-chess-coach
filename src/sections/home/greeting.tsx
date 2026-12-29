@@ -1,4 +1,4 @@
-// The top of the home page for someone who has been here before: hello, and one
+// The top of the home page for someone who has been here before: one
 // button for the most useful next thing. It's there at once, from what's
 // saved; your newest games change it in place when they arrive.
 import CoachAvatar from "@/components/coachAvatar";
@@ -6,7 +6,6 @@ import { useMyGames } from "@/hooks/useMyGames";
 import { getGameFromPgn } from "@/lib/chess";
 import { loadHistory, loadLiveMistakes } from "@/lib/coachHistory";
 import {
-  hello,
   loadRecentGames,
   Next,
   nextThing,
@@ -84,7 +83,7 @@ export default function Greeting({
           overflowWrap: "anywhere",
         }}
       >
-        {hello(accounts.chesscom || accounts.lichess)}
+        {next.title}
       </Typography>
       {/* Room for the longest line, so nothing below moves when it changes. */}
       <Typography
@@ -93,7 +92,7 @@ export default function Greeting({
           mt: 1.5,
           mb: 2.5,
           minHeight: { xs: "3.1em", lg: "1.55em" },
-          fontSize: { xs: "1.05rem", md: "1.1rem" },
+          fontSize: { xs: "1.1rem", md: "1.1rem" },
           lineHeight: 1.55,
           maxWidth: { xs: 460, lg: "none" },
           textWrap: "balance",

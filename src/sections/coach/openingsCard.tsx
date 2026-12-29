@@ -14,7 +14,7 @@ export default function OpeningsCard({ stats }: { stats: CoachStats }) {
           component={NextLink}
           href="/openings"
           color="inherit"
-          fontSize="0.85rem"
+          fontSize="0.875rem"
         >
           Where you go wrong →
         </Link>
@@ -29,9 +29,9 @@ export default function OpeningsCard({ stats }: { stats: CoachStats }) {
             justifyContent="space-between"
             gap={2}
           >
-            <Typography fontSize="0.9rem">{o.name}</Typography>
+            <Typography fontSize="0.875rem">{o.name}</Typography>
             <Typography
-              fontSize="0.85rem"
+              fontSize="0.875rem"
               color="text.secondary"
               whiteSpace="nowrap"
             >

@@ -35,7 +35,7 @@ export default function ConnectForm({
           <Typography fontWeight={600} fontSize="0.95rem">
             Review your own games in one click
           </Typography>
-          <Typography fontSize="0.85rem" color="text.secondary" mb={1.5}>
+          <Typography fontSize="0.875rem" color="text.secondary" mb={1.5}>
             Add your username and your recent games show up here. They also
             count on your coach and roadmap automatically.
           </Typography>

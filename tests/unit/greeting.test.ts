@@ -1,9 +1,4 @@
-import {
-  hello,
-  loadRecentGames,
-  nextThing,
-  saveRecentGames,
-} from "@/lib/greeting";
+import { loadRecentGames, nextThing, saveRecentGames } from "@/lib/greeting";
 import { MyGame } from "@/lib/myAccounts";
 import { describe, expect, it } from "vitest";
 
@@ -19,19 +14,6 @@ const game = (over: Partial<MyGame> = {}): MyGame => ({
   result: "1-0",
   timestamp: now,
   ...over,
-});
-
-describe("hello", () => {
-  const at = (hour: number) => new Date(2026, 5, 1, hour, 30);
-  it("fits the time of day", () => {
-    expect(hello("gus", at(2))).toBe("Hello, gus.");
-    expect(hello("gus", at(5))).toBe("Good morning, gus.");
-    expect(hello("gus", at(12))).toBe("Good afternoon, gus.");
-    expect(hello("gus", at(23))).toBe("Good evening, gus.");
-  });
-  it("works without a name", () => {
-    expect(hello(undefined, at(9))).toBe("Welcome back!");
-  });
 });
 
 describe("the one next thing", () => {
@@ -59,6 +41,16 @@ describe("the one next thing", () => {
     expect(kind({ pending: [old], puzzles: 4 })).toBe("Practice");
     expect(kind({ pending: [old] })).toBe("Review the game");
     expect(kind({})).toBe("Play a game");
+  });
+
+  it("names the next thing in the title", () => {
+    const title = (x: Parameters<typeof nextThing>[0]) => nextThing(x).title;
+    expect(title({ pending: [game()] })).toBe("A game to review");
+    expect(title({ coachGame: { yourTurn: true } })).toBe(
+      "Your unfinished game"
+    );
+    expect(title({ puzzles: 2 })).toBe("Puzzles to practice");
+    expect(title({})).toBe("Ready for a game");
   });
 
   it("only says it's your move when it is", () => {
