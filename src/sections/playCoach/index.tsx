@@ -95,12 +95,13 @@ export default function PlayCoach() {
       <Stack alignItems="stretch" gap={1.25} width={boardSize}>
         <CoachSays talk={talk ?? match.talk} turn={turn} />
         <Box alignSelf="center">{board}</Box>
-        {match.over && <Result coach={coach} />}
+        {/* The buttons stay where they were during the game, in reach. */}
         {stopped ? (
           <StopChoices coach={coach} />
         ) : (
           <GameControls coach={coach} />
         )}
+        {match.over && <Result coach={coach} />}
         {match.over && <GameSummary coach={coach} />}
         <BackToReview coach={coach} />
       </Stack>

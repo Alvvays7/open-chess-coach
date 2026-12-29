@@ -49,7 +49,7 @@ export default function ConnectForm({
           value={chesscom}
           onChange={(e) => setChesscom(e.target.value)}
           autoComplete="off"
-          sx={{ flex: "1 1 180px" }}
+          sx={{ flex: "1 1 200px" }}
         />
         <TextField
           size="small"
@@ -57,7 +57,7 @@ export default function ConnectForm({
           value={lichess}
           onChange={(e) => setLichess(e.target.value)}
           autoComplete="off"
-          sx={{ flex: "1 1 180px" }}
+          sx={{ flex: "1 1 200px" }}
         />
         <Button
           type="submit"

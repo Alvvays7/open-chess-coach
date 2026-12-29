@@ -63,3 +63,91 @@ test("review: the evaluation bar stays as tall as the board when the window chan
     await expect.poll(heights, `at ${width}x${height}`).toBeLessThan(3);
   }
 });
+
+// Words wider than the room they're given.
+const cutOff = (page: Page, selector: string) =>
+  page.evaluate(
+    (selector) =>
+      Array.from(document.querySelectorAll<HTMLElement>(selector))
+        .filter((el) => {
+          const words = document.createRange();
+          words.selectNodeContents(el);
+          return (
+            el.offsetParent &&
+            words.getBoundingClientRect().width > el.clientWidth
+          );
+        })
+        .map((el) => el.textContent),
+    selector
+  );
+
+test("usernames and the coach's tabs are never cut off", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByLabel("Chess.com username")).toBeVisible();
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => cutOff(page, "label"), `at ${width}`).toEqual([]);
+  }
+
+  await page.evaluate(
+    (record) => localStorage.setItem("coach-history", JSON.stringify([record])),
+    {
+      id: "g1",
+      savedAt: Date.now(),
+      white: "Gus",
+      black: "Hal",
+      student: "b",
+      result: "loss",
+      accuracy: 70,
+      opponentAccuracy: 80,
+      movesCount: 2,
+      blunders: 0,
+      mistakes: 0,
+      inaccuracies: 0,
+      missedChances: 0,
+      phaseLoss: { opening: 0, middlegame: 0, endgame: 0 },
+      moments: [],
+      errors: [],
+      pgn: "1. e4 e5 1-0",
+      confirmed: true,
+    }
+  );
+  await page.goto("/coach");
+  await expect(page.getByRole("tab", { name: "Mistakes" })).toBeVisible();
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() => cutOff(page, "[role=tab]"), `at ${width}`)
+      .toEqual([]);
+  }
+});
+
+test("on a phone, the buttons stay put when the game ends", async ({
+  page,
+}) => {
+  await fastEngine(page);
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.goto("/privacy");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "coach-game",
+      JSON.stringify({
+        match: {
+          you: "w",
+          elo: 1320,
+          talk: { mood: "happy", text: "Good luck!" },
+        },
+        moves: ["e4", "d6"],
+      })
+    )
+  );
+  await page.goto("/play");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(button("Hint")).toBeEnabled({ timeout: 60_000 });
+  await button("Resign").click();
+  await button("Really resign?").click();
+  await expect(page.getByText("You resigned")).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(button("Play again")).toBeInViewport({ ratio: 1 });
+});
