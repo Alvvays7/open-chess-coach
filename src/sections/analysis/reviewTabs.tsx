@@ -81,7 +81,7 @@ export default function ReviewTabs() {
             label={label}
             id={`review-tab-${id}`}
             aria-controls={`review-panel-${id}`}
-            sx={{ minHeight: 40, minWidth: 0, py: 0.5 }}
+            sx={{ minHeight: 40, minWidth: 0, py: 0.5, px: 0.5 }}
           />
         ))}
       </Tabs>

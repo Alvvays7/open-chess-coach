@@ -14,6 +14,11 @@ interface Props {
   switchDarkMode: () => void;
 }
 
+// The row of page links needs this much room; below it, they're in the menu.
+const WIDE = "@media (min-width: 1040px)";
+// Small phones: the settings button moves out of the bar (it's in the menu).
+const SMALL_PHONE = "@media (max-width: 389px)";
+
 export function Wordmark() {
   return (
     <Box
@@ -35,6 +40,8 @@ export function Wordmark() {
           width: 26,
           height: 26,
           display: "block",
+          // The smallest phones: the name matters more than the picture.
+          "@media (max-width: 339px)": { display: "none" },
           // The dark tile would vanish into the dark bar: light tile instead.
           filter: theme.palette.mode === "dark" ? "invert(1)" : undefined,
         })}
@@ -84,13 +91,15 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
           px: "clamp(12px, 3vw, 40px)",
           display: "flex",
           alignItems: "center",
-          gap: { xs: 1, md: 4 },
+          gap: 1,
+          [WIDE]: { gap: 4 },
+          [SMALL_PHONE]: { gap: 0.5 },
         }}
       >
         <IconButton
           aria-label="menu"
           onClick={() => setDrawerOpen(true)}
-          sx={{ display: { xs: "inline-flex", md: "none" }, ml: -1 }}
+          sx={{ ml: -1, [WIDE]: { display: "none" } }}
         >
           <Icon icon="mdi:menu" height={20} />
         </IconButton>
@@ -99,7 +108,7 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
 
         <Box
           component="nav"
-          sx={{ display: { xs: "none", md: "flex" }, gap: 0.5 }}
+          sx={{ display: "none", gap: 0.5, [WIDE]: { display: "flex" } }}
         >
           {NAV_ITEMS.map((item) => (
             <Button
@@ -132,7 +141,10 @@ export default function NavBar({ darkMode, switchDarkMode }: Props) {
               component={NextLink}
               href={SETTINGS_ITEM.href}
               aria-label={SETTINGS_ITEM.text}
-              sx={{ color: "text.secondary" }}
+              sx={{
+                color: "text.secondary",
+                [SMALL_PHONE]: { display: "none" },
+              }}
             >
               <Icon icon={SETTINGS_ITEM.icon} height={19} />
             </IconButton>

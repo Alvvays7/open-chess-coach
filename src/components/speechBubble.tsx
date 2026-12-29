@@ -15,6 +15,7 @@ export default function SpeechBubble({ p = 1.5, fit, ...props }: Props) {
         position: "relative",
         flex: fit ? "0 1 auto" : 1,
         minWidth: 0,
+        overflowWrap: "anywhere", // long usernames
         p,
         borderRadius: "18px",
         borderTopLeftRadius: "5px",

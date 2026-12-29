@@ -33,6 +33,7 @@ export default function EvaluationBar({
   return (
     <Grid
       container
+      data-testid="evaluation-bar"
       justifyContent="center"
       alignItems="center"
       width={{ xs: "1.6rem", sm: "2rem" }}

@@ -336,7 +336,7 @@ export default function Board({
     >
       {showEvaluationBar && (
         <EvaluationBar
-          height={boardRef?.current?.offsetHeight || boardSize || 400}
+          height={boardWidth || boardSize || 400}
           boardOrientation={boardOrientation}
           currentPositionAtom={currentPositionAtom}
         />

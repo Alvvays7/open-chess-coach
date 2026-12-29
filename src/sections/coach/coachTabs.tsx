@@ -92,7 +92,7 @@ export default function CoachTabs({ records, stats, level }: Props) {
             label={name}
             id={`coach-tab-${name}`}
             aria-controls={`coach-panel-${name}`}
-            sx={{ minHeight: 40, minWidth: 0, py: 0.5 }}
+            sx={{ minHeight: 40, minWidth: 0, py: 0.5, px: 0.5 }}
           />
         ))}
       </Tabs>

@@ -50,6 +50,7 @@ export default function StreakChip() {
   // Nothing to practice and no streak yet: the chip would only confuse.
   if (!hasPuzzles && !streak && !today) return null;
   const lit = streak > 0 || doneToday;
+  const long = `${streak}${today}/${goal}`.length > 4;
 
   return (
     <Tooltip
@@ -101,7 +102,13 @@ export default function StreakChip() {
         <Typography
           fontSize="0.8rem"
           color={doneToday ? "success.main" : "text.secondary"}
-          sx={{ fontVariantNumeric: "tabular-nums" }}
+          sx={{
+            fontVariantNumeric: "tabular-nums",
+            // When a phone's top bar has no room for both, the streak stays.
+            [`@media (max-width: ${long ? 429 : 389}px)`]: streak
+              ? { display: "none" }
+              : {},
+          }}
         >
           {streak > 0 ? "· " : ""}
           {today}/{goal}

@@ -191,9 +191,13 @@ export default function ChatBox({
         justifyContent="space-between"
         alignItems="baseline"
       >
-        <Typography variant="subtitle1" gutterBottom id={titleId}>
-          {title}
-        </Typography>
+        {title ? (
+          <Typography variant="subtitle1" gutterBottom id={titleId}>
+            {title}
+          </Typography>
+        ) : (
+          <span />
+        )}
         {messages.length > 0 && !busy && (
           <Button
             size="small"
