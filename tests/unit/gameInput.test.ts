@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { normalizePgn } from "@/lib/chess";
 import { readGameInput } from "@/lib/gameInput";
 
@@ -38,5 +38,30 @@ describe("reading a pasted game", () => {
     expect(await read("Shopping list\nmilk\neggs")).toMatch(
       /doesn't look like a chess game/
     );
+  });
+});
+
+describe("which side is at the bottom of a pasted game", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const bottom = async (white: string, black: string) => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => (key === "coach-my-names" ? '["gus"]' : null),
+      },
+    });
+    const r = await readGameInput(
+      `[White "${white}"]\n[Black "${black}"]\n\n1. e4 e5 *`
+    );
+    return "error" in r ? r.error : r.whiteAtBottom ? "white" : "black";
+  };
+
+  it("is yours, when your name is in the game", async () => {
+    expect(await bottom("Hal", "Gus")).toBe("black");
+    expect(await bottom("Gus", "Hal")).toBe("white");
+    expect(await bottom("Coach", "You")).toBe("black");
+  });
+
+  it("is White when neither player is you", async () => {
+    expect(await bottom("Hal", "Ida")).toBe("white");
   });
 });

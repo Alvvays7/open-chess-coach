@@ -5,6 +5,7 @@ import { Phase } from "@/lib/gameReport";
 import { findPatterns, PatternId } from "@/lib/patterns";
 import { duePuzzles, focusOn, nextDueAt, Puzzle } from "@/lib/practice";
 import { waitFor } from "@/lib/practiceVoice";
+import { weekNews } from "@/lib/weekly";
 import type { CoachTalk } from "@/sections/playCoach/states";
 
 export interface NextStep {
@@ -55,7 +56,7 @@ const practise = (label: string, puzzles: Puzzle[], focus?: string) => ({
   href: `/practice${focus ? `?focus=${focus}` : ""}`,
 });
 
-export const nextStep = (
+const workOn = (
   records: CoachGameRecord[],
   stats: CoachStats | null,
   puzzles: Puzzle[],
@@ -136,5 +137,26 @@ export const nextStep = (
           label: "Look at one again",
           href: reviewLink(example.recordId, example.ply),
         },
+  };
+};
+
+// How your week went comes first, when there's news. What to work on follows.
+export const nextStep = (...args: Parameters<typeof workOn>): NextStep => {
+  const step = workOn(...args);
+  const [records] = args;
+  const news = weekNews(records);
+  if (!news) return step;
+  const sameThing = findPatterns(records, 1)[0]?.id === news.about;
+  return {
+    ...step,
+    talk: {
+      mood: news.better ? "happy" : "thinking",
+      text: news.text,
+      note: !sameThing
+        ? step.talk.text
+        : news.better
+          ? "It's still the first thing I'd work on, so let's keep at it."
+          : "So let's work on that first.",
+    },
   };
 };

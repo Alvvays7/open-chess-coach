@@ -150,6 +150,12 @@ export const youSideOf = (white = "", black = ""): "w" | "b" | undefined =>
 export const youSideIn = (game: Chess) =>
   youSideOf(game.getHeaders().White, game.getHeaders().Black);
 
+// Your own side is at the bottom of the board, when it's known.
+export const isWhiteAtBottom = (game: Chess, otherwise = true) => {
+  const side = youSideIn(game) ?? mySideIn(game);
+  return side ? side === "w" : otherwise;
+};
+
 export const loadPlan = (): CoachPlan | null =>
   read<CoachPlan | null>(PLAN_KEY, null);
 export const savePlan = (plan: CoachPlan) => write(PLAN_KEY, plan);
@@ -481,12 +487,11 @@ const header = (pgn: string | undefined, name: string) =>
   pgn?.match(new RegExp(`\\[${name} "([^"]*)"\\]`))?.[1];
 
 // When a game was played (ms), from its PGN: Lichess and Chess.com both give
-// UTCDate and UTCTime. Falls back to the game's date, then to when it was
-// reviewed, so a pasted game without a date counts as recent.
-export const playedAt = (r: CoachGameRecord): number => {
+// UTCDate and UTCTime. Falls back to the game's date.
+export const playedOn = (r: CoachGameRecord): number | undefined => {
   const date = header(r.pgn, "UTCDate") ?? header(r.pgn, "Date") ?? r.date;
   const d = date?.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
-  if (!d) return r.savedAt;
+  if (!d) return undefined;
   const t = (header(r.pgn, "UTCTime") ?? "").match(/^(\d{2}):(\d{2}):(\d{2})/);
   return Date.UTC(
     +d[1],
@@ -497,6 +502,10 @@ export const playedAt = (r: CoachGameRecord): number => {
     t ? +t[3] : 0
   );
 };
+
+// Or when it was reviewed, so a pasted game without a date counts as recent.
+export const playedAt = (r: CoachGameRecord): number =>
+  playedOn(r) ?? r.savedAt;
 
 // Oldest played first; games played at the same moment by review order.
 export const sortByPlayed = (records: CoachGameRecord[]) => {

@@ -360,3 +360,19 @@ test("Show why plays the line out, and Retry judges the move you try", async ({
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(coach(page)).toContainText("was the best move");
 });
+
+test("a pasted game you played as Black has Black at the bottom", async ({
+  page,
+}) => {
+  await fastEngine(page);
+  await page.addInitScript(() =>
+    localStorage.setItem("coach-my-names", '["Gus"]')
+  );
+  await review(
+    page,
+    '[White "Hal"]\n[Black "Gus"]\n[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1'
+  );
+  const top = await page.locator('[data-square="e1"]').boundingBox();
+  const bottom = await page.locator('[data-square="e8"]').boundingBox();
+  expect(bottom!.y).toBeGreaterThan(top!.y);
+});

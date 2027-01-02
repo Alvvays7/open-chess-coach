@@ -264,7 +264,7 @@ const same = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 
 // The same game, also when it was saved twice (pasted and from your account).
-const isSameGame = (a: CoachGameRecord, b: CoachGameRecord) =>
+export const isSameGame = (a: CoachGameRecord, b: CoachGameRecord) =>
   a.id === b.id ||
   (a.movesCount === b.movesCount &&
     same(a.white, b.white) &&

@@ -328,3 +328,31 @@ test("the Openings page sums up your games and leads to practice", async ({
     .click();
   await expect(page).toHaveURL(/practice\?focus=opening/);
 });
+
+test("the coach starts with how your week went", async ({ page }) => {
+  const played = (i: number, daysAgo: number, blunders: number) => {
+    const day = new Date(Date.now() - daysAgo * 864e5)
+      .toISOString()
+      .slice(0, 10)
+      .replace(/-/g, ".");
+    return {
+      ...record(`g${i}`),
+      black: `Hal${i}`,
+      blunders,
+      errors: [],
+      pgn: `[White "Gus"]\n[Black "Hal${i}"]\n[UTCDate "${day}"]\n[UTCTime "12:00:00"]\n\n1. e4 *`,
+    };
+  };
+  await page.addInitScript(
+    seed,
+    [2, 3, 4]
+      .map((d, i) => played(i, d, i ? 0 : 1))
+      .concat([9, 10, 11].map((d, i) => played(i + 3, d, 2)))
+  );
+  await page.goto("/coach");
+  await expect(
+    page.getByText(
+      "You blundered once this past week, down from 6 times the week before. Nice work!"
+    )
+  ).toBeVisible();
+});

@@ -2,6 +2,7 @@
 // Shared by the home page box and the "Review another game" pop-up.
 import { Chess } from "chess.js";
 import { getGameFromPgn, normalizePgn } from "@/lib/chess";
+import { isWhiteAtBottom } from "@/lib/coachHistory";
 import { fetchLichessGame } from "@/lib/lichess";
 
 // A PGN file can hold many games. A new game starts where a header line
@@ -96,7 +97,11 @@ export const readGameInput = async (text: string): Promise<GameInput> => {
     const linkVariant = variantOf(res);
     if (linkVariant) return variantError(linkVariant);
     try {
-      return { game: getGameFromPgn(res), whiteAtBottom: link.whiteAtBottom };
+      const game = getGameFromPgn(res);
+      return {
+        game,
+        whiteAtBottom: isWhiteAtBottom(game, link.whiteAtBottom),
+      };
     } catch {
       return {
         error: "Lichess sent a game I couldn't read. Paste its PGN instead.",
@@ -125,7 +130,7 @@ export const readGameInput = async (text: string): Promise<GameInput> => {
     };
   }
   if (!game.history().length) return { error: "This PGN has no moves in it." };
-  return { game, whiteAtBottom: true };
+  return { game, whiteAtBottom: isWhiteAtBottom(game) };
 };
 
 // A position (FEN) instead of a game: eight ranks split by slashes.
