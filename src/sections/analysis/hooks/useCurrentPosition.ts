@@ -10,7 +10,12 @@ import {
 import { CurrentPosition, PositionEval } from "@/types/eval";
 import { useAtom, useAtomValue } from "jotai";
 import { useEffect } from "react";
-import { getEvaluateGameParams } from "@/lib/chess";
+import {
+  getEvaluateGameParams,
+  getIsStalemate,
+  getWhoIsCheckmated,
+} from "@/lib/chess";
+import { finishedEval } from "@/lib/engine/helpers/parseResults";
 import { getMovesClassification } from "@/lib/engine/helpers/moveClassification";
 import { openings } from "@/data/openings";
 import { UciEngine } from "@/lib/engine/uciEngine";
@@ -85,13 +90,7 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
     // one, and write its results over the new position's.
     let cancelled = false;
 
-    if (
-      !position.eval &&
-      engine?.getIsReady() &&
-      engine.name &&
-      !board.isCheckmate() &&
-      !board.isStalemate()
-    ) {
+    if (!position.eval && engine?.getIsReady() && engine.name) {
       const getFenEngineEval = async (
         fen: string,
         setPartialEval?: (positionEval: PositionEval) => void
@@ -99,6 +98,11 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         if (cancelled || !engine.getIsReady()) {
           throw new Error("Engine not ready");
         }
+        // The game is over here: nothing to search, but still an answer, or
+        // the coach would wait for one forever.
+        const checkmated = getWhoIsCheckmated(fen);
+        if (checkmated || getIsStalemate(fen))
+          return finishedEval(checkmated ?? undefined);
         // A position from the game: use the review's own evaluation, so an
         // explored move is judged on the same numbers the review showed.
         const gameIdx = gameFens.indexOf(fen);

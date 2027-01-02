@@ -24,7 +24,9 @@ export default function EvaluationBar({
 
   useEffect(() => {
     const bestLine = position?.eval?.lines[0];
-    if (!position.eval || !bestLine || bestLine.depth < 6) return;
+    if (!position.eval || !bestLine) return;
+    // Too early to trust, unless there's no move left: then the game is over.
+    if (bestLine.depth < 6 && bestLine.pv.length) return;
 
     const evalBar = getEvaluationBarValue(position.eval);
     setEvalBar(evalBar);

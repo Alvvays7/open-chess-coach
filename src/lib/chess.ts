@@ -194,6 +194,10 @@ export const getEvaluationBarValue = (
   const whiteBarPercentage = getPositionWinPercentage(position);
   const bestLine = position.lines[0];
 
+  if (bestLine.mate && !bestLine.pv.length) {
+    return { label: bestLine.mate > 0 ? "1-0" : "0-1", whiteBarPercentage };
+  }
+
   if (bestLine.mate) {
     return { label: `M${Math.abs(bestLine.mate)}`, whiteBarPercentage };
   }

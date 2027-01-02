@@ -21,7 +21,8 @@ export default function EngineLines(props: GridProps) {
     ? position.eval.lines
     : linesSkeleton;
 
-  if (board.isCheckmate()) return null;
+  // The game is over: there are no lines to wait for.
+  if (board.isCheckmate() || engineLines[0]?.pv.length === 0) return null;
 
   return (
     <Grid container {...props}>
