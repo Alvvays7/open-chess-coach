@@ -1,6 +1,8 @@
 // How this past week went next to the week before, in your own numbers. Only
-// from games whose date is known, and only when the change is clear.
-import { CoachGameRecord, playedOn } from "@/lib/coachHistory";
+// from games whose date is known, and only when the change is clear. Each speed
+// is compared with itself: a bullet week after a rapid one isn't a worse week.
+import { parseTimeControl, speedOf } from "@/lib/clock";
+import { CoachGameRecord, header, playedOn } from "@/lib/coachHistory";
 import { habitsIn, isSameGame } from "@/lib/memory";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -27,21 +29,57 @@ export interface WeekNews {
 const times = (n: number) =>
   n === 1 ? "once" : n === 2 ? "twice" : `${n} times`;
 
+interface Dated {
+  r: CoachGameRecord;
+  days: number; // how long ago
+}
+
+// "bullet", "blitz", "rapid" or "daily"; "" when the game doesn't say.
+const speedIn = (r: CoachGameRecord) => {
+  const tc = header(r.pgn, "TimeControl");
+  const clock = parseTimeControl(tc);
+  return clock ? speedOf(clock) : tc?.includes("/") ? "daily" : "";
+};
+
 export const weekNews = (
   records: CoachGameRecord[],
   now = Date.now()
 ): WeekNews | undefined => {
-  const dated = records
+  const bySpeed = new Map<string, Dated[]>();
+  records
     .filter((r, i) => records.findIndex((x) => isSameGame(x, r)) === i)
-    .map((r) => ({ r, days: (now - (playedOn(r) ?? -Infinity)) / DAY }));
-  // A game with only a date can seem to be a few hours ahead of you.
-  const thisWeek = dated.filter((g) => g.days > -1 && g.days < 7);
-  const lastWeek = dated.filter((g) => g.days >= 7 && g.days < 14);
+    .map((r) => ({ r, days: (now - (playedOn(r) ?? -Infinity)) / DAY }))
+    // A game with only a date can seem to be a few hours ahead of you.
+    .filter((g) => g.days > -1 && g.days < 14)
+    .forEach((g) => {
+      const speed = speedIn(g.r);
+      bySpeed.set(speed, [...(bySpeed.get(speed) ?? []), g]);
+    });
+
+  // The speed you play most goes first. With more than one, the coach names
+  // the one he means, so games that don't say theirs are left out.
+  const mixed = bySpeed.size > 1;
+  for (const [speed, games] of [...bySpeed].sort(
+    (a, b) => b[1].length - a[1].length
+  )) {
+    if (mixed && !speed) continue;
+    const news = newsIn(games);
+    if (!news) continue;
+    const text = mixed ? `In ${speed}, y${news.text.slice(1)}` : news.text;
+    return { ...news, text };
+  }
+  return undefined;
+};
+
+// The news in games of one speed.
+const newsIn = (dated: Dated[]): WeekNews | undefined => {
+  const thisWeek = dated.filter((g) => g.days < 7);
+  const lastWeek = dated.filter((g) => g.days >= 7);
   const games = thisWeek.length;
   const before = lastWeek.length;
   if (games < MIN_GAMES || before < MIN_GAMES) return undefined;
 
-  const countIn = (week: typeof dated, about: string) =>
+  const countIn = (week: Dated[], about: string) =>
     week.reduce(
       (n, { r }) =>
         n +

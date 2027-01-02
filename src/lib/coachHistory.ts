@@ -483,7 +483,7 @@ export interface CoachStats {
   openings: { name: string; games: number; score: number; accuracy: number }[];
 }
 
-const header = (pgn: string | undefined, name: string) =>
+export const header = (pgn: string | undefined, name: string) =>
   pgn?.match(new RegExp(`\\[${name} "([^"]*)"\\]`))?.[1];
 
 // When a game was played (ms), from its PGN: Lichess and Chess.com both give

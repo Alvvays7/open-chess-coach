@@ -61,6 +61,51 @@ describe("your week next to the week before", () => {
     expect(text(now([[], [], []]), week(15, SIX))).toBeUndefined();
   });
 
+  describe("with games of different speeds", () => {
+    const at = (tc: string, games: ReturnType<typeof week>) =>
+      games.map((r) => ({ ...r, pgn: `[TimeControl "${tc}"]\n${r.pgn}` }));
+    const clean: Slip[][] = [[], [], []];
+
+    it("never compares bullet with rapid", () => {
+      expect(
+        text(at("60", now(SIX)), at("600", before(clean)))
+      ).toBeUndefined();
+      expect(
+        text(at("600", now(clean)), at("60", before(SIX)))
+      ).toBeUndefined();
+      expect(
+        text(at("1/86400", now(clean)), at("600", before(SIX)))
+      ).toBeUndefined();
+    });
+
+    it("names the speed, and counts only its games", () => {
+      const rapid = [
+        at("600", now([["knight"], [], []])),
+        at("900+10", before(SIX)),
+      ];
+      expect(text(...rapid, at("60", now([["knight", "queen"]])))).toBe(
+        "In rapid, you left a piece hanging once this past week, down from 6 times the week before. Nice work!"
+      );
+      // One speed only: nothing to name.
+      expect(text(...rapid)).toMatch(/^You left a piece hanging once/);
+    });
+
+    it("starts with the speed you play most", () => {
+      const blitz = [
+        at("180+2", now([...SIX, ["knight"]])),
+        at("180", before(clean)),
+      ];
+      const rapid = [at("600", now(clean)), at("600", before(SIX))];
+      expect(text(...rapid, ...blitz)).toMatch(/^In blitz, .* 7 times/);
+    });
+
+    it("leaves out games that don't say their speed", () => {
+      expect(
+        text(now(clean), before(SIX), at("600", now([[]])))
+      ).toBeUndefined();
+    });
+  });
+
   it("doesn't count even trades as hanging pieces", () => {
     const trades: Slip[][] = [["trade", "trade"], ["trade", "trade"], []];
     expect(text(now(trades), before(SIX))).toMatch(/never left a piece/);
