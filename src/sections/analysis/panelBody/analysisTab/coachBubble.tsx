@@ -13,8 +13,10 @@ import {
   ERROR_CLASSES,
   getCommentary,
   reviewGame,
+  bestMoveReason,
 } from "@/lib/commentary";
 import { isDrawByRuleAt, uciMoveParams } from "@/lib/chess";
+import { playUci } from "@/lib/boardFacts";
 import { ENGINE_FAILED, moveClassificationLabels } from "@/constants";
 import { buildGameStory, buildWatchedStory } from "@/lib/gameStory";
 import { MoveClassification } from "@/types/enums";
@@ -57,16 +59,19 @@ import { useMemories } from "../../hooks/useMemories";
 import { useStudentInfo } from "../../hooks/useStudentSide";
 import { usePlayFromHere } from "../../playFromHere";
 import MyGameToggle from "./myGameToggle";
+import BestMoveRow from "./bestMoveRow";
 import { useCoachLevel } from "../../hooks/useCoachLevel";
 import { buildLine, countFrom, describeMove, summarizeLine } from "./coachLine";
 import {
   coachModeAtom,
+  isRetryingAtom,
   toUci,
   useLinePlayer,
   useRetryJudge,
 } from "./coachModes";
 
-export default function CoachBubble() {
+// children: what else shows under the coach (loading a game).
+export default function CoachBubble({ children }: { children?: ReactNode }) {
   const game = useAtomValue(gameAtom);
   const board = useAtomValue(boardAtom);
   const [gameEval, setGameEvalAtom] = useAtom(gameEvalAtom);
@@ -86,6 +91,7 @@ export default function CoachBubble() {
   const setShowArrow = useSetAtom(showBestMoveArrowAtom);
   const setCoachArrows = useSetAtom(coachArrowsAtom);
   const [mode, setMode] = useAtom(coachModeAtom);
+  const retrying = useAtomValue(isRetryingAtom);
   const { goToMove } = useChessActions(boardAtom);
   const setBoard = useSetAtom(boardAtom);
   const ai = useMoveExplanation();
@@ -264,6 +270,8 @@ export default function CoachBubble() {
     const first = buildLine(before, best.pv, 1)[0];
     if (!first) return;
     const yours = first.color === student;
+    const played = gameMoves[fromIdx - 1];
+    const now = gameEval?.positions[fromIdx];
     startLine({
       idx: fromIdx,
       startPly: fromIdx - 1,
@@ -273,7 +281,17 @@ export default function CoachBubble() {
       title: yours
         ? `${first.san} was the best move.`
         : `${first.san} was ${first.color === "w" ? "White" : "Black"}'s best move.`,
-      intro: "Watch the line the engine expected.",
+      intro: bestMoveReason({
+        fenBefore: before,
+        lines: gameEval!.positions[fromIdx - 1].lines,
+        isStudent: yours,
+        earlier: gameMoves.slice(0, fromIdx - 1),
+        played: played && {
+          uci: toUci(played),
+          classification: now?.moveClassification,
+          lineAfter: now?.lines[0],
+        },
+      }),
       studentDefends: false,
       returnTo,
     });
@@ -333,6 +351,7 @@ export default function CoachBubble() {
   let title: string | undefined;
   let text: string | undefined;
   let waiting = false; // these words will be gone in a moment
+  let voiced: (string | undefined)[] | undefined; // when not title and text
   const actions: ReactNode[] = [];
   const btn = (
     label: string,
@@ -439,20 +458,36 @@ export default function CoachBubble() {
       );
       mood = line.atEnd && mode.erred ? "thinking" : "happy";
       title = mode.title;
-      text =
-        step === 0
-          ? mode.intro
-          : describeMove(lineMoves[step - 1], student, mode.studentDefends) +
-            (line.atEnd && startFen
-              ? " " +
-                summarizeLine(
-                  startFen,
-                  lineMoves,
-                  student,
-                  mode.purpose,
-                  mode.lineEval
-                )
-              : "");
+      const move =
+        step > 0
+          ? describeMove(lineMoves[step - 1], student, mode.studentDefends)
+          : undefined;
+      let summary =
+        line.atEnd && startFen
+          ? summarizeLine(
+              startFen,
+              lineMoves,
+              student,
+              mode.purpose,
+              mode.lineEval
+            )
+          : "";
+      if (mode.purpose === "best") {
+        // The reason stays up while the move is played, and ends the line.
+        if (/\bwins?\b|winning/.test(mode.intro))
+          summary = summary.replace(/^In the end you win.*/, "");
+        text = line.atEnd
+          ? `${mode.intro} ${summary}`.trim()
+          : step <= 1
+            ? mode.intro
+            : move;
+        // Said once: the reason isn't read again at the end.
+        voiced = [
+          title,
+          mode.intro,
+          line.atEnd ? summary : step > 1 ? move : undefined,
+        ];
+      } else text = move ? `${move} ${summary}`.trim() : mode.intro;
       if (line.atEnd) {
         if (mode.erred) {
           actions.push(
@@ -557,9 +592,6 @@ export default function CoachBubble() {
         actions.push(btn("Retry", startRetry, "mdi:refresh"));
         if (whyBtn) actions.push(whyBtn);
         actions.push(
-          btn("Best move", () => showBest(idx), "mdi:lightbulb-on-outline")
-        );
-        actions.push(
           btn("Take back and play", playInstead, "mdi:chess-knight")
         );
       }
@@ -625,7 +657,19 @@ export default function CoachBubble() {
     </Box>
   );
 
-  return (
+  // The best move at the ply on the board, shown between game moves.
+  const reviewed =
+    !!gameEval && gameEval.positions.length === gameMoves.length + 1;
+  const bestHere =
+    reviewed && idx
+      ? playUci(
+          gameMoves[idx - 1].before,
+          gameEval.positions[idx - 1].lines[0]?.pv[0]
+        )
+      : undefined;
+  const rowOff = !bestHere || mode.kind === "line" || retrying;
+
+  const bubble = (
     <>
       {outdated && mode.kind === "normal" && (
         <Alert
@@ -699,7 +743,11 @@ export default function CoachBubble() {
             size={isPhone ? 46 : 72}
           />
           <CoachVoice
-            lines={waiting ? [] : [title, text, aiWords && plainText(aiWords)]}
+            lines={
+              waiting
+                ? []
+                : (voiced ?? [title, text, aiWords && plainText(aiWords)])
+            }
           />
         </Stack>
         <SpeechBubble aria-live="polite" p={isPhone ? 1.25 : 1.5}>
@@ -819,6 +867,29 @@ export default function CoachBubble() {
       {isPhone && buttons}
       {isPhone && lineNotes}
     </>
+  );
+
+  return (
+    <Stack
+      sx={{
+        minHeight: { xs: 150, md: 216 },
+        flexShrink: { xs: 0, md: 1 },
+      }}
+    >
+      {/* Long words scroll here on a big screen, so the rest stays put. */}
+      <Box sx={{ flex: "1 1 auto", minHeight: 0, overflowY: { md: "auto" } }}>
+        {bubble}
+        {children}
+      </Box>
+      {reviewed && (
+        <BestMoveRow
+          move={bestHere}
+          played={!!idx && bestHere?.lan === gameMoves[idx - 1]?.lan}
+          off={rowOff}
+          onWhy={() => idx && showBest(idx)}
+        />
+      )}
+    </Stack>
   );
 }
 

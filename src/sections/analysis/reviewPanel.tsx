@@ -1,7 +1,7 @@
 // Everything beside the board (under it on a phone): the coach, the details
 // and the buttons.
 import EngineSettingsDialog from "@/sections/engineSettings/engineSettingsDialog";
-import { Box, Stack } from "@mui/material";
+import { Stack } from "@mui/material";
 import { useAtom } from "jotai";
 import { useAnalyze } from "./hooks/useAnalyze";
 import { useRecordCoachStats } from "./hooks/useRecordCoachStats";
@@ -31,17 +31,9 @@ export default function ReviewPanel() {
         height: { md: "calc(100dvh - 92px)" },
       }}
     >
-      {/* Long words scroll here on a big screen, so the rest stays put. */}
-      <Box
-        sx={{
-          minHeight: { xs: 150, md: 196 },
-          flexShrink: { xs: 0, md: 1 },
-          overflowY: { md: "auto" },
-        }}
-      >
-        <CoachBubble />
+      <CoachBubble>
         <LoadGame />
-      </Box>
+      </CoachBubble>
       <ReviewTabs />
       <ReviewControls analyze={analyze} readyToAnalyze={ready} />
 

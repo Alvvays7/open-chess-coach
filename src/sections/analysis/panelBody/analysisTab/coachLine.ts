@@ -134,8 +134,10 @@ export const summarizeLine = (
 ): string => {
   const last = moves.at(-1);
   if (!last) return "";
+  // A best move can be the other side's too.
+  const theirs = purpose === "best" && moves[0].color !== student;
   if (last.san.endsWith("#"))
-    return last.color === student
+    return last.color === (purpose === "best" ? moves[0].color : student)
       ? "That's why the move is so strong."
       : "That's what the move allowed.";
   const diff = material(last.after, student) - material(startFen, student);
@@ -156,14 +158,17 @@ export const summarizeLine = (
       : `From here ${opp} has a forced checkmate${how}.`;
   }
   if (diff <= -1) {
-    if (purpose !== "best")
+    if (purpose !== "best" || theirs)
       return `In the end this costs you ${amount(-diff)}.`;
     // A lost position isn't worth anything: the best move only limits it.
     return cp !== undefined && cp <= -1
       ? `This still costs you ${amount(-diff)}, but the other moves are worse.`
       : `You give up ${amount(-diff)} here, but the position is worth it.`;
   }
-  if (diff >= 1) return `In the end you win ${amount(diff)} this way.`;
+  if (diff >= 1)
+    return theirs
+      ? `You still come out ${amount(diff)} ahead.`
+      : `In the end you win ${amount(diff)} this way.`;
   const traded = moves.some((m) => m.captured || m.promotion);
   if (cp !== undefined && Math.abs(cp) >= 1)
     return cp > 0

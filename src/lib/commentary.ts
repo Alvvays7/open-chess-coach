@@ -986,6 +986,110 @@ export const reviewGame = (g: {
   });
 };
 
+// Why the engine's first choice is the best move in a position, in a sentence
+// or two, whether or not it was played. Only what the lines and the board show.
+export const bestMoveReason = (m: {
+  fenBefore: string;
+  lines: LineEval[]; // engine lines before the move, best first
+  isStudent: boolean; // say "your", or "the"
+  earlier?: Move[]; // the game up to this position
+  // The game's move from here, when there is one.
+  played?: {
+    uci: string;
+    classification?: MoveClassification;
+    lineAfter?: LineEval;
+  };
+}): string => {
+  const plain = "There's no one big reason here. Watch where it leads.";
+  const [best, second] = m.lines;
+  const move = playUci(m.fenBefore, best?.pv[0]);
+  if (!move) return plain;
+  if (move.san.endsWith("#")) return "It's checkmate.";
+  const { color } = move;
+  const mate = moverMate(best, color);
+  if (mate && mate > 0) return `It forces checkmate in ${mate}.`;
+  if (mate)
+    return "Checkmate can't be stopped, but this holds out the longest.";
+  if (new Chess(m.fenBefore).moves().length === 1)
+    return "It's the only legal move.";
+
+  // Material is counted from where the exchange under way began.
+  const earlier = m.earlier ?? [];
+  let from = earlier.length;
+  let first = move;
+  while (
+    from > 0 &&
+    first.captured &&
+    earlier[from - 1].captured &&
+    earlier[from - 1].to === first.to
+  )
+    first = earlier[--from];
+  const startFen = from < earlier.length ? earlier[from].before : m.fenBefore;
+  const owed = materialOf(m.fenBefore, color) - materialOf(startFen, color);
+  const exchange = earlier.slice(from);
+  const line = playLine(m.fenBefore, best.pv, color);
+  const net = line && line.gain + owed;
+  const takes = exchange.length > 0 ? exchange.at(-1)!.captured : undefined;
+  const threat = point(move, m.isStudent, undefined, earlier);
+
+  if (line && net !== undefined && net >= 1) {
+    const won = materialName([...exchange, ...line.moves], color);
+    if (takes) return `It takes back and ends up winning ${won}.`;
+    if (move.captured) {
+      const piece = PIECE_NAME[move.captured];
+      return won.includes(piece)
+        ? `It wins ${won}.`
+        : `It takes the ${piece} and ends up winning ${won}.`;
+    }
+    // A quiet move only gets the credit when it threatens something itself.
+    if (threat && /^it (attacks|comes with check|goes after)/.test(threat))
+      return `${cap(threat)}, and that ends up winning ${won}.`;
+  }
+  if (takes) return `It takes back the ${PIECE_NAME[takes]}.`;
+
+  const played =
+    m.played && m.played.uci !== best.pv[0]
+      ? playUci(m.fenBefore, m.played.uci)
+      : undefined;
+  const wasError =
+    !!m.played?.classification &&
+    ERROR_CLASSES.includes(m.played.classification);
+  if (played && wasError) {
+    // What the game's move lost, or let the other side do.
+    const after = m.played!.lineAfter?.pv ?? [];
+    const lost = playLine(m.fenBefore, [m.played!.uci, ...after], color);
+    if (lost && net !== undefined && lost.gain + owed < 0) {
+      const what = materialName(lost.moves, color === "w" ? "b" : "w");
+      if (net >= 0) return `Unlike ${played.san}, it doesn't lose ${what}.`;
+      if (net > lost.gain + owed) return `It loses less than ${played.san}.`;
+    }
+    const problem = allowed(playUci(played.after, after[0]), move, {
+      name: color === "w" ? "Black" : "White",
+      your: m.isStudent ? "your" : "the",
+    });
+    if (problem)
+      return `After ${played.san}, ${problem}. This doesn't allow that.`;
+  }
+
+  const fork = safeFork(move);
+  if (fork.length >= 2)
+    return `It attacks the ${list(fork.map((p) => PIECE_NAME[p]))} at the same time.`;
+  const reply = playUci(move.after, best.pv[1]);
+  const idea = point(
+    move,
+    m.isStudent,
+    reply && playUci(reply.after, best.pv[2]),
+    earlier
+  );
+  if (idea)
+    return idea.startsWith("then ")
+      ? "It gets ready to castle."
+      : `${cap(idea)}.`;
+  if (second && moverWin(best, color) - moverWin(second, color) >= 10)
+    return "Every other move is clearly worse.";
+  return plain;
+};
+
 // Is `uci` a good enough answer to a retry? It must be among the engine's top
 // lines and close to the best one.
 export const isGoodRetry = (

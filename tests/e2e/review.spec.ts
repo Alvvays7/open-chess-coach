@@ -178,8 +178,14 @@ test("the board never moves, and the coach's words clear the buttons", async ({
   const top = async () =>
     (await page.locator('[data-square="a8"]').boundingBox())!.y;
   const start = await top();
+  // Beside the board, the tabs stay put from one move to the next too.
+  const beside = page.viewportSize()!.width >= 900;
+  const tabs = async () =>
+    (await page.getByRole("tablist").first().boundingBox())!.y;
+  let tabsAt: number | undefined;
   for (let ply = 0; ply <= 14; ply++) {
     expect(await top()).toBe(start);
+    if (beside && ply > 0) expect(await tabs()).toBe((tabsAt ??= await tabs()));
     const words = (await coach(page).boundingBox())!;
     const row = (await page
       .getByRole("button", { name: "More", exact: true })
@@ -359,6 +365,48 @@ test("Show why plays the line out, and Retry judges the move you try", async ({
   // Show answer plays the best move's line.
   await page.getByRole("button", { name: "Show answer" }).click();
   await expect(coach(page)).toContainText("was the best move");
+});
+
+test("the best move is named for both sides, and Why? says why", async ({
+  page,
+}) => {
+  await fastEngine(page);
+  await page.addInitScript(() =>
+    localStorage.setItem("coach-my-names", JSON.stringify(["Gus"]))
+  );
+  await review(page, TRAP);
+  const row = page.getByTestId("best-move");
+  const why = page.getByRole("button", { name: "Why?" });
+  await expect(row).toHaveCount(1);
+  await expect(row).toBeHidden(); // no move on the board yet
+
+  // A White move that wasn't the best one.
+  for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
+  await expect(row).toContainText("Best move");
+  await expect(row).toContainText("xf7+");
+  await expect(row).not.toContainText("played");
+
+  // Why? gives the reason, plays the line, and leads back to the same move.
+  await why.click();
+  await expect(coach(page)).toContainText("was the best move");
+  await expect(coach(page)).toContainText(/It |Unlike |After /);
+  await expect(row).toBeHidden();
+  await page.getByRole("button", { name: "Back to game" }).click();
+  await expect(coach(page)).toContainText("Nxf7");
+  await expect(row).toContainText("xf7+");
+
+  // Retry and its answer: the row doesn't give anything away.
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(coach(page)).toContainText("Your turn");
+  await expect(row).toBeHidden();
+  await page.getByRole("button", { name: "Back to game" }).click();
+
+  // A Black move that was the best one.
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+  await expect(row).toContainText("played");
+  await why.click();
+  await expect(coach(page)).toContainText("was Black's best move");
+  await expect(coach(page)).toContainText("It's checkmate.");
 });
 
 test("a pasted game you played as Black has Black at the bottom", async ({
