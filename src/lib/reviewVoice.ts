@@ -313,6 +313,19 @@ export const whatItDid = (
         [`${Mover} can't stop the checkmate now, if you find it.`],
         1
       ),
+    // Losing, and a piece goes next: nothing smaller matters more.
+    () => {
+      const goes = reply?.captured;
+      if (!goes || !stays || move.captured || g.gain > -2) return false;
+      if (VALUE[goes] < 3 || (yours ? g.win : 100 - g.win) >= 50) return false;
+      if (!atRisk(after, reply.to)) return false;
+      const lost = `${PIECE_NAME[goes]} on ${reply.to}`;
+      const taker = PIECE_NAME[reply.piece];
+      return tell(
+        [`${Rival} can take your ${lost} with the ${taker}.`],
+        [`You can take the ${lost} with your ${taker}.`]
+      );
+    },
     () => {
       if (!move.promotion) return false;
       const made = PIECE_NAME[move.promotion];
@@ -735,6 +748,20 @@ export const whatItDid = (
     const worth = VALUE[move.captured];
     const loose = notes.loose;
     const takesBack = last?.captured && last.to === move.to;
+    // It gets taken back, and was worth more than what it took. With the game
+    // lost either way the rating can still be good, so say that too.
+    const chances = yours ? g.win : 100 - g.win;
+    const givesUp = () => {
+      const lost = chances <= 10;
+      return tell(
+        [
+          `You give up your ${piece} for a ${taken}${lost ? ", but you were losing anyway" : ""}.`,
+        ],
+        [
+          `${Mover} gives up the ${piece} for your ${taken}${lost ? ", but was losing anyway" : ""}.`,
+        ]
+      );
+    };
     return [
       () =>
         notes.offered?.ply === notes.moves.length - 1 &&
@@ -813,10 +840,12 @@ export const whatItDid = (
                   [`Your ${piece} for the ${taken}. A fair trade.`],
                   [`${Mover} trades a ${piece} for your ${taken}.`]
                 )
-              : tell(
-                  [`You take the ${taken}, and ${Rival} will take back.`],
-                  [`${Mover} takes your ${taken}, but you can take back.`]
-                );
+              : VALUE[move.piece] > worth && g.gain < 0 && chances < 50
+                ? givesUp()
+                : tell(
+                    [`You take the ${taken}, and ${Rival} will take back.`],
+                    [`${Mover} takes your ${taken}, but you can take back.`]
+                  );
         if (g.gain < worth)
           return tell(
             [`You take the ${taken}.`, `The ${taken} on ${move.to} comes off.`],

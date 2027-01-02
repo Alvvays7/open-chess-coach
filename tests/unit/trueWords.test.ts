@@ -69,6 +69,42 @@ describe("the coach only says what's true about a mistake", () => {
     );
   });
 
+  it("says when a queen goes for a knight, not just that you can take back", () => {
+    // Ne2+ forks king and rook. Kh2 loses the rook and Qxe2 the queen for the
+    // knight: lost either way, so Qxe2 still gets a good rating.
+    const c: Case = {
+      fen: "r5k1/1pp3p1/3p1p1p/4p3/2q5/7P/1P1QnPP1/2R3K1 w - - 1 27",
+      move: "d2e2",
+      best: "g1h2 e2c1 d2d1 c1e2 b2b4 c4f4 h2h1",
+      next: "c4e2 h3h4 g8h7 h4h5 e5e4 c1f1 e2b2",
+      cp: [-787, -838],
+      grade: MoveClassification.Excellent,
+    };
+    expect(comment(c, false)).toContain(
+      "White gives up the queen for your knight, but was losing anyway."
+    );
+    expect(comment(c)).toContain(
+      "You give up your queen for a knight, but you were losing anyway."
+    );
+  });
+
+  it("doesn't say a rook is given up when the line wins one back", () => {
+    // Rxd5 cxd5 Qxd5 hits the rook on a8 as well.
+    const text = comment(
+      {
+        fen: "r5k1/5pp1/2p4p/3n4/8/8/3R1PPP/3Q2K1 w - - 0 1",
+        move: "d2d5",
+        best: "d2d5 c6d5 d1d5 g8h7 d5a8",
+        next: "c6d5 d1d5 g8h7 d5a8",
+        cp: [500, 500],
+        grade: MoveClassification.Best,
+      },
+      false
+    );
+    expect(text).not.toBe("");
+    expect(text).not.toContain("gives up");
+  });
+
   it("still says so when a piece really was there to be won", () => {
     const start = new Chess();
     "e4 e5 Nf3 Nc6 Bc4 Nd4".split(" ").forEach((m) => start.move(m));

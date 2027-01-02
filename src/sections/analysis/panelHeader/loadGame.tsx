@@ -16,6 +16,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Chess } from "chess.js";
 import { useRouter } from "next/router";
 import { GameEval } from "@/types/eval";
+import { withFreshLabels } from "@/lib/engine/helpers/moveClassification";
 import { fetchLichessGame } from "@/lib/lichess";
 
 export default function LoadGame() {
@@ -39,7 +40,7 @@ export default function LoadGame() {
       if (joinedGameHistory === gameFromPgn.history().join()) return;
 
       resetBoard(pgn);
-      setEval(gameEval);
+      setEval(gameEval && withFreshLabels(gameFromPgn, gameEval));
       setGamePgn(pgn);
       setBoardOrientation(orientation ?? true);
     },

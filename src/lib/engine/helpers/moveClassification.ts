@@ -1,11 +1,14 @@
-import { LineEval, PositionEval } from "@/types/eval";
+import { GameEval, LineEval, PositionEval } from "@/types/eval";
 import {
   getLineWinPercentage,
   getPositionWinPercentage,
 } from "./winPercentage";
 import { MoveClassification } from "@/types/enums";
+import { getIsGivenUp, settledGain } from "@/lib/boardFacts";
+import { Chess } from "chess.js";
 import { openings } from "@/data/openings";
 import {
+  getEvaluateGameParams,
   getIsPieceOffered,
   getIsPieceSacrifice,
   isSimplePieceRecapture,
@@ -121,10 +124,16 @@ export const getMovesClassification = (
       };
     }
 
-    const moveClassification = getMoveBasicClassification(
-      lastPositionWinPercentage,
-      positionWinPercentage,
-      isWhiteMove
+    const moveClassification = withMaterial(
+      getMoveBasicClassification(
+        lastPositionWinPercentage,
+        positionWinPercentage,
+        isWhiteMove
+      ),
+      prevPosition.lines[0],
+      rawPosition.lines[0],
+      playedMove,
+      fens[index - 1]
     );
 
     return {
@@ -151,6 +160,64 @@ const getMoveBasicClassification = (
   if (winPercentageDiff < -5) return MoveClassification.Inaccuracy;
   if (winPercentageDiff < -2) return MoveClassification.Okay;
   return MoveClassification.Excellent;
+};
+
+// Once a game is decided, the winning chances hardly move whatever you do, so
+// on their own they'd call giving the queen away "excellent". There, the pieces
+// count too: a move that drops material the best move would have kept is okay at
+// most, and an inaccuracy when it costs a piece and makes things clearly worse.
+const DECIDED = 15; // winning chances under this, or over 100 minus this
+const withMaterial = (
+  label: MoveClassification,
+  best: LineEval,
+  after: LineEval,
+  playedMove: string,
+  fen: string
+): MoveClassification => {
+  if (
+    label !== MoveClassification.Excellent &&
+    label !== MoveClassification.Okay
+  )
+    return label;
+  const chances = getLineWinPercentage(best);
+  if (chances >= DECIDED && chances <= 100 - DECIDED) return label;
+
+  const color = fen.split(" ")[1] === "w" ? "w" : "b";
+  const before = scoreFor(best, color);
+  const now = scoreFor(after, color);
+  // A sacrifice that mates about as soon as the best move, or that holds off
+  // mate as long as anything does, gives nothing away.
+  if (now >= MATE && now >= before - 5) return label;
+  if (before <= -MATE && now >= before) return label;
+
+  // Dropped at once, and not won back later in the line.
+  const played = [playedMove, ...after.pv];
+  const later = settledGain(fen, played, color, 9);
+  if (later === undefined) return label;
+  const soon = settledGain(fen, played, color, 4) ?? later;
+  if (soon > -2 || later > -2) return label;
+
+  // The best move keeps more of it. Or the moved piece itself goes for a
+  // smaller one, when the best move loses no more than that.
+  const dropped = (settledGain(fen, best.pv, color, 9) ?? later) - later;
+  const givenUp =
+    now < before &&
+    getIsGivenUp(fen, playedMove, after.pv[0]) &&
+    (settledGain(fen, best.pv, color, 4) ?? 0) >= soon;
+  if (dropped < 1 && !givenUp) return label;
+  return dropped >= 3 && before - now >= 200
+    ? MoveClassification.Inaccuracy
+    : MoveClassification.Okay;
+};
+
+// The engine's score for one side, in centipawns. Mates lie past every other
+// score, and a quicker one is further out.
+const MATE = 9000;
+const scoreFor = (line: LineEval, color: "w" | "b"): number => {
+  const score = line.mate
+    ? Math.sign(line.mate) * (10_000 - Math.abs(line.mate))
+    : (line.cp ?? 0);
+  return color === "w" ? score : -score;
 };
 
 const isSplendidMove = (
@@ -278,4 +345,21 @@ const getIsTheOnlyGoodMove = (
     (positionWinPercentage - lastPositionAlternativeLineWinPercentage) *
     (isWhiteMove ? 1 : -1);
   return winPercentageDiff > 10;
+};
+
+// A review saved earlier, with its moves labelled by today's rules. The
+// engine's numbers are all there, so nothing is analysed again.
+export const withFreshLabels = (game: Chess, saved: GameEval): GameEval => {
+  const { positions } = saved;
+  if (positions.length < 2 || positions.length !== game.history().length + 1)
+    return saved;
+  try {
+    const { fens, uciMoves } = getEvaluateGameParams(game);
+    return {
+      ...saved,
+      positions: getMovesClassification(positions, uciMoves, fens),
+    };
+  } catch {
+    return saved; // an old or damaged review: better its old labels than none
+  }
 };

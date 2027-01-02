@@ -17,6 +17,7 @@ import { useEngine } from "@/hooks/useEngine";
 import { GameEval, SavedEvals } from "@/types/eval";
 import { useEffect, useCallback, useRef, useState } from "react";
 import { getGameId } from "@/lib/coachHistory";
+import { withFreshLabels } from "@/lib/engine/helpers/moveClassification";
 import { loadEval, saveEval } from "@/lib/evalCache";
 import { usePlayersData } from "@/hooks/usePlayersData";
 import { useCurrentPosition } from "./useCurrentPosition";
@@ -77,7 +78,7 @@ export const useAnalyze = () => {
       if (!live) return;
       checkingRef.current = false;
       if (saved && saved.positions.length === game.history().length + 1)
-        setEval(saved);
+        setEval(withFreshLabels(game, saved));
       setCheckedId(gameId);
     });
     return () => {

@@ -130,6 +130,54 @@ export const materialOf = (fen: string, color: "w" | "b") => {
   return sum;
 };
 
+// Material `color` wins (or loses, below 0) along a line of moves, counted at
+// its last quiet moment, so a trade half-done doesn't count. Undefined when
+// the line stops in the middle of one.
+export const settledGain = (
+  fen: string,
+  line: string[],
+  color: Color,
+  max = 8
+): number | undefined => {
+  const start = materialOf(fen, color);
+  const game = new Chess(fen);
+  let gain: number | undefined;
+  let last: Move | undefined;
+  let played = 0;
+  for (const uci of line.slice(0, max)) {
+    try {
+      last = game.move(uciMoveParams(uci));
+    } catch {
+      break;
+    }
+    played++;
+    if (!last.captured && !last.promotion && !last.san.includes("+"))
+      gain = materialOf(game.fen(), color) - start;
+  }
+  // The engine's line ran out: settled if nothing can take back.
+  const square = last?.to;
+  if (
+    last &&
+    played < max &&
+    !game.moves({ verbose: true }).some((m) => m.to === square)
+  )
+    return materialOf(game.fen(), color) - start;
+  return gain;
+};
+
+// The moved piece is taken straight away, for something worth much less: the
+// queen for a knight, or a rook for a pawn.
+export const getIsGivenUp = (fen: string, uci: string, reply?: string) => {
+  if (!reply || reply.slice(2, 4) !== uci.slice(2, 4)) return false;
+  try {
+    const move = new Chess(fen).move(uciMoveParams(uci));
+    const got = move.captured ? VALUE[move.captured] : 0;
+    return VALUE[move.piece] - got >= 2;
+  } catch {
+    return false;
+  }
+};
+
 // The most valuable piece of `owner` that the last move put in danger.
 export const newlyAttacked = (move: Move, owner: Color, worth = 3) => {
   const before = new Chess(move.before);
