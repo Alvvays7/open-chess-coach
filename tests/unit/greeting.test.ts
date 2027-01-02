@@ -28,7 +28,7 @@ describe("the one next thing", () => {
     expect(text({ result: "*" })).toBe(`You played Ivy today. ${ask}`);
     expect(text({ mySide: "w" })).toBe(`You beat Gus today. ${ask}`);
     expect(text({ timestamp: now - DAY })).toContain("Ivy yesterday.");
-    expect(text({ timestamp: now - 5 * DAY })).toMatch(/Ivy on \w+ \d+\./);
+    expect(text({ timestamp: now - 5 * DAY })).toMatch(/Ivy on \w+ \d+(, \d{4})?\./);
     expect(text({ timestamp: undefined })).toBe(`You lost to Ivy. ${ask}`);
   });
 

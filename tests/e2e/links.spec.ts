@@ -388,3 +388,49 @@ test("the Saved page explains itself when empty", async ({ page }) => {
     page.getByRole("heading", { name: "Understand every move you play" })
   ).toBeVisible();
 });
+
+test("a game Chess.com hasn't shared yet: the list says so, then shows it", async ({
+  page,
+}) => {
+  const api = "https://api.chess.com/pub/player/gus";
+  const now = Math.floor(Date.now() / 1000);
+  const game = (id: string, black: string, end_time: number) => ({
+    uuid: id,
+    url: `https://www.chess.com/game/live/${id}`,
+    pgn: TRAP,
+    end_time,
+    rules: "chess",
+    time_control: "600",
+    white: { username: "Gus", rating: 900 },
+    black: { username: black, rating: 950 },
+  });
+  const games = [game("g1", "Hal", now - 7200)];
+  let played = now - 7200;
+  await page.route("https://api.chess.com/**", (r) => {
+    const url = r.request().url();
+    if (url.endsWith("/stats"))
+      return r.fulfill({ json: { chess_rapid: { last: { date: played } } } });
+    if (url.endsWith("/archives"))
+      return r.fulfill({ json: { archives: [`${api}/games/2026/12`] } });
+    return r.fulfill({ json: { games } });
+  });
+  await page.addInitScript(() =>
+    localStorage.setItem("my-accounts", '{"chesscom":"gus"}')
+  );
+  await page.goto("/");
+  await expect(page.getByText("vs Hal")).toBeVisible();
+  const refresh = page.getByRole("button", { name: "Refresh" });
+  await refresh.click();
+  await expect(page.getByText("No newer games yet.")).toBeVisible();
+
+  // You finish a game, and Chess.com still hands out the old list.
+  played = now - 60;
+  await refresh.click();
+  await expect(page.getByText("Chess.com hasn't shared it yet")).toBeVisible();
+  await expect(page.getByText("No newer games yet.")).toHaveCount(0);
+
+  games.push(game("g2", "Ida", now - 60));
+  await refresh.click();
+  await expect(page.getByText("vs Ida")).toBeVisible();
+  await expect(page.getByText("hasn't shared it yet")).toHaveCount(0);
+});

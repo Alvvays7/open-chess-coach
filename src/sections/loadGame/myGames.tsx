@@ -143,6 +143,13 @@ export default function MyGames({ onPick, flat, quiet }: Props) {
         </Stack>
       )}
       <MyGamesProblems my={my} onFix={() => setEditing(true)} />
+      <Box role="status">
+        {my.note && (
+          <Typography fontSize="0.875rem" color="text.secondary" py={1}>
+            {my.note}
+          </Typography>
+        )}
+      </Box>
       {!!games?.length && (
         <BatchReview games={games} historyTick={historyTick} quiet={quiet} />
       )}

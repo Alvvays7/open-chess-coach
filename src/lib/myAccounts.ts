@@ -1,6 +1,9 @@
 // The student's Chess.com / Lichess usernames. With them we fetch their recent
 // games, and every game they played counts as theirs on the Coach page.
-import { getChessComUserRecentGames } from "@/lib/chessCom";
+import {
+  getChessComLastPlayed,
+  getChessComUserRecentGames,
+} from "@/lib/chessCom";
 import { getLichessUserRecentGames } from "@/lib/lichess";
 import { addMyName } from "@/lib/coachHistory";
 import { LoadedGame } from "@/types/game";
@@ -50,7 +53,21 @@ export interface MyGamesResult {
   failed: string[];
   // sites that couldn't be reached (offline, site down), e.g. 'Lichess'
   unreachable: string[];
+  // you finished a game that Chess.com's list doesn't show yet
+  onItsWay: boolean;
 }
+
+const DAY = 24 * 60 * 60 * 1000;
+
+// Your stats and your games can differ by a few seconds for the same game.
+const SAME_GAME = 30 * 1000;
+
+// Is there a game from the last day that's newer than every game in the list?
+const isOneOnItsWay = async (username: string, games: LoadedGame[]) => {
+  const played = await getChessComLastPlayed(username);
+  const newest = Math.max(0, ...games.map((g) => g.timestamp ?? 0));
+  return Date.now() - played < DAY && played - newest > SAME_GAME;
+};
 
 // Thrown when no site gave any games. "not-found": fix the username;
 // "offline": the sites couldn't be reached, so trying again may work.
@@ -69,14 +86,20 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
   const jobs: Promise<MyGame[]>[] = [];
   const labels: string[] = [];
   const sites: string[] = [];
+  let onItsWay = false;
   if (a.chesscom) {
     const u = a.chesscom;
     labels.push(`"${u}" on Chess.com`);
     sites.push("Chess.com");
     jobs.push(
-      getChessComUserRecentGames(u).then((gs) =>
-        gs.map((g) => ({ ...g, source: "chesscom", mySide: sideOf(g, u) }))
-      )
+      getChessComUserRecentGames(u).then(async (gs) => {
+        onItsWay = await isOneOnItsWay(u, gs);
+        return gs.map((g) => ({
+          ...g,
+          source: "chesscom" as const,
+          mySide: sideOf(g, u),
+        }));
+      })
     );
   }
   if (a.lichess) {
@@ -116,5 +139,6 @@ export const fetchMyGames = async (a: MyAccounts): Promise<MyGamesResult> => {
       .sort((x, y) => (y.timestamp ?? 0) - (x.timestamp ?? 0)),
     failed,
     unreachable,
+    onItsWay,
   };
 };

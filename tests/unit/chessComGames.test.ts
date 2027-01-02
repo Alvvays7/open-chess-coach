@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getChessComUserRecentGames } from "@/lib/chessCom";
+import { fetchMyGames } from "@/lib/myAccounts";
 import { UserNotFoundError } from "@/lib/helpers";
 
 const API = "https://api.chess.com/pub/player/kit/games";
@@ -52,7 +53,9 @@ describe("Chess.com games", () => {
 
   it("leaves out variants", async () => {
     fakeChessCom({ "2026/11": [game(1), game(2, "chess960")] });
-    expect((await getChessComUserRecentGames("kit")).map((g) => g.id)).toEqual(["g1"]);
+    expect((await getChessComUserRecentGames("kit")).map((g) => g.id)).toEqual([
+      "g1",
+    ]);
   });
 
   it("says when the player doesn't exist", async () => {
@@ -73,5 +76,47 @@ describe("Chess.com games", () => {
     });
     expect(await getChessComUserRecentGames("kit")).toEqual([]);
     expect(calls).toEqual([`${API}/archives`]);
+  });
+});
+
+// Chess.com can hand out an old copy of your games after you play.
+describe("a game Chess.com hasn't shared yet", () => {
+  const now = () => Math.floor(Date.now() / 1000);
+  const fake = (listed: number, stats: () => unknown) =>
+    vi.stubGlobal("fetch", async (url: string) => {
+      const json = (body: unknown) =>
+        ({ status: 200, json: async () => body }) as Response;
+      if (url.endsWith("/stats")) return json(stats());
+      if (url.endsWith("/archives"))
+        return json({ archives: [`${API}/2026/12`] });
+      return json({ games: [{ ...game(1), end_time: listed }] });
+    });
+  const onItsWay = async () =>
+    (await fetchMyGames({ chesscom: "Kit" })).onItsWay;
+  const last = (date: number) => ({ chess_blitz: { last: { date } } });
+
+  it("is noticed when your stats are newer than the list", async () => {
+    fake(now() - 600, () => last(now() - 60));
+    expect(await onItsWay()).toBe(true);
+  });
+
+  it("isn't claimed when the list has your latest game", async () => {
+    const t = now() - 600;
+    fake(t, () => last(t + 2));
+    expect(await onItsWay()).toBe(false);
+  });
+
+  it("isn't waited for after a day", async () => {
+    fake(now() - 5 * 86400, () => last(now() - 2 * 86400));
+    expect(await onItsWay()).toBe(false);
+  });
+
+  it("never costs you your games when stats can't be read", async () => {
+    fake(now() - 600, () => {
+      throw new Error("down");
+    });
+    const r = await fetchMyGames({ chesscom: "Kit" });
+    expect(r.games).toHaveLength(1);
+    expect(r.onItsWay).toBe(false);
   });
 });

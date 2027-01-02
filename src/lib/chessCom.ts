@@ -52,6 +52,28 @@ export const getChessComUserRecentGames = async (
     .map(formatChessComGame);
 };
 
+// When you last finished a rated game (ms), or 0 if that can't be read.
+// Chess.com can hand out an old copy of your games for a while after you play;
+// your stats are usually newer, so they tell us a game is still on its way.
+export const getChessComLastPlayed = async (
+  username: string
+): Promise<number> => {
+  try {
+    const name = encodeURIComponent(username.trim().toLowerCase());
+    const res = await fetch(`https://api.chess.com/pub/player/${name}/stats`, {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.status >= 400) return 0;
+    const stats = await res.json();
+    const dates = ["chess_rapid", "chess_blitz", "chess_bullet"].map((k) =>
+      Number(stats?.[k]?.last?.date)
+    );
+    return Math.max(0, ...dates.filter(Number.isFinite)) * 1000;
+  } catch {
+    return 0;
+  }
+};
+
 export const getChessComUserAvatar = async (
   username: string
 ): Promise<string | null> => {
